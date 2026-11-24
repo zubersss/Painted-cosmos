@@ -256,7 +256,9 @@ THE CUTS (bits of one uniform, uWCut; compiled in with ?wcut= or ?bench=water, e
 - 2 CALM FOAM SKIPPED: where the local sea is under 2 cm and breaks nowhere (sea.x <= 0.02, sea.w 0), rough is 0 and every
   white (crests, caps, white horses, surf, swash, far-sea strokes, streaks) is 0 to the last bit: left out, 3-4 lookups. The
   far sea's two screen widths are taken before the branch, where the whole pixel square works them out.
-- 4 FAR REFLECTION MARCH HALVED: beyond 150 m only the odd steps. Its t is the same number at each step, and a ray that meets
+- 4 FAR REFLECTION MARCH HALVED: beyond 150 m, with the eye 60 m and more above the water (F's caution, 22:44: from the
+  ground a far bank's trees found a step later could step as the eye moves; from the air the march meets nothing), only
+  the odd steps. Its t is the same number at each step, and a ray that meets
   nothing ends at the same last step (on the screen: step 12; off it: the step before it left, as a line leaves the screen
   once): the same answer. Where the ray meets something (a bank's trees from far off) it is found at the next odd step.
 - ?wcut=1 all three; any other number its own sum of bits.
@@ -264,6 +266,20 @@ THE ROWS THAT ONLY PRICE A PART (never candidates): 8 the water one flat colour 
 32 no waves per pixel. They say where the water's time goes, so the next cut, if one is needed, goes at the right part.
 ?bench=water: at the brook's bank and from 400 m (the air table's own place: the landing, 45 degrees down) each cut, all
 three and the three pricing rows; at the landing's first view all three and the flat colour.
+
+SEEN (d7d3fc0; gallery 936x372, autumn_woodland 15.4 h, the same page with uWCut 0 then 7; water-cuts/wcut-ab.jpg, the
+2x crop wcut-400-crop-2x.jpg, the map of changes wcut-400-diffmap.jpg): from 400 m (350 m north of the landing, 400 m up,
+facing south 42 degrees down over its river into the lake) 219 of 348192 pixels change by more than 24
+levels (0.06 %), every one from cut 4 (cut 4 alone: 220; cuts 1 and 2 alone: 0, and the pixels changed at all in the water,
+1105, are the noise between two identical frames, 1033). Not visible at 2x. First view: 0 over 24; 10 m over the
+confluence: 1. WITHOUT THE SWITCH the water program is v37's text exactly after the preprocessor (a script expanded
+PC_WCUT out of the new WATER_FRAG and compared it with the old: identical).
+SOFTWARE TIMING CANNOT PRICE THESE: at 400 m with the far trees hidden a frame is 3.1-3.8 s in software, and even the
+flat colour is inside that spread; the water is about 6 % of that frame's pixels. Only the phone's rows price them.
+(The last frame's copy for the reflections, post.js finish mKeep at half size, is kept every frame once a world has shown
+water, drawn or not: it is not in 'no water drawn' and no row of the water's prices it.)
+FALLS (E-W2, 21:38): their own two materials, built within 1500 m, already priced by 'falls view: no falls'; the lakes,
+ponds, tarns and the fjord are the shared water program; puddles are the ground's paint. Nothing more needed from E-W2.
 
 ### ?bench=water FOR v39.6's DECISION (24 Nov 20:45-, the coordinator: one phone run decides the water paint's default)
 
