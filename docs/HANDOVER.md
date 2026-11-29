@@ -547,9 +547,20 @@ whether the performance work is one more version or a redesign.** Their own row 
 
 ## 3. State right now (update this before you stop)
 
-**STATE 28 Nov ~10:00 (first account): `main` is v39.5.3 (pull request #50, merge 33b5a34; look-proto 4ba3715c; Pages
-success): THE GROUND'S GUARD AHEAD ON AN ADRENO PHONE. EVERYTHING ELSE WAITS ON THE OWNER'S WORD THAT THE GROUND IS
-BACK ON THE PHONE.**
+**STATE 29 Nov ~15:45 (first account): `main` is v39.5.4 (pull request #51, merge 1ea1a8f; look-proto d385516f; Pages
+success): THE SLIMMED GROUND, on top of v39.5.3's guard ahead. EVERYTHING ELSE WAITS ON THE OWNER'S PHONE.**
+- v39.5.4: the canopy and the rock faces rewritten exactly (Workflow slim-ground, both skeptics clean; merged by the
+  coordinator). The full ground program after inlining is 15,924 instructions (was 19,160); canopy only 13,511; rock
+  only 13,743; neither 11,544 (what the phone builds now). No local arrays or out/inout left in the canopy. SEEN: 0 px
+  against v39.5.3 on foot, the high river, the wood from 200 m and 1 km, the alpine range and its ?rockdebug=1;
+  watercolour 0 px. On Adreno the guard ahead still leaves out canopy and rock, so the phone's picture is v39.5.3's.
+- WHAT THE OWNER'S ANSWERS MEAN NOW (on v39.5.4):
+  plain ?look=oil: ground or no ground (the guard ahead's build, 11.5k).
+  ?look=oil&canopy=1&glerr=1: the SLIMMED full program with the guard free. 'nothing taken out' and ground -> the phone
+  takes all of it: make the guard ahead stand aside (give the phone the canopy and the rock back) in the next version.
+  'TOOK OUT ...' -> the line says how far it had to go. The order is PC_FARWATER, PC_ROCKF, PC_BLOOMF, PC_SEASONG,
+  PC_CANOPY, so after the farwater step the next one is the rock (about 13.5k left). Give the phone what linked.
+  No ground with canopy=1 -> a silent failure; try ?canopy=1&rockfield=0 and ?canopy=0&rockfield=1 separately.
 - v39.5.3: the investigation (docs/lead/2026-11-28-ground-on-adreno.md) found Qualcomm's own compiler refusing the
   ground's program, most likely for size: 9.5k instructions at v38, 19.2k at v39.5, almost all of it the canopy and
   the rock faces. groundGuardAhead (render/materials.js): on an Adreno chip under OpenGL ES or Android, the ground
