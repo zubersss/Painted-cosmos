@@ -375,6 +375,13 @@ void main() {
     // and each edge is broken into stroke tips along the azimuth (pcSkyTips: uLookZ.x a circle, reaching uLookY.z of a
     // band), faded where the azimuth closes up overhead so no tip gets smaller than a brush.
     float kY = uLookY.x * uLookN.w;
+    // (the pale band from the air, coordinator's go, 29 Nov: its lean to the aerial paintings' blue-violet, mixed into a
+    // golden hour's horizon key, is the khaki grey of the middle sky away from the sun (S 0.08). From the air at a golden
+    // hour, away from the sun, the lean goes to a lilac instead: with the gold that makes a warm rose, and over the blue
+    // above it a lavender. Toward the sun and at noon nothing moves.)
+    { float gY = pcAirGold(sunE) * kY * (1.0 - smoothstep(-0.2, 0.5, sd));
+      bandO = clamp(bandO + (vec3(0.70, 0.58, 0.82) - vec3(0.48, 0.50, 0.63)) * 0.37 * gY, 0.0, 1.0);
+      midO = mix(zenO, bandO, 0.62); }
     float nB = mix(6.0, uLookY.y, kY);
     float tb = t * nB + ((n1.r - 0.5) * 1.7 + (n2.g - 0.5) * 0.35) * mix(1.0, uLookZ.w, kY);
     vec3 taY = normalize(cross(up, vec3(0.31, 0.74, 0.59))), tbY = cross(up, taY);
