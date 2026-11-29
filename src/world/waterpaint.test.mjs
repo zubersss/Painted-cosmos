@@ -79,3 +79,21 @@ test('with the oil look\'s water: a lake over 150 m wide is open water (the sea\
     assert.ok(r !== null && r === 0, 'the landing\'s river keeps the rivers\' paint: ' + r);
   } finally { waterFromSearch(''); }
 });
+
+test('with the sea on the new paint (?wsea=1) a coarse patch that holds a little sea keeps its water; without it, as before', () => {
+  // the level-4 patches round the landing on its cube face: one where the sea is a sliver has no water under the old rule
+  const f0 = dirToFace(P0[0], P0[1], P0[2], {}), span = 2 / 16;
+  let found = false;
+  try {
+    for (let du = -6; du <= 6 && !found; du++) for (let dv = -6; dv <= 6 && !found; dv++) {
+      const ix = Math.floor((f0.u + 1) / span) + du, iy = Math.floor((f0.v + 1) / span) + dv;
+      if (ix < 0 || iy < 0 || ix >= 16 || iy >= 16) continue;
+      waterFromSearch('?look=oil&wsea=0');
+      const A = buildPatchData(S, f0.face, 4, ix, iy);
+      if (A.water) continue;
+      waterFromSearch('?look=oil&wsea=1');
+      if (buildPatchData(S, f0.face, 4, ix, iy).water) found = true;
+    }
+    assert.ok(found, 'a coarse coast patch without water under v37 has its sea with ?wsea=1');
+  } finally { waterFromSearch(''); }
+});

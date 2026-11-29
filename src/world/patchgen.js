@@ -521,7 +521,15 @@ export function stepPatch(job, deadline) {
     }
     stepPatch.fallCells = (stepPatch.fallCells || 0) + dropped;      // (counted for the test that proves none drop where nothing falls)
     // thin water (a brook) is left to the terrain's far colour on coarse patches
-    if (widx.length && (level >= 5 || widx.length > N * N * 6 * 0.08)) water = { positions: wpos, depth: wdep, liq: wliq, liqP: wlp, turb: wturb, w2, shore: wshore, indices: new Uint16Array(widx) };
+    // (BUT NOT THE SEA, with the sea's new paint, ?wsea >= 1: a coarse patch with a little sea beside a finer patch with its
+    // water ended the sea in a straight line at the patch's edge, an inlet ruled across -- E-W2, 29 Nov; under v37's level
+    // strokes the line hid. Water standing at the sea's level keeps its mesh on any patch then)
+    let seaKeep = false;
+    if (widx.length && level < 5 && MODE.water && (MODE.water.wsea || 0) >= 1) {
+      const seaL = S.sea == null ? 0 : S.sea;
+      for (let k = 0; k < E * E && !seaKeep; k++) if (_lq[k] > -1e5 && _lq[k] > _hh[k] && Math.abs(_lq[k] - seaL) < 0.45) seaKeep = true;
+    }
+    if (widx.length && (level >= 5 || seaKeep || widx.length > N * N * 6 * 0.08)) water = { positions: wpos, depth: wdep, liq: wliq, liqP: wlp, turb: wturb, w2, shore: wshore, indices: new Uint16Array(widx) };
   }
   return {
     origin: [ox, oy, oz], positions: pos, normals: nor, morph: mor, colors: col, colors2: col2, params: par,
