@@ -545,12 +545,10 @@ vec3 pcGroundPaint(vec3 c, vec3 leaf, float fk, vec3 rnd, float snowC, float lvl
     if (uRockDbg > 1.5 && uRockDbg < 3.5) { float uq = dot(normalize(vNL), normalize(vBody)); vec3 nF = normalize(cross(gBdx, gBdy)); float uf = abs(dot(nF, normalize(vBody))); float q = uRockDbg > 2.5 ? uf : uq; return q < 0.3 ? vec3(0.5, 0.0, 0.0) : q < 0.5 ? vec3(1.0, 0.1, 0.1) : q < 0.64 ? vec3(1.0, 0.6, 0.1) : q < 0.8 ? vec3(1.0, 1.0, 0.2) : q < 0.86 ? vec3(0.2, 0.9, 0.2) : vec3(0.3); }
     if (gFaceOn > 0.5) return (gFaceD > 0.5 ? (gCliff > 0.5 ? vec3(1.0, 0.15, 0.1) : vec3(1.0, 0.7, 0.1)) : (gCliff > 0.5 ? vec3(0.1, 0.25, 1.0) : vec3(0.1, 0.9, 1.0))) * (0.55 + 0.45 * rnd.x);
   #endif
-  #ifdef PC_CANOPY
-    // (a dab of the painted canopy: the crown's own wash in the crown's own light, one flat colour, render/farground.js)
-    if (gCan > 0.5) return pcTone(pcDabTint(gCanC, rnd, gCanLf), gCanL);
-  #endif
+  // (a dab of the painted canopy: the crown's own wash in the crown's own light, one flat colour, render/farground.js;
+  // laid below with the flowers', ONE TINT AND ONE TONE)
   #ifdef PC_BLOOMF
-    if (gBloom > 0.5) return pcTone(pcDabTint(gBloomC, rnd, 0.2), lvl);      // (a flower of a drift, whole, in its own light: render/farground.js)
+    float lvB = lvl;      // (a flower of a drift, whole, in its own light: render/farground.js; laid below, ONE TINT AND ONE TONE)
   #endif
   float f = step(1.0 - fk, fract(rnd.z * 13.7));
   // (bare ground and grass, where no leaf has fallen: a dab is the ground's colour or one of its two neighbouring
@@ -573,22 +571,40 @@ vec3 pcGroundPaint(vec3 c, vec3 leaf, float fk, vec3 rnd, float snowC, float lvl
     // paint the brightest lit snow ran as a smooth ramp, a fifth of its steps 0.005 to 0.03 of lightness, faintly a glow;
     // the look director by R3.7: light in steps with clean edges, white laid in flat touches)
     lvl += (floor(fract(rnd.x * 7.3) * 3.0) - 1.0) * 0.22 * snW;
-    vec3 k = pcDabTint(mix(cg, leaf, f), mix(rnd, vec3(0.5), max(0.5 * gRock, snW)), f);
+    vec3 dC = mix(cg, leaf, f), dR = mix(rnd, vec3(0.5), max(0.5 * gRock, snW));
   #else
   lvl -= (1.0 - f) * step(0.58, fract(rnd.x * 11.1)) * 0.9 * step(1.5, lvl);
-  vec3 k = pcDabTint(mix(cg, leaf, f), rnd, f);
+  vec3 dC = mix(cg, leaf, f), dR = rnd;
   #endif
-  k = mix(pcWetWash(k, 1.0 - snowC), mix(vec3(0.94, 0.955, 1.0), vec3(0.86, 0.90, 1.0), rnd.x * 0.6), snowC);
-  #ifdef PC_ROCKF
-    // (the land's snow laid in two flat paints, white or a pale blue by the dab's number: the wash under it drifts a little
-    // from point to point, and dab to dab that drift was the smooth ramp the look director measured on the lit snow)
-    k = mix(k, step(0.6, fract(rnd.x * 3.7)) > 0.5 ? vec3(0.88, 0.91, 1.0) : vec3(0.95, 0.96, 1.0), snW);
-    k = mix(pcRockTemp(k), k, snowC);       // (a rock face warm in its lit plane, cool violet in its shade: render/farground.js)
+  float dL = f;
+  // (ONE TINT AND ONE TONE: a flower's dab of a drift takes this tint and this tone with its own colour, number and level,
+  // and nothing else of the ground's. Written as its own early return it was a second copy of both at each of the three
+  // places the ground's paint is written into the program: 2,342 of the drifts' 2,389 instructions, MEASURED with
+  // tools/shadercount on r2; the owner's phone refused the ground at 19.2k. The same arithmetic, the same picture.)
+  #ifdef PC_BLOOMF
+    bool flw = gBloom > 0.5;
+    if (flw) { dC = gBloomC; dR = rnd; dL = 0.2; lvl = lvB; }
+  #else
+    bool flw = false;
   #endif
+  #ifdef PC_CANOPY
+    if (gCan > 0.5) { dC = gCanC; dR = rnd; dL = gCanLf; lvl = gCanL; flw = true; }      // (the crown's, first as it was: no flower stands under a crown)
+  #endif
+  vec3 k = pcDabTint(dC, dR, dL);
+  if (!flw) {
+    k = mix(pcWetWash(k, 1.0 - snowC), mix(vec3(0.94, 0.955, 1.0), vec3(0.86, 0.90, 1.0), rnd.x * 0.6), snowC);
+    #ifdef PC_ROCKF
+      // (the land's snow laid in two flat paints, white or a pale blue by the dab's number: the wash under it drifts a little
+      // from point to point, and dab to dab that drift was the smooth ramp the look director measured on the lit snow)
+      k = mix(k, step(0.6, fract(rnd.x * 3.7)) > 0.5 ? vec3(0.88, 0.91, 1.0) : vec3(0.95, 0.96, 1.0), snW);
+      k = mix(pcRockTemp(k), k, snowC);       // (a rock face warm in its lit plane, cool violet in its shade: render/farground.js)
+    #endif
+  }
   // (GRASS in the shade is a deep green, its own colour laid heavier with half the cool key over it, as a leaf's shade
   // is; under the key whole a shaded meadow was a violet-brown floor: the owner's references of 2026-11-16 have the
   // shade on grass blue-green. Only where the stroke's wash is green; earth, litter, rock and snow shade as they did.)
   vec3 tn = pcTone(k, lvl);
+  if (flw) return tn;
   float grn = smoothstep(0.02, 0.10, k.g - max(k.r, k.b)) * (1.0 - snowC);
   if (grn > 0.0) tn = mix(tn, mix(pcShadeLeaf(k), tn, smoothstep(1.2, 2.0, lvl)), grn);
   #ifdef PC_FIRE
