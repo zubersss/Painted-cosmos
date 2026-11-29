@@ -473,8 +473,8 @@ class Surface {
     // (ONLY WITH ?runoff=1. The puddles, ?puddles=1 and on by default in the oil look, set c.cap too (hydro.js puddleCap): a
     //  puddle's water is all rain-only, so without this gate the flag was 1 at every puddle in the default game, and the
     //  dry bed's recipe that reads it acted there -- on a far patch, where the river's band is widened by the patch's own
-    //  footing, a puddle tens of metres from a river took the damp bed's colour for the blue far line. The coordinator's
-    //  v39.7 gate found the far specks, 29 Nov)
+    //  footing, a puddle tens of metres from a river took the damp bed's colour for the blue far line. Found while tracing
+    //  the v39.7 gate's far specks, 29 Nov -- but NOT their cause: the gate's frame is the same with and without this)
     c.capOnly = MODE.water && MODE.water.runoff && c.cap > 0 && c.cap >= b.lq - b.h ? 1 : 0;
     if (!full) return;
     const fg = R / 125, fp = R / 270, fv = R / 26;
