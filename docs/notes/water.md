@@ -453,8 +453,11 @@ showed NO water with the water branch (`docs/shots/painter/water-air/gate-high-a
   as it gates the water's. One uniform, FARWATER_U.uFarWaterGold, for the A/B in one page. RENDERED (compiles), 16.6 h,
   the sun 17.7 degrees up: from 1 km facing south 570 px move a few levels warmer (R +3, B -7), 3 by more than 24 -- the
   line is two or three pixels wide there and mostly the mirror's share is small after the liquid's tint; the 'toward the
-  sun' still at 24 degrees down was mostly sky on this small planet. Not a still to show the look director yet: next, a
-  view 300 m up toward a lower sun with the weather frozen (&clouds3d=0&cloudshadow=0), the lake beside the line.
+  sun' still at 24 degrees down was mostly sky on this small planet. SEEN (29 Nov), 17.3 h, the sun 8.9 degrees up, the
+  weather frozen, 600 m from the landing on the far side from the sun, looking toward it (water-air/farwater-gold-800m-
+  ab.jpg, with 3x crops): from 800 m, 465 px change by more than 24 levels, the line's pixels R +12 G +8 B -6 -- the line
+  goes from a cool grey-lavender to a warm pale cream, nearer the lake beside it (itself a pale cream-grey at this hour),
+  and with less contrast against the warm wood. From 300 m only 13 px (the line starts at 250 m). Sent to F to rule.
   v39.3 (look-proto 87053ed, the water live) merged in (48f1809): C's flower drifts from the air (aBloom, ?bloomfar) beside the
   line's aFarW; with both on 14 of the 16 attributes. Its 3D clouds now cover much of the 1 km views: later A/Bs with &wx=fair.
 
