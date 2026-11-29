@@ -1,4 +1,4 @@
-v39.6 is the first release after the ground came back on the owner's phone. It adds the far flower drifts and the outer undergrowth fix as defaults. It also adds the far trees' early-out and the near trees drawn after the ground, two speed changes that leave the picture the same. It carries v39.5.3's guard ahead and v39.5.4's slimmed ground unchanged.
+v39.6 is the first release after the ground came back on the owner's phone. It adds the far flower drifts and the outer undergrowth fix as defaults. It also adds the far trees' early-out and the near trees drawn after the ground, two speed changes that leave the picture the same. It carries v39.5.3's guard ahead and v39.5.4's slimmed ground, and slims the ground further, so its whole program is smaller than v39.5.4's even with the drifts.
 
 ## What a player sees (each change has its own way back)
 - **The far flower drifts (FV6)**: the meadows' flowers carried out into the far view as painted drifts. The look director passed them. Opt-out: `?bloomfar=0`.
@@ -39,7 +39,7 @@ v39.6 is the first release after the ground came back on the owner's phone. It a
   - the alpine range at noon, which checks the one hand-merged function, `pcRockPlanes`.
 - As if on the phone (the chip's name made to read Adreno 740 under OpenGL ES): PC_BLOOMF, PC_ROCKF and PC_CANOPY left out ahead, and the ground drawn.
 - Boots: `/`, `/?look=oil` and an emulated phone, with no console errors, each showing the new version.
-- The ground's program (tools/shadercount on r2): 18,351 instructions whole. v39.5.4 is 15,924; the far flower drifts add 2,389. On Adreno the guard ahead builds 11,544 (no canopy, rock faces or drifts), the same as v39.5.4 there.
+- The ground's program (tools/shadercount on r2): 15,784 instructions whole, under v39.5.4's 15,924 with the far drifts in. The drifts first cost 2,389; the far-view lane's exact rewrite (one tint and one tone shared by the drift's and the crown's dab) brought them to 438, and 0 pixels changed: on foot, the high river frame, the alpine range at noon and the wood from 200 m. On Adreno the guard ahead still builds 11,544 (no canopy, rock faces or drifts) until the owner's test says the phone takes more.
 - Not seen on the phone: only the owner's phone can say.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
