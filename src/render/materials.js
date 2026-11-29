@@ -1195,6 +1195,8 @@ export function makeTerrainMaterial(bodyU) {
   if (LOOK.oil && MODE.water && (MODE.water.farwater || MODE.water.benchw)) {
     m.defines = m.defines || {}; m.defines.PC_FARWATER = 1; m.uniforms.uFarWaterOn = FARWATER_U.uFarWaterOn;
     FARWATER_U.uFarWaterOn.value = MODE.water.farwater ? 1 : 0;      // (?bench=water with ?farwater=0: compiled in, laid off)
+    // (and the golden hour in the line, ?fwgold=1: render/farground.js pcFarWaterLay)
+    if (MODE.water.fwgold) { m.defines.PC_FWGOLD = 1; m.uniforms.uFarWaterGold = FARWATER_U.uFarWaterGold; }
   }
   // (the powers, fire: the ground goes black where the fire passed. Only with ?powers=1 and ?look=oil; see addFire.)
   addFire(m, true);
