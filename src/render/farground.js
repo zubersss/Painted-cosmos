@@ -77,10 +77,12 @@ vec2 gSunCh;              // the sun's way along the ground's chart at this pixe
 float gSunE;
 float gSdx, gSdy;         // the stand's screen derivatives, taken in main outside any branch
 vec3 gEye;                // the eye on the body (vBody - vRel: exact, both are the pixel's own)
-float gCan;               // out of pcCanopyAt: 1 this dab is painted by the canopy
+float gCan = 0.0;         // out of pcCanopyAt: 1 this dab is painted by the canopy (0 until it is first asked: the snow's
+                          // strokes call pcGroundAt, which reads it, and never ask)
 vec3 gCanC;               // its colour
 float gCanL;              // its level (pcLevel)
 float gCanLf;             // how far its colour may stray as a leaf's (pcDabTint)
+float gCanUp;             // the sky's facing it set (pcUp), kept across pcGroundAt, which sets its own first (materials.js)
 // the roof seen from this place at all: from above, from high enough, far enough (0 .. 1)
 float pcCanGate(vec3 P) {
   vec3 rel = P - gEye;
@@ -110,21 +112,6 @@ float pcCanFam(vec2 cell, float own) {
   float std = pcHash3(floor(cell / 4.0) + vec2(7.9, 63.1)).x;
   return fract(own * 5.17) < 0.6 ? std : own;
 }
-// one cell's crown: its centre on the chart (m), its radius (m), its height over its neighbours (m), whether it is
-// there, and its numbers
-void pcCanCell(vec2 cell, float keep, float needle, out vec2 C, out float r, out float h, out float has, out vec3 h2) {
-  vec3 h1 = pcHash3(cell + vec2(13.17, 71.31));
-  h2 = pcHash3(cell + vec2(57.71, 3.93));
-  float G = uCanK.x;
-  // (jittered by half a cell, so a crown is at most 0.75 of a cell from its cell's middle and the four nearest cells hold
-  // every crown that can reach a place; crowns 0.5 to 0.73 of a cell in radius pack a closed wood as a closed roof)
-  C = (cell + 0.5 + (h1.xy - 0.5) * 0.50) * G;
-  float nd = pcCanNeedle(cell, h2.x, needle);
-  h2.z = pcCanFam(cell, h2.z);
-  r = G * uCanK.y * (0.80 + 0.38 * h2.y) * mix(1.0, 0.72, nd);
-  h = h1.x * 2.5 + h2.y * 1.5 + nd * 2.0;
-  has = step(h1.z, keep) * (1.0 - 2.0 * nd);      // (+1 a broadleaf, -1 a needle tree, 0 none)
-}
 // A crown's own wash: the far tree's rule (materials.js PROP_VERT, the family run), from its number t and its depth k
 vec3 pcCanWash(float t, float hue, float k) {
   float cF = t < 0.4 ? t * 0.5 : (t < 0.8 ? 0.3 + (t - 0.4) * 0.75 : 0.75 + (t - 0.8) * 1.25);
@@ -135,9 +122,23 @@ vec3 pcCanWash(float t, float hue, float k) {
   vec3 lC = mix(uCanC, mix(pb, uCanC, 0.55) * vec3(0.92, 0.80, 0.84), uCanF.a);
   return mix(mix(lA, lB, hue), lC, k);
 }
+// Whether a crown beside the one on top casts its shadow on this place: a crown at Ck of radius rk and height hk, there if
+// sk is not 0, over a crown on top of height h (a taller crown's shadow falls toward the side away from the sun)
+bool pcCanShade(vec2 ch, vec2 Ck, float rk, float hk, float sk, float h, float cotS, float G) {
+  if (sk == 0.0 || hk <= h) return false;
+  vec2 e = ch + gSunCh * min((hk - h) * cotS, 0.7 * G) - Ck;
+  return dot(e, e) < rk * rk;
+}
 // THE CANOPY AT ONE DAB. P the dab's centre on the body, ch its centre on the chart (m), stand and needle there, floorC
 // the floor's own wash there, landX the land's light there (dot(n, sun) * 0.5 + 0.5), w the dab's cell (m), rnd its
-// numbers. Sets gCan, gCanC, gCanL, gCanLf.
+// numbers, own: a dab of the canopy's own layers (where a floor in the sun is not laid). Sets gCan, gCanC, gCanL, gCanLf
+// (and pcUp, the sky's facing, whenever the dab passes the gate).
+// (WRITTEN SMALL, 29 Nov, for the owner's phone, whose compiler refused the ground's program from the day this came in
+// (docs/lead/2026-11-28-ground-on-adreno.md): every number worked out by the same arithmetic as before, so the same
+// picture, with no local arrays and nothing handed back through out parameters (the four cells' crowns are kept in four-wide vectors; the floor's shadow is asked in the pass
+// that finds the crown on top; a crown's place on the family run is worked out for the crown on top alone), and called
+// from one place in materials.js for the canopy's own layers and the ground's dabs both, where it was written into the
+// program twice.)
 void pcCanopyAt(vec3 P, vec2 ch, float stand, float needle, vec3 floorC, float landX, float w, vec3 rnd, bool own) {
   gCan = 0.0;
   if (gCanOn < 0.5 || stand < 0.02) return;
@@ -185,30 +186,45 @@ void pcCanopyAt(vec3 P, vec2 ch, float stand, float needle, vec3 floorC, float l
     // (where the crowns are only a little larger than a dab they swell toward filling their cells: a dab that big stands
     // for a crown AND the gaps round it, so the floor shows only where the wood itself is open)
     float grow = mix(1.0, 1.45, pf);
-    // the four cells whose crowns can reach this place (a crown is at most 0.75 of a cell from its cell's middle)
+    // the four cells whose crowns can reach this place (a crown is at most 0.75 of a cell from its cell's middle), each
+    // kept in its own place of five four-wide vectors (x y z w the cells 0 1 2 3) for the neighbours' shadows below
     vec2 cb = floor(ch / G - 0.5);
-    vec2 Ck[4]; float rk[4]; float hk[4]; float sk[4]; vec3 nk[4];
+    vec4 kX = vec4(0.0), kY = vec4(0.0), kR = vec4(0.0), kH = vec4(0.0), kS = vec4(0.0);
+    // (the floor between crowns is in the shadow of a crown beside it if that crown covers the place a step toward the
+    // sun: asked of each crown in the same pass)
+    vec2 off = gSunCh * min(10.0 * cotS, 0.7 * G);
+    float shd = 0.0;
+    // the crown on top: its centre, radius, height, whether it is there, its cell and two of its numbers
     int top = -1; float topZ = -1e9;
+    vec2 C = vec2(0.0), cT = vec2(0.0); float r = 0.0, h = 0.0, s = 0.0, nY = 0.0, nZ = 0.0;
     for (int i = 0; i < 4; i++) {
       vec2 cell = cb + vec2(float(i - (i / 2) * 2), float(i / 2));
-      pcCanCell(cell, keep, needle, Ck[i], rk[i], hk[i], sk[i], nk[i]);
-      if (sk[i] == 0.0) continue;
-      vec2 d = ch - Ck[i];
-      float q = dot(d, d) / (rk[i] * rk[i] * grow * grow);
+      // one cell's crown: its centre on the chart (m), its radius (m), its height over its neighbours (m), whether it is
+      // there, and its numbers
+      vec3 h1 = pcHash3(cell + vec2(13.17, 71.31));
+      vec3 h2 = pcHash3(cell + vec2(57.71, 3.93));
+      // (jittered by half a cell, so a crown is at most 0.75 of a cell from its cell's middle and the four nearest cells
+      // hold every crown that can reach a place; crowns 0.5 to 0.73 of a cell in radius pack a closed wood as a closed roof)
+      vec2 Ci = (cell + 0.5 + (h1.xy - 0.5) * 0.50) * G;
+      float nd = pcCanNeedle(cell, h2.x, needle);
+      float ri = G * uCanK.y * (0.80 + 0.38 * h2.y) * mix(1.0, 0.72, nd);
+      float hi = h1.x * 2.5 + h2.y * 1.5 + nd * 2.0;
+      float si = step(h1.z, keep) * (1.0 - 2.0 * nd);      // (+1 a broadleaf, -1 a needle tree, 0 none)
+      bvec4 at = equal(ivec4(i), ivec4(0, 1, 2, 3));
+      kX = mix(kX, vec4(Ci.x), at); kY = mix(kY, vec4(Ci.y), at); kR = mix(kR, vec4(ri), at); kH = mix(kH, vec4(hi), at); kS = mix(kS, vec4(si), at);
+      if (si == 0.0) continue;
+      vec2 dF = ch + off - Ci;
+      if (dot(dF, dF) < ri * ri) shd = 1.0;
+      vec2 d = ch - Ci;
+      float q = dot(d, d) / (ri * ri * grow * grow);
       if (q >= 1.0) continue;
-      float z = hk[i] + rk[i] * 0.5 * sqrt(1.0 - q);      // (the crown's dome over the place: the highest is on top)
-      if (z > topZ) { topZ = z; top = i; }
+      float z = hi + ri * 0.5 * sqrt(1.0 - q);      // (the crown's dome over the place: the highest is on top)
+      // (its place on the family run is worked out below for the crown on top alone, from its cell and its own number)
+      if (z > topZ) { topZ = z; top = i; C = Ci; r = ri; h = hi; s = si; cT = cell; nY = h2.y; nZ = h2.z; }
     }
     if (top < 0) {
       // BETWEEN THE CROWNS: the floor, in the shadow of a crown beside it (the sun's side of this place) or under the
       // roof's shade where the wood is close, and in the sun only at an open stand's edge
-      float shd = 0.0;
-      vec2 off = gSunCh * min(10.0 * cotS, 0.7 * G);
-      for (int i = 0; i < 4; i++) {
-        if (sk[i] == 0.0) continue;
-        vec2 d = ch + off - Ck[i];
-        if (dot(d, d) < rk[i] * rk[i]) shd = 1.0;
-      }
       // (and under a close roof the light hardly reaches the floor at all, whatever the crowns beside it do)
       shd = max(shd, step(fract(rnd.y * 7.3), keep * keep * keep * keep * (1.0 - 0.5 * max(gSunE, 0.0))));
       // (in the shade of the roof the floor is laid in the crowns' own deepest wash over it -- an umber in autumn, a
@@ -221,10 +237,6 @@ void pcCanopyAt(vec3 P, vec2 ch, float stand, float needle, vec3 floorC, float l
       // were teal)
       pcUp = mix(1.0, 0.25, shd);
     } else {
-      vec2 C = Ck[0]; float r = rk[0], h = hk[0], s = sk[0]; vec3 n2 = nk[0];
-      if (top == 1) { C = Ck[1]; r = rk[1]; h = hk[1]; s = sk[1]; n2 = nk[1]; }
-      else if (top == 2) { C = Ck[2]; r = rk[2]; h = hk[2]; s = sk[2]; n2 = nk[2]; }
-      else if (top == 3) { C = Ck[3]; r = rk[3]; h = hk[3]; s = sk[3]; n2 = nk[3]; }
       vec2 d = (ch - C) / r;
       float along = dot(d, gSunCh);
       // the crown's own light: a lit cap toward the sun, the body, the shaded side away from it (seen from above with
@@ -236,21 +248,18 @@ void pcCanopyAt(vec3 P, vec2 ch, float stand, float needle, vec3 floorC, float l
       else if (along < mix(-0.20, -0.42, sunUp)) { xr = 0.42; reg = 4; }
       // (which way the piece of the crown faces the sky: its top fully, its flank half, chunks.js pcUp)
       pcUp = reg == 4 ? 0.55 : 0.90;
-      // and the shadow of a taller neighbour on it
-      for (int i = 0; i < 4; i++) {
-        if (i == top || sk[i] == 0.0 || hk[i] <= h) continue;
-        vec2 e = ch + gSunCh * min((hk[i] - h) * cotS, 0.7 * G) - Ck[i];
-        if (dot(e, e) < rk[i] * rk[i]) { xr = min(xr, 0.33); reg = 5; }
-      }
+      // and the shadow of a taller neighbour on it (the crown on top itself is never taller than h: it is h)
+      if (pcCanShade(ch, vec2(kX.x, kY.x), kR.x, kH.x, kS.x, h, cotS, G) || pcCanShade(ch, vec2(kX.y, kY.y), kR.y, kH.y, kS.y, h, cotS, G) ||
+          pcCanShade(ch, vec2(kX.z, kY.z), kR.z, kH.z, kS.z, h, cotS, G) || pcCanShade(ch, vec2(kX.w, kY.w), kR.w, kH.w, kS.w, h, cotS, G)) { xr = min(xr, 0.33); reg = 5; }
       x = mix(xr, mix(0.58, 0.70, sunUp), pf) + hill;
       ndl = s < 0.0;
       if (ndl) {
         // a needle tree: its own dark green, a step deeper toward its middle, its light a little lower
-        col = mix(uCanN, uCanN2, 0.25 + 0.5 * n2.y);
+        col = mix(uCanN, uCanN2, 0.25 + 0.5 * nY);
         x -= 0.04;
         lf = 0.3;
       } else {
-        col = pcCanWash(n2.z, pcCanFam(floor(C / G), fract(n2.y * 9.7)), xr < 0.5 ? 0.35 : 0.08);
+        col = pcCanWash(pcCanFam(cT, nZ), pcCanFam(floor(C / G), fract(nY * 9.7)), xr < 0.5 ? 0.35 : 0.08);
       }
     }
   }
@@ -288,43 +297,9 @@ void pcCanopyAt(vec3 P, vec2 ch, float stand, float needle, vec3 floorC, float l
     gCanL = 2.0;
   #endif
 }
-// THE CANOPY'S OWN LAYERS OF DABS (called in main before the ground's, inside the leaf-dab branch): two layers an octave
-// apart at PC_CAN_DAB and twice that of the ground's finest cell, laid from the top down exactly as the ground's are,
-// each dab a crown's piece (or a floor in the roof's shade) asked at its own centre; a dab on a floor in the sun is left
-// out and the ground's own dabs lay it. What a dab covers whole is finished: the ground's layers under it are not
-// worked out. Adds to main's acc and takes from its rem.
-void pcCanopyLayers(vec2 ch, vec2 dlx, vec2 dly, float o4x, float wpx, vec3 ocl, float rB, float rdx, float rdy, inout vec3 acc, inout float rem) {
-  if (gCanOn < 0.5 || vFarS <= 0.02 || (uOilL.y > 0.5 && uOilL.y < 1.5)) return;
-  // (A CANOPY DAB IS NEVER UNDER ABOUT 3 PIXELS: the look director, 24 Nov. The ground's finest dab is AIMED at the
-  // same width in pixels at every distance (materials.js dabPx, from the stroke size and the picture's lines only), so
-  // the canopy's is PC_CAN_DAB of it everywhere in a frame; on a phone at its smaller picture that came under three
-  // pixels, a grain. There the next octave up is taken, for the whole frame at once: no line where it changes.)
-  // (PC_CAN_FLOOR, ?canfloor=: the floor in pixels, 2.6; 0 none. MEASURED: the phone view of 480 lines aims the
-  // ground's finest dab at 4.0 px, so the canopy's was 2.0; at 720 lines it is 2.99, which is left as it was)
-  float canK = PC_CAN_DAB, aimPx = 0.50 * uOilS.w * uOilA.x * uOilPx.y / 720.0;
-  if (canK * aimPx < PC_CAN_FLOOR) canK *= 2.0;
-  if (canK * aimPx < PC_CAN_FLOOR) canK *= 2.0;
-  for (int LC = 0; LC < 2; LC++) {
-    if (rem < 0.004) break;
-    float wsC = (LC == 0 ? 1.0 : 2.0) * canK, wC = o4x * wsC;
-    vec3 rndC, rndC2; vec2 dsC, ctrC; float covC, has2C;
-    pcDabLayer(ch, dlx, dly, wC, uOilS.z, 4.0 * wpx * uOilS.w * wsC, ocl, LC == 0 ? vec2(0.35, 0.65) : vec2(0.0, 0.35), rndC, ctrC, dsC, covC, rndC2, has2C);
-    if (covC <= 0.0) continue;
-    vec2 dsCA = dsC * min(1.0, 24.0 / max(length(dsC), 1e-3));
-    vec3 PC = pcGroundUnchart(vBody, ctrC, uBodyR) * (rB + rdx * dsC.x + rdy * dsC.y);
-    vec3 nVC = normalize(vNV + gNvdx * dsCA.x + gNvdy * dsCA.y);
-    pcCanopyAt(PC, ctrC, clamp(vFarS + gSdx * dsCA.x + gSdy * dsCA.y, 0.0, 1.0), clamp(vPar.w + gPdx.w * dsCA.x + gPdy.w * dsCA.y, 0.0, 1.0),
-               clamp(vCol.rgb + gCdx.rgb * dsCA.x + gCdy.rgb * dsCA.y, 0.0, 1.0), dot(nVC, gSunV) * 0.5 + 0.5, wC, rndC, true);
-    #ifdef PC_FIRE
-      if (gCan > 0.5 && pcMarksAt(PC).x > 0.3) gCan = 0.0;      // (no crown stands where the fire has been)
-    #endif
-    if (gCan < 0.5) continue;
-    acc += rem * covC * pcTone(pcDabTint(gCanC, rndC, gCanLf), gCanL);
-    rem *= 1.0 - covC;
-    if (has2C > 0.5 && rem >= 0.004) { acc += rem * pcTone(pcDabTint(gCanC, rndC2, gCanLf), gCanL); rem = 0.0; }
-  }
-  gCan = 0.0;
-}
+// THE CANOPY'S OWN LAYERS OF DABS: two layers an octave apart at PC_CAN_DAB and twice that of the ground's finest cell,
+// laid from the top down as the ground's are, are the first two turns of the ground's own loop of layers in main
+// (materials.js TERRAIN_FRAG, canT), so that the one call of pcCanopyAt there serves them and the ground's dabs both.
 // The canopy's mean wash at a pixel, for the ground that shows BETWEEN the dabs (the lighter paint leaves more of it):
 // the crowns' mean colour over the share the roof covers here. rgb the wash, a that share.
 vec4 pcCanopyMean(float stand, float needle) {

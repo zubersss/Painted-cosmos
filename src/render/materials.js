@@ -510,9 +510,10 @@ void pcGroundAt(vec2 ds, float w, vec3 rnd, out vec3 c, out float lvl, out float
     lvl -= sqrt(gMark.z) * 0.95 + gMark.y * 0.35;
   #endif
   #ifdef PC_CANOPY
-    // (the far view: is this dab a crown of the wood's roof seen from above, render/farground.js; asked at the dab's own
-    // centre with the stand and the needle share carried there, the floor's own wash and the land's own light)
-    pcCanopyAt(Bc, gCtrCh, clamp(vFarS + gSdx * dsA.x + gSdy * dsA.y, 0.0, 1.0), clamp(parC.w, 0.0, 1.0), colC.rgb, x, w, rnd, false);
+    // (the far view: whether this dab is a crown of the wood's roof seen from above was asked in main just before this,
+    // by the one call of render/farground.js pcCanopyAt there, with these same numbers worked out the same way; the sky's
+    // facing it set then, which the line that sets this dab's own above has written over, is put back)
+    if (gCan > 0.5) pcUp = gCanUp;
     #ifdef PC_FIRE
       if (gMark.x > 0.3) gCan = 0.0;      // (no crown stands where the fire has been)
     #endif
@@ -863,18 +864,48 @@ void main() {
   // left to the ground's own colour)
   if (uOilL.y > 0.5 && uOilL.y < 1.5) rem = 0.0;
   #ifdef PC_CANOPY
-    // (the far view: the wood's roof first, in its own smaller dabs; what it covers whole is finished, render/farground.js)
-    pcCanopyLayers(ch, dlx, dly, o4.x, wpx, ocl, rB, rdx, rdy, acc, rem);
-  #endif
+    // (THE FAR VIEW: the wood's roof is laid FIRST, in its own smaller dabs, by two more turns of this same loop -- T 0
+    // and 1, the ground's layers 0 and 1 at canK of their size -- each dab a crown's piece (or a floor in the roof's
+    // shade) asked at its own centre, from the top down as the ground's are; a dab on a floor in the sun is left out and
+    // the ground's own dabs lay it. What a dab covers whole is finished: the ground's three layers under it, T 2 to 4,
+    // are not worked out. render/farground.js. It is one loop, and not the roof's own loop before this one, so that
+    // pcCanopyAt is written into the program once: twice, it was the biggest part of the ground's program that the
+    // owner's phone refused, docs/lead/2026-11-28-ground-on-adreno.md.)
+    // (A CANOPY DAB IS NEVER UNDER ABOUT 3 PIXELS: the look director, 24 Nov. The ground's finest dab is AIMED at the
+    // same width in pixels at every distance (dabPx above), so the canopy's is PC_CAN_DAB of it everywhere in a frame;
+    // on a phone at its smaller picture that came under three pixels, a grain. There the next octave up is taken, for
+    // the whole frame at once: no line where it changes. PC_CAN_FLOOR, ?canfloor=: the floor in pixels, 2.6; 0 none.
+    // MEASURED: the phone view of 480 lines aims the ground's finest dab at 4.0 px, so the canopy's was 2.0; at 720
+    // lines it is 2.99, which is left as it was)
+    float canK = PC_CAN_DAB;
+    if (canK * dabPx < PC_CAN_FLOOR) canK *= 2.0;
+    if (canK * dabPx < PC_CAN_FLOOR) canK *= 2.0;
+    bool canL = !(gCanOn < 0.5 || vFarS <= 0.02);
+  for (int T = 0; T < 5; T++) {
+    bool canT = T < 2;
+    int L = canT ? T : T - 2;
+  #else
   for (int L = 0; L < 3; L++) {
+  #endif
     if (rem < 0.004) break;
+    #ifdef PC_CANOPY
+      if (canT && !canL) continue;
+    #endif
     if (L == 2 && uOilL.x > 0.5) break;
     float ws = L == 0 ? 1.0 : L == 1 ? 2.0 : 4.0, w = o4.x * ws;
+    #ifdef PC_CANOPY
+      if (canT) { ws *= canK; w = o4.x * ws; }
+    #endif
     vec3 rnd, rnd2; vec2 ds, ctr; float cov, has2;
     #ifdef PC_ROCKF
       float faceD = 0.0;
+      #ifdef PC_CANOPY
+      if (gFaceOn > 0.5 && !canT) pcFaceLayer(ch, dlx, dly, rB - uBodyR, rdx, rdy, w, uOilS.z, 4.0 * wpx * uOilS.w * ws, ocl,
+                                              L == 0 ? vec2(0.35, 0.65) : L == 1 ? vec2(0.0, 0.35) : vec2(1.0, -1.0), rnd, ctr, ds, cov, rnd2, has2, faceD);
+      #else
       if (gFaceOn > 0.5) pcFaceLayer(ch, dlx, dly, rB - uBodyR, rdx, rdy, w, uOilS.z, 4.0 * wpx * uOilS.w * ws, ocl,
                                      L == 0 ? vec2(0.35, 0.65) : L == 1 ? vec2(0.0, 0.35) : vec2(1.0, -1.0), rnd, ctr, ds, cov, rnd2, has2, faceD);
+      #endif
       else
     #endif
     pcDabLayer(ch, dlx, dly, w, uOilS.z, 4.0 * wpx * uOilS.w * ws, ocl,
@@ -894,6 +925,41 @@ void main() {
           gCtrCh = ch + dlx * ds.x + dly * ds.y;
         #endif
       }
+    #endif
+    #ifdef PC_CANOPY
+      // (THE FAR VIEW: is this dab a crown of the wood's roof seen from above, render/farground.js pcCanopyAt; asked at
+      // the dab's own centre with the stand and the needle share carried there, the floor's own wash and the land's own
+      // light, each worked out exactly as pcGroundAt works it out for itself -- the roof's own dabs (canT) the same way,
+      // never on an upright chart. A dab of the roof's own layers that is no crown or shaded floor ends here.)
+      vec2 dsK = ds * min(1.0, 24.0 / max(length(ds), 1e-3));
+      #ifdef PC_ROCKF
+        if (gFaceD > 0.5) dsK = vec2(0.0);
+      #endif
+      vec3 nVK = normalize(vNV + gNvdx * dsK.x + gNvdy * dsK.y);
+      #ifdef PC_ROCKF
+        if (gFaceD > 0.5) nVK = gFaceNV;
+      #endif
+      pcCanopyAt(!canT && gCtrB.x > 1e20 ? vBody + gBdx * ds.x + gBdy * ds.y : gCtrB, gCtrCh, clamp(vFarS + gSdx * dsK.x + gSdy * dsK.y, 0.0, 1.0),
+                 clamp((vPar + gPdx * dsK.x + gPdy * dsK.y).w, 0.0, 1.0), clamp(vCol + gCdx * dsK.x + gCdy * dsK.y, 0.0, 1.0).rgb,
+                 dot(nVK, gSunV) * 0.5 + 0.5, w, rnd, canT);
+      gCanUp = pcUp;
+      if (canT) {
+        #ifdef PC_FIRE
+          if (gCan > 0.5 && pcMarksAt(gCtrB).x > 0.3) gCan = 0.0;      // (no crown stands where the fire has been)
+        #endif
+        if (gCan < 0.5) continue;
+        #ifdef PC_ROCKDEBUG
+          // (?rockdebug=: the paint below lays its flat colours before a canopy dab, so the roof's own are laid here)
+          acc += rem * cov * pcTone(pcDabTint(gCanC, rnd, gCanLf), gCanL);
+          rem *= 1.0 - cov;
+          if (has2 > 0.5 && rem >= 0.004) { acc += rem * pcTone(pcDabTint(gCanC, rnd2, gCanLf), gCanL); rem = 0.0; }
+          continue;
+        #endif
+      }
+      // (a dab of the roof's own layers has no ground of its own to work out: the paint below lays a canopy dab first of
+      // all, pcGroundPaint, in its own colour and light, and reads nothing else; so it goes straight there, and the paint
+      // is written into the program once for the roof's dabs and the ground's both)
+      if (!canT)
     #endif
     pcGroundAt(ds, w, rnd, c, lvl, snowC, leaf, canopy);
     // (under trees the floor is nearly all fallen leaves, with the earth dark between: the clip's. A world may keep
