@@ -509,9 +509,25 @@ Branch `water-bodies` = lane 0 + look-proto v37.1 + `origin/design-water` (W1's 
 - **v39.5's 3D CLOUDS are the default and their shadows move between shots** (30 % of the sky's pixels changed between two
   shots of one load; the strait's p95 0.88 -> 0.58 under them). F's sheets from now on with `clouds3d=0`, v37 re-rendered
   on the same code (v37 started on 329f07d: scratch `f_*_v37c.png`).
-- NEXT: W3's answer on the two suggestions; then the sheet (four views) and both crops with clouds3d=0, new against v37 on
-  the same code, value stats, the default re-proven, to F. After the branches meet (the coordinator's call): the pool's
-  pcThinLayer to W3's pcWStrokes, pcFallMilk and the FALL_ colours into waterchunk.js.
+- **W3 committed the taper-order fix (water-paint 2ead4a7) and a golden-hour first view (81988b5)**, both merged into
+  water-sea da4a7d2 (suites 328 / 133 / 449). W3: no code from me in waterchunk.js; W3 merges water-sea with look-proto.
+- **F'S SHEET WITH THE 1 KM ROW (water-sea af92467, stills only):** `sea-1km-sheet-150m-400m-1km-v37-new.jpg` (six rows),
+  `sea-1km-crops-strait150-coast150-v37-new.jpg`, `sea-1km-detail-tiles-swirls-inlet-edge.jpg`. SEEN: v37 at 1 km is C's
+  tiles (slabs in two blues, stepped ends, straight seams); the new sea has none of them (long tapered streaks along the
+  shore's way). NEW FAULTS at 1 km, all in my code: (1) rings and swirls where the way turns (coast, a bay); (2) a ruled line
+  where open water meets an inlet: my sea-only values switch at a hard `step(0.75, vOpen)` (so, kG, wChop), straight inside
+  a large far triangle; (3) a flat pale band before a far shore at 150 m (suspected the same). The new sea is greyer and
+  flatter than v37 (strait 150 m sd 0.119 against 0.150; it was 0.136 on 7bbbb2a; not attributed: W3's 74ce240, 2ead4a7,
+  81988b5 asked). The default re-proven (wsea off against water-paint 2ead4a7: max 0 and 2/255).
+- **IN TEST (scratch wtX = da4a7d2 + uDbg, not committed):** 18 W3's tip X by the adjacent row; 19 a smooth hand-over
+  `smoothstep(0.3, 1.0, vOpen)` for so / kG / wChop / gWLens; 20 = 19 and the open sea always still (`still = max(still,
+  oS)`, suspected cause of the rings: the paint taking the sea for a current); 21 a map (r still, g vOpen, b shw).
+- MEASURES (scratch `w2/slv.py`, reproduces every earlier number): thin slivers = pixels 0.06 in value lighter or darker
+  than both neighbours along x or along y; edges = pixels with a step over 0.06 to the next. Boxes at 960x540: the band
+  (60,430,460,540) on the strait from 150 m, the coast (330,400,960,540). Value p5/p95/sd: `w2/vstat.py`.
+- NEXT: read the test; numbers to W3 (the X); if 19/20 pass, put them into water-sea's materials.js (my sea block), re-render
+  the 1 km row and the near crops, to F. After the branches meet (the coordinator's call): the pool's pcThinLayer to W3's
+  pcWStrokes, pcFallMilk and the FALL_ colours into waterchunk.js.
 - Camera places for the falls views: `fallsView(S)` and the scratch `fallcams.mjs` (sea60, sea150, air400, bank, E7).
 
 ## Stations and tools
