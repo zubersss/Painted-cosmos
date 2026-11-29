@@ -1,0 +1,46 @@
+v39.6 is the first release after the ground came back on the owner's phone. It adds the far flower drifts and the outer undergrowth fix as defaults. It also adds the far trees' early-out and the near trees drawn after the ground, two speed changes that leave the picture the same. It carries v39.5.3's guard ahead and v39.5.4's slimmed ground unchanged.
+
+## What a player sees (each change has its own way back)
+- **The far flower drifts (FV6)**: the meadows' flowers carried out into the far view as painted drifts. The look director passed them. Opt-out: `?bloomfar=0`.
+- **The outer undergrowth from its own cells (`u2cells`)**: a correctness fix the look director passed. Ferns, bushes, flowers and boulders 17-182 m from the eye now stand where they are seen, so no invisible bush or rock blocks the explorer. Opt-out: `?u2cells=0`.
+- **The noon lit rock plane in two values**: the look director's ruling, inside `?rockfield`. With the sun over about 33 degrees, a front-lit mountain still shows its form. About 0.5 % of pixels change at noon; at 16.8 h nothing changes.
+
+## Faster, same picture
+- **Far trees not drawn skip their work**: out of range, behind the eye or outside the view. That skips 28-48 % of the far trees' vertex work at the look director's three views. Measured identical (max 1/255).
+- **Near trees drawn after the ground**: the owner's v39.5 phone table read -0.8 ms. Both are opaque and depth-tested, so the order changes only what is shaded. Opt-out: `?treeorder=0`.
+
+## Off, waiting for their own pass
+- The glades (`?glades=1`).
+- The far shadows' fixes (`?farshadow=1`) and their length dial (`?farshlen=`).
+- The smallest far crown (`?impminpx=`).
+- The denser near ground (`?dense=1`).
+- The undergrowth with a body (`?under=1`).
+
+## Speed test rows
+- `?bench=water`: the new water paint against v37's at the bank, the shore and the first view, and the far water line from 1 km.
+- Rows for the trees lane and the flora lane.
+
+## On the owner's phone (Adreno)
+- The guard ahead now also leaves out the far flower drifts (PC_BLOOMF) along with the canopy and the rock faces. So the phone's ground stays the size that linked.
+- `?canopy=` or `?rockfield=` in the address hands the choice back to the guard after a refusal, as before.
+
+## Held back for v39.7
+- The sharper picture on a touch device (trees-near 0c0a198), reverted here.
+- The far crowns' pixel thresholds in 480-line units (trees-far f898935), reverted here as the look director asked.
+
+## Checks
+- The suites pass on the head: 328 game tests, 133 world tests, 449 physics tests.
+- Watercolour against v39.5.3: 0 pixels over 2/255.
+- Oil with the same switches off against v39.5.3: 0 pixels.
+- The defaults opened on foot and from the high river frame: the meadow's plants and the far drifts as passed.
+- Carrying v39.5.4, against v39.6's own earlier stills, all 0 pixels over 2/255:
+  - on foot;
+  - the high river frame;
+  - the alpine range at noon, which checks the one hand-merged function, `pcRockPlanes`.
+- As if on the phone (the chip's name made to read Adreno 740 under OpenGL ES): PC_BLOOMF, PC_ROCKF and PC_CANOPY left out ahead, and the ground drawn.
+- Boots: `/`, `/?look=oil` and an emulated phone, with no console errors, each showing the new version.
+- Not seen on the phone: only the owner's phone can say.
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+https://claude.ai/code/session_01R5Bri1TV3HBTyuxNZZuhNw

@@ -547,8 +547,12 @@ whether the performance work is one more version or a redesign.** Their own row 
 
 ## 3. State right now (update this before you stop)
 
-**STATE 29 Nov ~15:45 (first account): `main` is v39.5.4 (pull request #51, merge 1ea1a8f; look-proto d385516f; Pages
-success): THE SLIMMED GROUND, on top of v39.5.3's guard ahead. EVERYTHING ELSE WAITS ON THE OWNER'S PHONE.**
+**STATE 29 Nov ~18:00 (first account): `main` is v39.5.4 (pull request #51, merge 1ea1a8f; look-proto d385516f; Pages
+success): THE SLIMMED GROUND, on top of v39.5.3's guard ahead. v39.6 (v396 e0cfe692) and v39.7 (v397 f8051969) now
+carry it, PROVED 0 px against their own earlier stills. EVERYTHING ELSE WAITS ON THE OWNER'S PHONE.**
+- SHIP ORDER once the phone answers: (1) if T1 shows ground, a small version that lets the guard ahead stand aside
+  (or drop only what the 'TOOK OUT' line names) so the phone gets the canopy and the rock back; (2) v39.6 (its pull
+  request text: docs/lead/pr-v39.6-draft.md on r2); change build.js and build.txt to the ship date; (3) v39.7 after it (water lanes asked about 37 px).
 - v39.5.4: the canopy and the rock faces rewritten exactly (Workflow slim-ground, both skeptics clean; merged by the
   coordinator). The full ground program after inlining is 15,924 instructions (was 19,160); canopy only 13,511; rock
   only 13,743; neither 11,544 (what the phone builds now). No local arrays or out/inout left in the canopy. SEEN: 0 px
@@ -575,16 +579,14 @@ success): THE SLIMMED GROUND, on top of v39.5.3's guard ahead. EVERYTHING ELSE W
   the line tells size (stops at PC_ROCKF) from the canopy's arrays (goes on to PC_CANOPY). T1 no ground -> silent
   failure in canopy/rock; the fix is what helps. Plain no ground but T2 ground -> also leave out PC_FARWATER and
   PC_SEASONG on Adreno. T2 no ground -> the base: one-off cut builds.
-- NEXT once the phone answers: the lasting fix, so the phone gets the canopy and the rock back. Shrink the canopy's
-  two inlined copies, unroll its four cells into plain locals, and drop inout in pcCanopyLayers. Then give the parts
-  back one at a time. THE SLIMMING IS UNDER WAY (29 Nov): Workflow 'slim-ground', branches slim-canopy and slim-rock
-  (worktrees /home/user/wt-slim-can, /home/user/wt-slim-rock); each change reviewed by a skeptic, then the coordinator
-  measures it and proves it with stills (must be 0 px on the desktop).
-- v39.6 READY TO SHIP the moment the phone shows the ground (branch v396 2a286bc6). It carries v39.5.3, and the guard
-  ahead also leaves out PC_BLOOMF on Adreno, SEEN as if on the phone. Its gate is complete: watercolour 0 px; oil on
-  foot and high river opened and fine (the meadow's plants and the far drifts); boots clean, the phone included.
-- v39.7 ASSEMBLED AND HELD (branch v397 73ad9694): v39.6 plus the seven lane heads (see the log, 29 Nov). Suites
-  333 / 216 / 449. Gate running (scratch gate397.sh): ?glades=0&wpaint=0 must equal v39.6 to the pixel.
+- THE LASTING FIX IS DONE (v39.5.4, live): see above. What remains is the phone's answer on canopy=1.
+- v39.6 READY TO SHIP the moment the phone shows the ground (branch v396 e0cfe692, worktree /home/user/wt-v396).
+  It carries v39.5.3 and v39.5.4, and the guard ahead also leaves out PC_BLOOMF on Adreno, SEEN as if on the phone.
+  Gate complete: watercolour 0 px; oil on foot and high river opened and fine; carry-over 0 px (on foot, high river,
+  alpine noon); boots clean, the phone included. Suites 328 / 133 / 449.
+- v39.7 ASSEMBLED, GATED AND HELD (branch v397 f8051969, worktree /home/user/wt-v397): v39.6 plus the seven lane heads
+  and ?stalk=0. With glades=0&wpaint=0&stalk=0 it equals v39.6 on foot (0 px); high river 37 px of water, noted for
+  E/W3 (messaged 29 Nov). Carry-over 0 px. Suites 333 / 139 / 449.
 - THE LIVE FAULT: on the owner's phone (Adreno 740) v39.5 draws NO GROUND (two screenshots, docs/shots/owner/). Read
   from the phone's own v39.5 tables: 'no ground drawn' and 'ground one flat colour' cost +0.4 ms from the air where
   v38 read -39 and -8.9: the ground's program does not run there, at any tier. No desktop or software GPU shows it;
