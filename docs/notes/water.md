@@ -276,6 +276,16 @@ build only where the look asks: 221040b).
   TESTED (rivers.test.mjs): the same way as the sample at 4595 of 4595 river points, 104 of them round the landing's
   meeting of waters.
 
+- THE RUNOFF ON v39.7 (ad8ac02, a v397 checkout with its own lab; W3's runoff paint and C's dry bed both in it), SEEN:
+  a rain-only runnel 155 m east of the landing (found by script: cap 0.6, all its water rain-only; the old near view's
+  stream is permanent since the landing's spring), eye 2.5 m, the hydrograph pinned (water-runoff/v397-runnel-dry-storm.jpg).
+  DRY (fair, wet 0): an empty gully, its bed dark damp earth, no water and no blue ghost -- right. STORM (rain, wet 0.97,
+  rise 0.09 m, mud 0.15): the runnel full of muddy water, the strip H 28 S 0.47 V 0.42 (V 0.26-0.50 across its strokes);
+  the look director's target was H about 37, S 0.35, V about 0.5 -- a little redder, stronger and darker. MY READING: in
+  the storm it reads more as a flat brown path than as running water (its strokes are faint, no light on it): for F and
+  W3. Checked in the page: PC_RUNOFF compiled in every water material, uRunoff the hydrograph's own, the near patches
+  carry aWater2 with their rain-only depth. From 150 m the runnels are under the trees either way.
+
 ### THE WATER'S CUTS, ?wcut= (24 Nov 21:40-; the coordinator: the owner's phone tables, v39.5)
 
 The owner's phone (r2 docs/lead/bench/2026-11-24-v39.5-owner-phone.md, every row at 2.25x the pixels): the brook's bank is
