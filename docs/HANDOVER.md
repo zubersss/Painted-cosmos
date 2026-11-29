@@ -547,7 +547,7 @@ whether the performance work is one more version or a redesign.** Their own row 
 
 ## 3. State right now (update this before you stop)
 
-**STATE 29 Nov ~20:50 (first account): `main` is v39.5.4 (pull request #51, merge 1ea1a8f; look-proto d385516f; Pages
+**STATE 29 Nov ~22:00 (first account): `main` is v39.5.4 (pull request #51, merge 1ea1a8f; look-proto d385516f; Pages
 success): THE SLIMMED GROUND, on top of v39.5.3's guard ahead. v39.6 (v396 e0cfe692) and v39.7 (v397 f8051969) now
 carry it, PROVED 0 px against their own earlier stills, and C's slimmed drifts (v39.6 whole 15,784). EVERYTHING ELSE
 WAITS ON THE OWNER'S PHONE.**
@@ -595,7 +595,7 @@ WAITS ON THE OWNER'S PHONE.**
   exactly, from v396, proved 0 px, with counts. Every lane's ground change is to be counted from now on.
 - SLIM-BLOOM (C) PROVED AND IN v39.6: the drifts 2,389 -> 438 and the crown dab trimmed. v396 is now a72584ae: whole
   ground 15,784 (was 18,351; v39.5.4 15,924). 0 px against v39.6 on foot, high river, alpine noon and the wood from 200 m.
-  v397 31a7b254 carries it (whole 15,888); v39.7's off-set gate against v39.6 rerunning (scratch gate397c.sh).
+  v397 31a7b254 carries it (whole 15,888); v39.7's off-set gate against v39.6: 0 px on foot, high river, 200 m.
 - WAITING FOR THE OWNER after the ground question, as separate switches: F's ?midlight (darks held) and ?skymile
   (step 10), look-director 8c78437a, both off.
 - THE LIVE FAULT: on the owner's phone (Adreno 740) v39.5 draws NO GROUND (two screenshots, docs/shots/owner/). Read
