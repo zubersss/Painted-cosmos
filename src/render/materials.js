@@ -544,10 +544,8 @@ vec3 pcGroundPaint(vec3 c, vec3 leaf, float fk, vec3 rnd, float snowC, float lvl
     if (uRockDbg > 1.5 && uRockDbg < 3.5) { float uq = dot(normalize(vNL), normalize(vBody)); vec3 nF = normalize(cross(gBdx, gBdy)); float uf = abs(dot(nF, normalize(vBody))); float q = uRockDbg > 2.5 ? uf : uq; return q < 0.3 ? vec3(0.5, 0.0, 0.0) : q < 0.5 ? vec3(1.0, 0.1, 0.1) : q < 0.64 ? vec3(1.0, 0.6, 0.1) : q < 0.8 ? vec3(1.0, 1.0, 0.2) : q < 0.86 ? vec3(0.2, 0.9, 0.2) : vec3(0.3); }
     if (gFaceOn > 0.5) return (gFaceD > 0.5 ? (gCliff > 0.5 ? vec3(1.0, 0.15, 0.1) : vec3(1.0, 0.7, 0.1)) : (gCliff > 0.5 ? vec3(0.1, 0.25, 1.0) : vec3(0.1, 0.9, 1.0))) * (0.55 + 0.45 * rnd.x);
   #endif
-  #ifdef PC_CANOPY
-    // (a dab of the painted canopy: the crown's own wash in the crown's own light, one flat colour, render/farground.js)
-    if (gCan > 0.5) return pcTone(pcDabTint(gCanC, rnd, gCanLf), gCanL);
-  #endif
+  // (a dab of the painted canopy: the crown's own wash in the crown's own light, one flat colour, render/farground.js;
+  // laid below with the flowers', ONE TINT AND ONE TONE)
   #ifdef PC_BLOOMF
     float lvB = lvl;      // (a flower of a drift, whole, in its own light: render/farground.js; laid below, ONE TINT AND ONE TONE)
   #endif
@@ -586,7 +584,10 @@ vec3 pcGroundPaint(vec3 c, vec3 leaf, float fk, vec3 rnd, float snowC, float lvl
     bool flw = gBloom > 0.5;
     if (flw) { dC = gBloomC; dR = rnd; dL = 0.2; lvl = lvB; }
   #else
-    const bool flw = false;
+    bool flw = false;
+  #endif
+  #ifdef PC_CANOPY
+    if (gCan > 0.5) { dC = gCanC; dR = rnd; dL = gCanLf; lvl = gCanL; flw = true; }      // (the crown's, first as it was: no flower stands under a crown)
   #endif
   vec3 k = pcDabTint(dC, dR, dL);
   if (!flw) {
