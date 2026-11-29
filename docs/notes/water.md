@@ -479,7 +479,11 @@ showed NO water with the water branch (`docs/shots/painter/water-air/gate-high-a
   SEEN (water-air/farwater-gold2-800m-toward-away.jpg, 17.3 h, sun 8.9 degrees up, weather frozen): toward the sun the
   line's value p50 0.71 -> 0.77, p90 0.80 -> 0.84 (the lake's own light strokes p90 0.87), its warm gap R-B +6 where it was
   +18; a lighter cream-grey thread that holds against the wood; looking away from the sun 1 px of 348192 over 12 levels.
-  DEFAULT in the oil look since (F's ruling), ?fwgold=0 the opt-out; sent to F with the stills.
+  DEFAULT in the oil look since (F's ruling), ?fwgold=0 the opt-out; sent to F with the stills. F PASSED it (22:47).
+  ITS COST IN THE GROUND'S PROGRAM (the coordinator asked; r2 tools/shadercount, the default alpine page, instructions
+  after inlining): whole 19,234 with the gold, 19,173 with ?fwgold=0: the gold is +61; the whole far line (PC_FARWATER
+  with it) +186. (design-water has not taken v39.5.4's slimmed ground, so its whole is ~19.2k, not v39.6's 15.8k: the
+  difference is what counts.)
   v39.3 (look-proto 87053ed, the water live) merged in (48f1809): C's flower drifts from the air (aBloom, ?bloomfar) beside the
   line's aFarW; with both on 14 of the 16 attributes. Its 3D clouds now cover much of the 1 km views: later A/Bs with &wx=fair.
 
