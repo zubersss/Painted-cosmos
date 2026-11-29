@@ -33,7 +33,12 @@ The weather group lands the rain field (its section 9.3: `fields.rain` at 32 a f
 - C's ?meres=1 (the misty wetland's pools as fewer, larger meres, 29 Nov): AGREED, C makes it (surface.js _generic is C's).
   Nothing of the water's depends on the wetland's pattern (drainage reads waterBaseAt, the large-scale height only; rivers
   and hydro act in the wood only; the far line reads the rivers; W3's sea byte is by level). Told C to watch the contract
-  test's ship stand, the wetland's stations, and PHYSICS' fetch table (misty_wetland 40 m). C to send the A/B.
+  test's ship stand, the wetland's stations, and PHYSICS' fetch table (misty_wetland 40 m). C's A/B (farview fcf2331,
+  docs/shots/painter/farview/meres/): EDGES fine (bank, 420 m, 1 km). The dark diagonal strokes on the wide meres from
+  420 m are v37's paint (farview is v39.5, wpaint 0): to be judged with W3's paint (v39.7's default). ONE WATER FROM A
+  MILE (F's wish): the wetland's liquid is paler and more mirror (looks/earth.js misty_wetland [0.74, 0.82, 0.84] refl
+  0.9) than the woods' ([0.68, 0.78, 0.84] refl 0.72), so from the air the meres take the pale sky; proposed to C: under
+  ?meres=1 the wetland takes the woods' liquid. Waiting on C's choice (C writes it, or this session behind C's switch).
 - W3's FLOW TEXTURE (one way a stroke cell) is BUILT on water-paint (2b6e774, e4e37ce): render/waterflow.js, 128 x 12 m
   texels round the eye from currentAt, the five conditions met (from 400 m it changes 0 px: the river takes the pixel's own
   way up there anyway); its confluence A/B is with F. ?bench=water now runs a lane's rows for view '400' too (W3's 'river
