@@ -30,6 +30,10 @@ The weather group lands the rain field (its section 9.3: `fields.rain` at 32 a f
   own lab.
 - THE GOLD on the far line: F ruled soften, lighten, then default: MADE and SEEN (toward the sun the line +0.06 in value,
   half the warm shift; away from it nothing moves), DEFAULT in the oil look, ?fwgold=0 the opt-out.
+- C's ?meres=1 (the misty wetland's pools as fewer, larger meres, 29 Nov): AGREED, C makes it (surface.js _generic is C's).
+  Nothing of the water's depends on the wetland's pattern (drainage reads waterBaseAt, the large-scale height only; rivers
+  and hydro act in the wood only; the far line reads the rivers; W3's sea byte is by level). Told C to watch the contract
+  test's ship stand, the wetland's stations, and PHYSICS' fetch table (misty_wetland 40 m). C to send the A/B.
 - W3's FLOW TEXTURE (one way a stroke cell) is BUILT on water-paint (2b6e774, e4e37ce): render/waterflow.js, 128 x 12 m
   texels round the eye from currentAt, the five conditions met (from 400 m it changes 0 px: the river takes the pixel's own
   way up there anyway); its confluence A/B is with F. ?bench=water now runs a lane's rows for view '400' too (W3's 'river
