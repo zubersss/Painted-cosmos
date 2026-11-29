@@ -122,6 +122,10 @@ float pcWCand(vec2 ch, vec2 cell, float C, vec2 mC, vec2 d, vec2 n, vec2 tdx, ve
   vec2 spx = vec2(length(vec2(dpx.x, dpy.x)), length(vec2(dpx.y, dpy.y)));
   vec2 ctr, uv;
   pcThinR(p, asp, spx, 0.0, rnd, ctr, own, rndN, uv);
+  // (the stroke's own edge before the taper below: a stroke of the finer layer that has thinned away hands back these, so
+  // only its pixel-wide edge reaches into the coarser stroke under it -- E-W2 found the taper's whole outline of every
+  // invisible thinned stroke punched into the coarse strokes as white jagged bits, in the band where the octaves hand over)
+  float ownP = own; vec3 rndNP = rndN;
   if (gWLens > 0.0) {
     // (the stroke's half-thickness, 1 along its body, to 0 at each end over 1.3 widths; the edge in pixels across the row)
     float hl = mix(1.0, clamp(min(uv.x, 1.0 - uv.x) * asp / 1.3, 0.0, 1.0), gWLens);
@@ -156,7 +160,7 @@ float pcWCand(vec2 ch, vec2 cell, float C, vec2 mC, vec2 d, vec2 n, vec2 tdx, ve
     // It was carried by the screen derivatives, which are one value over each square of four pixels; over a stroke
     // twenty widths long the small differences from one square to the next grew larger than the fade, and a long
     // stroke was there in one square and gone in the next: a row of dots, the look director's "faint dotted grain")
-    if (rnd.z < smoothstep(0.15, 0.85, oc.x + dot(oc.yz, dv))) return 2.0;
+    if (rnd.z < smoothstep(0.15, 0.85, oc.x + dot(oc.yz, dv))) { own = ownP; rndN = rndNP; nOn = rndNP.z < smoothstep(0.15, 0.85, oc.x) ? 0.0 : 1.0; return 2.0; }
   }
   return 1.0;
 }
