@@ -862,7 +862,7 @@ void main() {
       // (the sky from a mile: SEEN 29 Nov, the dead grey away from the sun (0.58, 0.58, 0.63, S 0.08) is this warm band laid
       // over the blue: rose and blue are complementary and mix to grey. From the air, away from the sun, the band goes a
       // lilac-rose instead, which over the blue makes a lavender: the cool lilac low sky this rings design asks for there)
-      rose = mix(rose, vec3(0.82, 0.71, 0.90), kY * (1.0 - smoothstep(0.5, 2.0, ring)));
+      rose = mix(rose, vec3(0.82, 0.71, 0.90), kY * (1.0 - smoothstep(0.3, 1.1, ring)) * (1.0 - smoothstep(0.80, 0.95, low)));      // (only away from the sun, and only up where it lies over the blue: just above the horizon the band stays warm peach. SEEN: laid over the whole band it took the peach behind the mountain to mauve)
     #endif
       vec3 rosev = mix(rose, clamp(rose * (cl / 0.80), 0.0, 1.0), 0.55);
       cR = mix(cR, rosev, gold * smoothstep(0.55, 0.95, low) * (1.0 - smoothstep(1.5, 3.0, ring)) * 0.55);
