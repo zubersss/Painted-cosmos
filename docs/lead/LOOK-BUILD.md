@@ -483,3 +483,31 @@ the owner first. Not started.
   lightness of 0.74 away and 0.88 toward (uLookS.z, w): a step over the near shade. Only the air's COLOUR moves, so a
   far thing keeps the same share of its own paint and its detail steps keep their size; no edge moves.
 - Cost: one branch on a uniform and a few mixes in the air function, per pixel of air-touched paint. No texture read.
+
+## State at 19:55, 29 Nov (after four idle days)
+
+- Caught up from the coordinator's log: v39.5.4 is live (the slimmed ground, because the owner's phone refused the
+  ground's program for its size); v39.6 and v39.7 carry it. Every change to a painted program is now COUNTED
+  (tools/shadercount on r2: dump, then count; not committed to this branch). Anything of mine that could become a
+  default is compiled ONLY WHEN ITS SWITCH IS ON (a define set in shared.js register), so an off switch adds nothing.
+- THE LIT MIDDLE DISTANCE (?midlight=1, define PC_MIDLIGHT): DONE AND ACCEPTED BY THE COORDINATOR in its darks-held form
+  (78b70d0, stills build/midlight/midlight3_darksheld_*). The lit air and the lift go on the middle distance's LIGHTS
+  only (a stroke under lightness 0.12 keeps the air as it was, one from 0.42 takes all of it), after the coordinator's
+  read of the first version (hazier, trunks losing their dark edges, the autumn grove paler). Green wood 16.8: lights
+  p90 0.64 to 0.73 and warmer, darks held (p10 0.37 to 0.38), near unchanged; autumn stream and coast nearly unchanged.
+  COUNT on v39.5.4's ground: 15,924 off, 16,032 on (+108). Stays OFF until the ground's link question is settled; then
+  the coordinator puts it to the owner as one switch, v39.8 or later.
+- THE SKY FROM A MILE (?skymile=1, define PC_SKYMILE, the sky program only): C's mile survey found the sky from 1 km
+  three or four flat tones in huge blobs. Step 1 (finer, steadier bands and rings) SEEN AND REJECTED: ruled stripes,
+  and the ring edges straight vertical lines (build/skymile/skymile1_*_rejected). Step 2 BUILT (a0f159a): about the
+  same number of bands and rings, a share of the old slow wander kept, and every band and ring edge broken into the
+  tips of brush strokes (pcSkyTips). Count of step 1: the sky 2,997 off, 3,021 on. Step 2's count and stills rendering.
+
+### The sky from a mile (?skymile, world/sky.js, OIL.uLookY / uLookZ)
+
+- WHY: from the air the six height bands are spread over the whole upper sky (the air's top), and they wander by 1.7
+  of a band on a slow noise, so they became blobs a third of the sky across; the golden hour's five rings wander by 0.9.
+- WHAT (step 2): from the air (uLookN.w) 7 bands keeping 0.35 of the slow wander, 6 rings; each edge a chain of
+  lens-shaped stroke tips (64 a circle along the bands' azimuth, 40 round the sun along the rings), reaching 0.42 of a
+  band and 0.40 of a ring, full in the middle and drawn to nothing at both ends, so the edge stays one unbroken line a
+  pixel wide. Faded where the azimuth closes up overhead and close to the sun, so no tip gets smaller than a brush.
