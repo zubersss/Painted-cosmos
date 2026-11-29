@@ -6,6 +6,7 @@ import { makeSample, NOLQ, SNOW } from './surface.js';
 import { MODE } from '../data/mode.js';
 import { BODIES } from '../data/bodies.js';
 import { canopyOn, groundSeasonOn, rockfieldOn, standAt, bloomFarOn } from './farstand.js';
+import { shoreField, SHORE_DEF } from './shore.js';
 
 export const PATCH_N = 32;                 // cells per patch edge (even, for geomorphing)
 const N = PATCH_N, V = N + 1, E = N + 3;   // E: sample grid with a one-vertex apron for normals
@@ -40,6 +41,7 @@ export const PATCH_VERTS = V * V + 4 * V;
 const _d = [0, 0, 0];
 const _px = new Float64Array(E * E), _py = new Float64Array(E * E), _pz = new Float64Array(E * E);
 const _hh = new Float32Array(E * E), _lq = new Float32Array(E * E);
+const _shoreOut = { lx: 0, ly: 0, w: 0 };   // (the shore's direction at a vertex: world/shore.js)
 const CS = 30;   // floats kept per sample: wash, far wash, parameters, liquid look, strata, the current, the fall, the stand
                  // (21, 22: the far view's), how still (23: the water's), the snow (24: the far view's). (v39.2's merge into the
                  // water branch, 24 Nov, as the coordinator's trial: the water keeps 23, the snow moved to 24, written and read
@@ -148,7 +150,8 @@ export function stepPatch(job, deadline) {
         if (can) { standAt(S, _d[0], _d[1], _d[2], s, _fs); _col[c + 21] = _fs[0]; _col[c + 22] = _fs[1]; }
         _col[c + 23] = s.still || 0;                              // (the water's: how still, where a water part says; 0 otherwise)
         if (gse) { _col[c + 6] = s.canA || 0; _col[c + 7] = s.canS || 0; }
-        _col[c + 24] = rkf ? s.snowK || 0 : 0;                    // (the far view's snow: 24 since the water took 23)
+        _col[c + 24] = rkf ? s.snowK || 0 : 0;                    // (the far view's snow, slot 24: the water lead's layout)
+        _col[c + 25] = s.cap || 0; _col[c + 26] = s.swell || 0;  // (the water's runoff, ?runoff=1: water only in the wet, and how much it rises)
         if (fwo) { const sd = s.rsd === undefined ? 1e9 : s.rsd; _col[c + 27] = sd; _col[c + 28] = Math.abs(sd); _col[c + 29] = s.rhw || 0; }
         if (blm) { _bl[k * 3] = s.fd || 0; _bl[k * 3 + 1] = s.fi || 0; _bl[k * 3 + 2] = s.fi2 != null ? s.fi2 : s.fi || 0; }
       }
@@ -386,8 +389,33 @@ export function stepPatch(job, deadline) {
     //    most about 44 m wide (_riversOil: half width 2.5 m times 8.9 at its widest pool), so water found WIDE_R = 27 m to
     //    BOTH sides across the current is a pool. Asked of the surface itself (two samples), on a grid of about 6 m over
     //    the patch and laid between, so a patch at any level gives about the same answer.
-    // (Only with the switch: without it the byte stays 0, as it was, and nothing reads it.)
-    if (wturb && MODE.water && MODE.water.wpaint >= 1) {
+    // AND WHICH WATER IS THE SEA, into the other spare byte aTurb.z: 1 where the water stands at the sea's level (the sea, a
+    // fjord or a lagoon drowned to it, a river's last metres), 0 every other water (rivers, ponds, lakes stand above it).
+    // The paint uses the sea's own level there (?wsea=, v37's by default) and the rivers' and ponds' elsewhere (?wpaint=):
+    // the coordinator, 24 Nov. The sea's level is the surface's own (surface.js: the coast's and the islands' liquid is
+    // S.sea, 0 on a world that names none); within 0.15 m of it is the sea, 0.45 m above it is not, and between the paint
+    // breaks the change with noise. No samples: the level is already known at every vertex.
+    // (Only with the switch: without it both bytes stay 0, as they were, and nothing reads them.)
+    // AND A WIDE LAKE IS OPEN WATER TOO (the look director's condition on the split, 24 Nov: lakes wider than about 150 m stay
+    // on the sea's paint until the sea's own passes; E-W2's S.hydro.lakeWidthAt, world/hydro.js: the lake's width in metres
+    // from the drainage node nearest, 0 where there is no lake of a basin, so ponds and tarns keep the rivers' paint). Eased
+    // from 120 to 180 m. One array read a vertex, and only for water.
+    if (wturb && MODE.water && Math.max(MODE.water.wpaint, MODE.water.wsea || 0) >= 1) {
+      const seaL = S.sea == null ? 0 : S.sea;
+      const LW = S.hydro && typeof S.hydro.lakeWidthAt === 'function' ? S.hydro : null;
+      for (let j = 0; j < V; j++) for (let i = 0; i < V; i++) {
+        const k = (j + 1) * E + (i + 1);
+        if (_lq[k] > -1e5) {
+          const d = Math.abs(_lq[k] - seaL);
+          let op = d <= 0.15 ? 1 : d >= 0.45 ? 0 : (0.45 - d) / 0.3;
+          if (LW && op < 1) {
+            const l0 = Math.sqrt(_px[k] * _px[k] + _py[k] * _py[k] + _pz[k] * _pz[k]) || 1;
+            const lw = LW.lakeWidthAt(_px[k] / l0, _py[k] / l0, _pz[k] / l0) || 0;
+            if (lw > 120) op = Math.max(op, sstep(120, 180, lw));
+          }
+          wturb[(j * V + i) * 4 + 2] = Math.round(255 * op);
+        }
+      }
       const st = (_stillSamp && _stillSamp.w.length >= S.nB) ? _stillSamp : (_stillSamp = makeSample(S.nB));
       const gs = Math.max(1, Math.round(6 / cellM)), G = Math.ceil((V - 1) / gs) + 1;
       if (_stillGrid.length < G * G) _stillGrid = new Float32Array(G * G);
@@ -430,6 +458,46 @@ export function stepPatch(job, deadline) {
         wturb[q + 3] = b8(sv);
       }
     }
+    // THE WATER THAT COMES AND GOES WITH THE RAIN (?runoff=1; the water group's lead, world/rivers.js and waterstate.js): one
+    // more attribute, aWater2, only with the switch: x the depth of water that exists only in the wet (o.cap, 0 .. 0.6 m, a
+    // byte of 0.6 m), y how much this water rises after rain (o.swell, 0..1). The paint (WATER_FRAG, PC_RUNOFF) shows a
+    // runnel only as deep as the world's wetness fills it and lifts the rest by the streams' rise. No switch: not built.
+    let w2 = null;
+    if (MODE.water && MODE.water.runoff) {
+      w2 = new Uint8Array(V * V * 4);
+      for (let j = 0; j < V; j++) for (let i = 0; i < V; i++) {
+        const c = ((j + 1) * E + (i + 1)) * CS, q = (j * V + i) * 4;
+        w2[q] = b8(_col[c + 25] / 0.6); w2[q + 1] = b8(_col[c + 26]);
+      }
+    }
+    // THE SHORE'S DIRECTION for the sea's strokes (lane W2, the bodies of water; world/shore.js): one more attribute, aShore,
+    // only with the new paint ON THE SEA (?wsea >= 1: the sea is v37's by default, which then pays nothing here) and only on
+    // a patch with sea in it (aTurb.z, the water at the sea's level, written just above): four bytes a vertex, x y the way
+    // toward land times how near it is (about 128: none), in the frame the current is handed over in, z the narrowest
+    // crossing there (a byte of SHORE_DEF.open m: 255 open water), w spare. The paint turns the wind's waves toward the shore,
+    // as a swell turns to meet it, and lays short chop where the water is narrow across the wind (render/materials.js
+    // WATER_FRAG). Never x, y of 0, 0: that is the attribute not bound, which the paint reads as none.
+    let wshore = null;
+    if (wturb && MODE.water && (MODE.water.wsea || 0) >= 1) {
+      const isSea = (j, i) => wturb[(j * V + i) * 4 + 2] > 0;
+      let any = false;
+      for (let j = 0; j < V && !any; j++) for (let i = 0; i < V; i++) if (isSea(j, i)) { any = true; break; }
+      if (any) {
+        const F = shoreField(S), so = _shoreOut;
+        wshore = new Uint8Array(V * V * 4).fill(128);
+        for (let q = 2; q < wshore.length; q += 4) wshore[q] = 255;
+        for (let j = 0; j < V; j++) for (let i = 0; i < V; i++) {
+          if (!isSea(j, i)) continue;
+          const k = (j + 1) * E + (i + 1);
+          const l0 = Math.sqrt(_px[k] * _px[k] + _py[k] * _py[k] + _pz[k] * _pz[k]);
+          F.at(_px[k] / l0, _py[k] / l0, _pz[k] / l0, so);
+          const q = (j * V + i) * 4;
+          wshore[q] = Math.max(1, Math.min(255, Math.round(128 + 127 * so.lx)));
+          wshore[q + 1] = Math.max(1, Math.min(255, Math.round(128 + 127 * so.ly)));
+          wshore[q + 2] = Math.max(0, Math.min(255, Math.round(255 * so.width / SHORE_DEF.open)));
+        }
+      }
+    }
     const widx = [];
     // (NO BLUE CURTAIN AT A FALL, for the bodies-of-water lane's waterfalls, E-W2: a cell with one wet corner is kept, so a
     // cell across a lip -- the river cut at 19.6 m, the sea at 0 -- was one water quad as tall as the cliff, painted with
@@ -453,7 +521,7 @@ export function stepPatch(job, deadline) {
     }
     stepPatch.fallCells = (stepPatch.fallCells || 0) + dropped;      // (counted for the test that proves none drop where nothing falls)
     // thin water (a brook) is left to the terrain's far colour on coarse patches
-    if (widx.length && (level >= 5 || widx.length > N * N * 6 * 0.08)) water = { positions: wpos, depth: wdep, liq: wliq, liqP: wlp, turb: wturb, indices: new Uint16Array(widx) };
+    if (widx.length && (level >= 5 || widx.length > N * N * 6 * 0.08)) water = { positions: wpos, depth: wdep, liq: wliq, liqP: wlp, turb: wturb, w2, shore: wshore, indices: new Uint16Array(widx) };
   }
   return {
     origin: [ox, oy, oz], positions: pos, normals: nor, morph: mor, colors: col, colors2: col2, params: par,

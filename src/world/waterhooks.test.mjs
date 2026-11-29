@@ -13,16 +13,20 @@ test('the switches: the watercolour game has none; the oil look has the reviewed
   const W = waterFromSearch('?flow=1');
   assert.equal(W.on, false);
   for (const k of ['rivers', 'lakes', 'ponds', 'puddles', 'swell', 'falls', 'fjord', 'splash', 'farwater']) assert.equal(W[k], 0, k);
-  assert.equal(W.wpaint, 0, 'v37\'s strokes stay the default for v39.2 (the sea from the air did not pass); ?wpaint=1 the new ones');
-  assert.equal(waterFromSearch('?wpaint=1').wpaint, 1);
-  assert.equal(waterFromSearch('?wpaint=0').wpaint, 0);
+  assert.equal(W.wpaint, 1, 'the new strokes are the default on rivers and ponds (the coordinator, 24 Nov)');
+  assert.equal(W.wsea, 0, 'and v37\'s on the sea until the sea from the air passes');
+  let P = waterFromSearch('?wpaint=0'); assert.equal(P.wpaint, 0); assert.equal(P.wsea, 0, '?wpaint=0 alone: v37\'s water everywhere');
+  P = waterFromSearch('?wpaint=2'); assert.equal(P.wpaint, 2); assert.equal(P.wsea, 2, '?wpaint=2 alone: the new paint everywhere');
+  P = waterFromSearch('?wpaint=2&wsea=0'); assert.equal(P.wpaint, 2); assert.equal(P.wsea, 0);
+  P = waterFromSearch('?wsea=1'); assert.equal(P.wpaint, 1); assert.equal(P.wsea, 1);
   assert.equal(W.wakes, 1);
   // (the oil look's defaults, 24 Nov: rivers of the tree with bends, lakes, ponds, puddles, fjord, and the falls since the
   //  paint's curtain fix passed the look director)
   const O = waterFromSearch('?look=oil');
   assert.equal(O.on, true);
   for (const k of ['rivers', 'lakes', 'ponds', 'puddles', 'fjord', 'falls', 'farwater']) assert.equal(O[k], 1, k);
-  for (const k of ['swell', 'runoff', 'mount', 'splash', 'wpaint']) assert.equal(O[k], 0, k);
+  for (const k of ['swell', 'runoff', 'mount', 'splash', 'wsea']) assert.equal(O[k], 0, k);
+  assert.equal(O.wpaint, 1, 'the strokes on rivers and ponds, the sea on v37 (wsea 0)');
   assert.equal(O.bends, 1);
   // (all six turned off: the oil look's ground water as it was)
   const X = waterFromSearch('?look=oil&rivers=old&lakes=0&ponds=0&puddles=0&fjord=0&falls=0');

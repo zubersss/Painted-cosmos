@@ -258,8 +258,9 @@ first agent's record of M1 is kept at the end ("Earlier answers").
 
 A helper session of the coordinator, kept current after every step (the container can restart). The design is
 `docs/lead/WATER-DESIGN.md` (3.4, 3.6, 3.7, 5.3, 5.4 are these lanes; 6 the speed-test rows). Everything is behind
-`?wpaint=2` / `?wakes=2` / `?splash=1` with the oil look; without them the game is v37 exactly (checked: the bank view
-at 936 x 372 with `&t=5`, before and after, 0 pixels differ).
+`?wpaint=` / `?wsea=` / `?wakes=2` / `?splash=1` with the oil look. With the oil look the new strokes are the default on
+rivers and ponds and the sea keeps v37's (see THE DEFAULT NOW below); `?wpaint=0` is v37's water exactly (checked
+after every change of the default: river view with `&t=5`, before and after, at most 2 of 255 on under 80 pixels).
 
 **The order** (the coordinator's brief): 1 still water and the stroke octaves; 2 the night (the water through the look
 director's night pull); 3 colour, far shine and water from the air (FV5, with group C); 4 the player's wakes and
@@ -325,8 +326,135 @@ water), the river still a little over the band; E5 0.12 to 0.37 saturation, valu
 note still water is the calmest thing: a step deeper, less mirror, strokes 10:1 and in close values, white only on the sun's
 path. NIGHT (F's ask): the light strokes keep a step of light over the pulled body, the moon's marks are left out of the
 pull (`s2-E1-night-23h-wpaint2-crest-ab.jpg`: water V 0.45, land 0.22).
-**THE DEFAULT since 24 Nov** (the owner's leave, the coordinator's word, F passed step 1): `?wpaint=1` -- the strokes of
-step 1 -- is the default; `?wpaint=2` adds the colour of step 3 (under review); `?wpaint=0` is v37's water, PROVEN: by day
+**THE DEFAULT FOR v39.6 (24 Nov, night; the coordinator's one commit, on v39.5 and water-sea 848b04e)** -- read first.
+With the oil look: the new strokes on rivers, ponds and small lakes (`wpaint` 1), v37's on the sea AND ON LAKES WIDER THAN
+ABOUT 150 M (`wsea` 0; the look director has not passed the sea's coverage yet, E-W2 is on it; the wide lakes follow the
+sea's level through E-W2's `S.hydro.lakeWidthAt`, eased 120..180 m into the mesher's open byte, tested: a 759 m lake south
+of the landing is open, the landing's river is not). `?wpaint=0` is v37's water everywhere; the watercolour game is not
+touched (no `?look=oil`: nothing of this is compiled). A current's strokes in cells of 8 m near the eye (26 m before, still
+water keeps 26): a bend turns each cell's strokes about a nearer middle, so they bunch less into the bands the look
+director and E traced at the landing's confluence (`fin-B10` stills); not a full cure (one way a stroke would need the
+current at each stroke's own centre, which the shader cannot read; the mesher would have to hand a per-cell way). COST,
+the water alone in the frame at the landing's river from its bank: +17 % of the water's cost with the 8 m cells (+29 %
+with 26 m; within the scatter, about 10 points). THE GOLDEN HOUR SOFTENED after the game's first view: with 0.45 less
+wash and the sun's path at exponent 14 the river seen from the game's camera at a golden hour went a pale cream (S 0.17
+against v37's 0.36); now 0.30 less wash, the path to 24 and its marks gold rather than white: S 0.35 V 0.67 (v37 S 0.30
+V 0.69), the low sun's path a broad run of gold strokes (`s11-game-first-view-ab.jpg`). PROVEN against v39.5 (1cb697c),
+`clouds3d=0`, t=5: `?wpaint=0` E3 3640, E4 7009, S150 5 pixels of 518400 differ, all by at most 2 of 255; the
+watercolour game (no `?look=oil`) by a stream and over the sea: 0 pixels. MEASURED, the default against `?wpaint=0`:
+on foot at the landing's river from its bank (1024 x 480 phone settings, noon) edge share 68 % -> 34 %, V 0.74 -> 0.67.
+Stills (default against `?wpaint=0`): `s11-trees-ab.jpg` (cam=trees: v39.5's rivers left it a meadow, no water in frame),
+`s11-B10-ab.jpg` (10 m over the landing, B's view as near as I could set it), `s11-F1-ab.jpg` (on foot at the landing's
+river), `s11-HI-ab.jpg` (the river from 150 m), `s11-S150-ab.jpg` (the sea from 150 m: v37 in both, by design),
+`s11-game-first-view-ab.jpg`.
+**THE FIRST VIEW AT THE GOLDEN HOUR (F held 3cc4b66 on it, 24 Nov night).** The sun's path made a path: never more than
+about two strokes in seven gold even at its middle (`wspC` capped at 0.28; this also thins the brightest middle of the
+path at noon), the sun's lobe as narrow as v37's again, the blue wash nearly whole at a golden hour (x(1 - 0.12 gold)),
+and the light strokes a step lighter than the body rather than the mirrored cream sky. MEASURED in the game's first view
+(1024 x 480 phone settings): cream-gold strokes 16 % of the river's pixels (F: 15-20 %; v37 21 %), V 0.65 S 0.23
+(`s13-game-first-view-ab.jpg`). NOT fixed: the fan-shaped wedges in the middle reach (the per-cell turn; F wants the
+mesher to hand each cell its current's way: E owns patchgen's layout) and F's stepped near-left bank from 150 m: the steps
+are in the new paint only; they are NOT the lace (v37's lace there leaves them), NOT the still/cell-size switch (easing it
+left them) and NOT the wide-lake byte (no river point has a lake width there): still to find.
+**PAST A POINTED STROKE'S TIP, THE ROW'S NEXT STROKE** (F on the sea's near chop, by E-W2; the sea only, `?wsea`>=1): in
+pcWCand's lens taper the gap past a stroke's point shows the stroke the row continues with on that side (found as pcThinR
+finds the pixel's own, one column either way), so pointed strokes overlap end to end and no body shows between them.
+SEEN at 20 m and 60 m over the bay (`s12-overlap-C20.jpg`, `s12-overlap-C60.jpg`, 2x crops): the rows read continuous;
+a fine pixel step remains where two tips meet. Not looked at yet: E-W2's white jagged bits near the eye in the strait.
+**WHERE THIS LANE STOOD (24 Nov, late)** water-paint has v39.3 merged (d87f1e1). F PASSED the river on foot
+(2b869d8) on one condition, its cost; the coordinator: cut it to about +30 % of the water's cost at a bank (6 frames
+each, like for like), then ONE commit on v39.4 making the new paint the oil look's default (`?wpaint=0` the opt-out),
+carrying E-W2's sea fixes (water-sea) and the wide-lakes rule (E-W2's `S.hydro.lakeWidthAt(x, y, z)`, design-water
+ecabe30: lakes over about 150 m take the sea's level, eased 120..180 m, into the mesher's open byte aTurb.z). Asked the
+coordinator whether the sea goes on the strokes too (`wsea`). F's sea and storm notes, SEEN and measured (phone settings,
+`clouds3d=0`): the `?wsea=2` sea from 150 m S 0.57 V 0.67 -> S 0.35 V 0.61 (400 m S 0.32 V 0.58; knee from S 0.22 keeping
+0.15, value x0.92); the shallows' glow -> three flat steps, crisp edges wavering with the 4.6 m noise (`s10-shallows-C60.jpg`);
+under a storm (`wx=storm`) the new strokes a level down, light strokes the storm sky's grey and fewer: the landing's river
+from its bank V 0.71 -> 0.63 (v37 0.74; `s10-storm-river.jpg`). COST re-measured properly: the water ALONE in the frame
+(everything else hidden by material) at the landing's river from its bank: the new paint +27 % of the water's cost before
+the on-foot fix, +29 % after (6 frames each); the earlier +39/+60 % used a hide that missed part of the water.
+THE COST TEST'S STATION moved: v39.3's rivers left the bank view E2 looking at a meadow; the timing is now at `cam=trees`
+(the landing's river, 1024 x 480 phone settings, `clouds3d=0`), with the water hidden by its MATERIAL (hiding the meshes
+did nothing in v39.3: the world sets their visibility every frame). Identity checks against a release need `clouds3d=0`:
+the 3D clouds' deck rebuilds on a wall-clock timer and lands by load time.
+**THE RIVER ON FOOT (24 Nov, night; the look director's second audit, item 2, the coordinator's top job).** On foot the
+river was grain: hair-thin scratches, 70 % of its pixels on a light-dark edge (grass 33-39). FOUND: seen from a standing
+eye the water lies at 2 to 10 degrees; the strokes were laid larger for the rows' squeeze only up to 5x, and at 20x and
+more the rows stayed 1 to 2 px. FIXED in the new paint (`?wpaint=1`, the rivers' default): the squeeze made up to 20x;
+the lower the eye looks across the water (`wLow`, from |dot(eye ray, up)| 0.35 down to 0.08) the larger the stroke itself,
+to 2.6x (the thinnest row of the finer octave over about 3 px at 480 lines, the audit's rule); on foot fewer light
+strokes (threshold to 0.86), closer steps (the light and deep a third nearer the body) and the body a step darker (x0.86);
+a stroke cell at least two and a half strokes long (`pcWCellC(wL, asp)`). AND THE GOLDEN HOUR (F's ask with the sky's
+gold in the mirror, look-director cbf7f41): at a golden hour less of the water's own blue wash (x(1 - 0.45 pcGold)) and
+the sun's path widened (exponent to 14), noon unchanged. TRIED AND DROPPED: laying a river's strokes longer as they are
+foreshortened (as still water's are): looking along the river from its bank the near water broke into specks 1 to 2 px
+tall (measured, A/B stills, then reverted). MEASURED (the audit's measure, share of water pixels on a step of lightness
+over 0.08 to the next pixel, with the value; 1024 x 480 phone settings, autumn, season=1):
+`cam=trees` 12:00 v37 69 % V 0.75 -> new 35 % V 0.65; 16:48 v37 71 % V 0.60 R-G -0.04 -> new 41 % V 0.53 R-G +0.01
+(warm); `cam=stream` (a small far stream there) 12:00 67 % -> 48 %, 16:48 75 % -> 67 %; the bank view E2 (960 x 540,
+before this change 55 %, after 31 %); the game's first view (third person, higher) 52 % -> 41 % (these two, E2 and the
+game, were taken before the body's step darker and the golden hour were added; the `cam=` ones after). From the air (E3, E4)
+unchanged by eye. Stills: `s9-foot-trees.jpg`, `s9-foot-stream.jpg`, `s9-game-first-view.jpg`, `s9-E2-ab.jpg`,
+`s9-E3-ab.jpg`, `s9-E4-ab.jpg`. COST (bank view, phone settings, software, 6 frames each): the new paint adds 39 % of
+the water's cost before, 60 % after: possibly real (the runs scatter 10 to 20 points); derived on the phone at a bank
+about +0.27 ms before, up to about +0.4 ms after. NOT reached: the small far stream at `cam=stream` (48 %). v37 (`?wpaint=0`, the live paint) is not changed:
+the fix is the new paint's.
+**THE RUNOFF IS MUDDY** (the look director by E: hue 35-40, S 0.30-0.40, V 0.45-0.55 in the storm's light): the runnels
+muddy whenever they run (their water is all rain, `vCap`, full from 4 cm of it), a swollen river as much as it has risen;
+laid AFTER the churn's whites, following the paint's lightness (the churn a lighter mud) and each stroke's number.
+MEASURED in a storm still by the landing: H 29, S 0.26, V 0.57 (strokes 0.47 to 0.65); before: H 214, S 0.27, V 0.73
+(`s9-runoff-mud.jpg`). Three tries on the way (pale sand S 0.08; half mud half blue S 0.16; flat S 0.29) are in the
+code's comments. NOT fixed: a straight cut where the rain-only water ends (the mesher's vertices, 1.5 m).
+**POINTED ENDS ON THE SEA** (F's note by E-W2: "the near chop reads as bricks"): a global `gWLens` (waterchunk.js) set
+by the caller; each stroke drawn to a point over its last 1.3 widths, the body past the point; the sea only for now
+(`?wsea=1/2`; ponds and rivers keep square ends until F asks). SEEN at 20 m and 60 m over the bay (`s9-chop-C20.jpg`,
+`s9-chop-C60.jpg`; the before side lacks the low-eye sizing too).
+**THE SEA'S FIX, the paint's half (24 Nov, evening; E-W2 has the strokes' direction along the shore).** Three faults the
+look director named, each found and fixed in the paint (`?wsea=1` / `?wsea=2` to see them on the sea; rivers take the
+first two by default):
+- THE FAINT DOTTED GRAIN was long strokes coming and going in squares of four pixels: whether a stroke of the finer
+  octave has thinned away is asked at its centre, carried there from the pixel by the screen derivatives, which are one
+  value per 2 x 2 pixels; over a stroke 20 to 29 widths long (E-W2's long still-water strokes) their small steps grew
+  past the fade. Now carried by the smooth rate the octave changes across the water, from the way the eye looks
+  (`pcWOctRate`, waterchunk.js; `pcWStrokes`' `oc.yz` is that rate now). And strokes seen low are laid up to 5x larger
+  (was 3x), so the rows stay over two pixels at 400 m.
+- THE STAIR-STEPPED EDGES: the edge of a finer stroke beside one that has thinned away was blended toward that absent
+  neighbour, so it had no blend at all. Now toward the water's body colour, which most coarser strokes are (asking the
+  coarser layer itself there was right but tripled the new paint's cost at the bank: measured, then dropped). And where
+  two cells' strokes lie over one another the top one's edge is blended toward the one under it.
+  MEASURED (isolated light pixels on the water, a count of dots and edge steps, per 10,000 water pixels, 960 x 540):
+  400 m 39 before, 30 after (v37 24); 150 m 59 before, 44 after. What is left sits on the strokes' diagonal edges.
+- THE ELECTRIC BLUE at `?wpaint=2` (S 0.78): the body is laid heavy by density, which makes each channel darker by its
+  own share and the blue purer the deeper it goes. Above S 0.36 the saturation is now taken in to a third of the excess,
+  at the same value (`pcWSatKnee`): MEASURED on the sea, S 0.50 at 150 m, 0.40 at 400 m, 0.28 at 1 km; value spread
+  0.11 / 0.10 / 0.08.
+COST: none measurable. Bank view (E2, phone settings, software, 6 frames each): the new paint adds 34 % of the water's
+own cost before and 29 % after (single runs scatter 10 to 20 points). Rivers by default take the first two fixes:
+E2, E3, E4 against 05bfe0a change slightly, nothing broken (`s8-rivers-*-ab.jpg`).
+Stills for the look director: `s8-sea-S150-phone.jpg`, `s8-sea-S400-phone.jpg`, `s8-sea-S1k-phone.jpg` (v37 / `?wsea=1` /
+`?wsea=2`, 936 x 372 tier 1) and `s8-sea-S150-desktop.jpg` (1280 x 720 tier 2).
+NOT fixed here: at `?wsea=2` the shallows by the coast and the islands are a soft lighter glow (the bed by depth), which
+reads close to a blur; and the strokes still fan out from a point over the bay (a fixed wind direction on a 4 km
+world), which is E-W2's shore direction.
+**THE DEFAULT NOW (24 Nov, evening): the new strokes on rivers, ponds and lakes, v37's on the sea.** The mesher marks water
+standing at the sea's level (`patchgen.js`, the spare byte `aTurb.z`: within 0.15 m of `S.sea` 1, from 0.45 m above it 0;
+no samples, the level is known at every vertex) and the paint picks its level per pixel: `uWPaint` (`?wpaint=`, default 1)
+on rivers and ponds, `uWSea` (`?wsea=`, default 0; without it as `?wpaint=` when that is given) on the sea
+(`WATER_FRAG`: `wpL`, the change broken by the 17 m noise). `?wpaint=0` is v37's everywhere, `?wpaint=2` the new paint
+everywhere, `?wsea=1` the strokes on the sea too (for the sea's fix). SEEN: the sea at 150 m, 400 m and 1 km, default
+against v37 -- the sea's pixels the same, the only ones changed an inland river and its pools (red in
+`s7-sea-1km-changed.jpg`); E3 and E4 (`s7-E3-default-ab.jpg`, `s7-E4-default-ab.jpg`) the strokes F passed. PROVEN:
+`?wpaint=0` against the build before (1f1b684), river view with `&t=5`: 76 pixels of 518,400 differ by at most 2 of 255
+(the software renderer's rounding). Measured in Node: within 3 km of the landing no river meets the sea at its level
+(the tree rivers end on the cliffs 20 m up and fall), so no seam shows there. Wide lakes count with the ponds (strokes):
+if F wants them on v37 too, the sample needs the lake's size from the bodies of water (hydro.js), one field.
+NOT fixed: a river 2 km off at a grazing view is a grey and white speckle in both paints, a little finer in the new; it is
+the sea's "no grain" work, next.
+**The default went back to `?wpaint=0` (v37's water) on 24 Nov, afternoon** (the coordinator's ruling: the look director
+found the open sea from 150 m a checker of pale stair-stepped blocks at `?wpaint=1` and an electric blue, S 0.78, at
+`?wpaint=2`; E-W2's branch water-sea 9525b16 has a first fix). Next: tell rivers and ponds from the sea and wide open water
+so the strokes can be the default there. Before that it was: `?wpaint=1` -- the strokes of
+step 1 -- the default; `?wpaint=2` adds the colour of step 3 (under review); `?wpaint=0` is v37's water, PROVEN: by day
 at the bank view (936 x 372, `&t=5`) 0 pixels differ from the build before steps 2 and 3. `uWPaint` holds the level.
 **E-W2's blue curtain** (the coordinator's request): patchgen's water index loop drops a cell whose four corners hold
 liquid but whose levels spread over 2 m and over half the cell (a face steeper than 1 in 2), only with a water world
@@ -349,6 +477,29 @@ low flight's furrow, the gust and tornado. The script is in the scratch (lab: op
 { near, submerged, wet01, splash, speed, fallD, fallDrop, rainOn } -- the audio's voices; the figure's paint can read
 `wet01`. Phone cost DERIVED (not measured): the ring sum is about 30 instructions a source a pixel, only within 30 m
 and only while a ring lives; a wader keeps 10 to 16 alive.
+
+**Step 5 (24 Nov): rain on the water, and the runoff's paint (after merging origin/look-proto, 46b7657).** Behind
+`?wpaint=2`: under a closed sky the water takes the storm's grey and goes darker (`uWx.x`); RAIN RINGS in
+`waterchunk.js pcRainRings`: thin circles, small ones whole and larger ones broken into arcs, growing and fading in a third
+of a second, from three hashed grids in the water's own chart, as many as the veil of rain at the eye (`uWx.w`, 25 mm/h at
+its full) to 60 m (the kits' own ripples lie over them near the eye in the game). SEEN under the forced rain sky (`&wx=rain`):
+`s5-E1-forced-rain-bank-ab.jpg` (water median value 0.71 to about 0.6, still above the dark storm land), `s5-E1-forced-rain-
+4m-down-ab.jpg` (rings of all sizes on the darkened stream). NOT YET: the rate PER POINT from the weather's rain cells
+(`physics.fields.rain.cells` / `RAIN_GLSL` with `?cloudmap=1`): it needs a per-frame binding (a WATER_PART, which only runs
+with a water world switch) -- the rule is to bind in the same commit as the shader reads it, so it waits.
+RUNOFF (the water lead's contract, `?runoff=1` with `?rivers=tree`): patchgen packs `o.cap` (a byte of 0.6 m) and
+`o.swell` into a new attribute `aWater2` only with the switch (terrain.js binds it: one line); `WATER_FRAG` (`PC_RUNOFF`)
+shows water that exists only in the wet as deep as `WATERSTATE.wet` fills it (the gully bare in the dry), lifts the rest
+by `rise x swell`, and lays the brown of a swollen stream by `mud x swell` over its strokes. `uRunoff` reads
+`world/waterstate.js` every frame (fetched only with the switch). SEEN: `s5-runoff-runnel-dry-wet.jpg` (a runnel 24 m from
+the landing: a dry gully, then running after rain; 3 % of the picture changed).
+WHITE WATER (E's mountain streams, F's three points), behind `?wpaint=2`: no milk wash; the churn's strokes down the current
+in three steps -- a few of bare foam (V about 0.9), more of a pale grey-blue milk, the rest left out so the water and its
+wet bed show; and a thin stream far off takes the water's tone, not its pale bed (the bed-by-depth term fades from 80 to
+400 m). SEEN at E2's lip with `&aer=3` (`s6-E2-lip-white-water-ab.jpg`, `-crop-ab.jpg`; A = `?wpaint=1`): A a flat white
+band, B broken foam and milk with the blue between. Not seen on E's mountain streams (`?mount=1` is on design-water, not
+merged here).
+STILL TO DO: Neptune's aurora path on the lake (F agreed; where the aurora hangs asked of F); the far water byte for C.
 
 NOT done of FV5: shore-tangent dashes (they would bring the whorl back; the design lays still water along the wind)
 and the shore hairline (the owner's rule: no outlines) -- both said to C; the current made visible from 400 m.
@@ -675,6 +826,7 @@ at 150 m, 400 m and 1 km (the meadow, the autumn wood's glades), ?bloomfar=0 aga
 A lesson recorded: af83f25 copied data/looks/earth.js from a scratch copy older than a merge and dropped the look director's
 `airTop` (found by the 420 m proof, fixed in 2f779d8); never copy a whole shared file over a merge, apply the lane's diff. ASKED OF THE FAR-VIEW LANE through the coordinator: a ground dab that takes a drift's colour WHOLE
 (pointillist) from `bloomAt`, the one thing that would make drifts read from 150 m and a mile.
+
 
 ## Hand-over of LANE W1 CLOUDS, branch `weather-clouds` (group D; READ THIS FIRST if you are the clouds session)
 

@@ -15,11 +15,15 @@ import { WATER_BENCH } from '../world/waterhooks.js';
 import { WAKES2 } from '../physics/water.js';
 import { SPLASHES } from '../physics/splash.js';
 
-// The new paint is compiled in with the oil look unless ?wpaint=0 (read at use: MODE is set after this module runs). Its
-// level is the uniform: 1 the new strokes (the default since 24 Nov), 2 and the new colour (steps 2-3, under review).
+// The new paint is compiled in with the oil look when either water asks for it (read at use: MODE is set after this module
+// runs). Its level is a uniform, one for rivers and ponds (uWPaint, ?wpaint=: 1 the new strokes, the default) and one for
+// the sea and the water at its level (uWSea, ?wsea=, else as ?wpaint=: 0 v37's by default); 2 is the strokes and the new
+// colour (steps 2-3, under review). ?wpaint=0 alone puts both to 0 and nothing of this is compiled: v37's water exactly.
+const lv = (v) => Math.max(0, Math.min(2, v | 0));
 export function wpaintOn() {
-  const on = !!(MODE.oil && MODE.water && MODE.water.wpaint >= 1);
-  if (on) WPAINT.uWPaint.value = Math.min(2, MODE.water.wpaint);
+  const W = MODE.water;
+  const on = !!(MODE.oil && W && Math.max(W.wpaint, W.wsea || 0) >= 1);
+  if (on) { WPAINT.uWPaint.value = lv(W.wpaint); WPAINT.uWSea.value = lv(W.wsea || 0); }
   return on;
 }
 
@@ -34,8 +38,21 @@ export function wakesOn() {
 }
 export const WAKE_U = { uWWake: { value: WAKES2.buf }, uWWakeN: { get value() { return WAKES2.live; }, set value(v) { /* (physics owns it) */ } } };
 
-// 1: the new strokes, 2: and the new colour, 0: v37's. The same object in every water material, so one write switches them all.
-export const WPAINT = { uWPaint: { value: 1 } };
+// THE WATER THAT COMES AND GOES WITH THE RAIN (?runoff=1, the water group's lead's contract): the world's wetness now, the
+// streams' rise and the brown, from world/waterstate.js (fetched only with the switch; its hydrograph is stepped by the
+// water's frame), read every frame into uRunoff = (wet, rise m, mud, 0).
+let _ws = null, _wsP = null;
+const _ro = new Float32Array(4);
+export function runoffOn() {
+  if (!(MODE.oil && MODE.water && MODE.water.runoff)) return false;
+  if (!_wsP) _wsP = import('../world/waterstate.js').then((m) => { _ws = m.WATERSTATE; }).catch(() => {});
+  return true;
+}
+export const RUNOFF_U = { uRunoff: { get value() { if (_ws) { _ro[0] = _ws.wet; _ro[1] = _ws.rise; _ro[2] = _ws.mud; } return _ro; }, set value(v) { /* (the world's) */ } } };
+
+// 1: the new strokes, 2: and the new colour, 0: v37's; uWPaint on rivers and ponds, uWSea on the sea. The same object in every
+// water material, so one write switches them all.
+export const WPAINT = { uWPaint: { value: 1 }, uWSea: { value: 0 } };
 
 // The speed test's rows for the new paint (WATER-DESIGN.md 6; the coordinator, 24 Nov: the table that decides v39.6's
 // water paint): at the brook's bank, the sea shore and the landing's first view, each against its own view's "as set"
@@ -48,7 +65,7 @@ export const WATER_MATS = [];
 let benched = false;
 function compileWPaint(level) {
   for (const m of WATER_MATS) {
-    if (level >= 1) { m.defines.PC_WPAINT = 1; m.uniforms.uWPaint = WPAINT.uWPaint; } else delete m.defines.PC_WPAINT;
+    if (level >= 1) { m.defines.PC_WPAINT = 1; m.uniforms.uWPaint = WPAINT.uWPaint; m.uniforms.uWSea = WPAINT.uWSea; } else delete m.defines.PC_WPAINT;      // (uWSea: the sea's level, water-paint)
     m.needsUpdate = true;
   }
   WPAINT.uWPaint.value = level >= 1 ? level : 0;
@@ -56,9 +73,11 @@ function compileWPaint(level) {
 export function benchWPaint() {
   if (benched || !MODE.oil || !MODE.water) return;
   benched = true;
-  const start = Math.min(2, MODE.water.wpaint | 0);
+  const start = lv(MODE.water.wpaint);
+  // (v39.7, the coordinator's merge: the new paint is the default (water-paint), and the sea's own level (?wsea) goes
+  //  with it both ways; design-water's rows kept: the landing's first view too, and the other way from v37's start)
   for (const view of ['bank', 'shore', 'first']) {
-    if (start >= 1) WATER_BENCH.push({ name: 'v37 water paint', view, on: () => { WPAINT.uWPaint.value = 0; }, off: () => { WPAINT.uWPaint.value = start; } });
+    if (start >= 1) WATER_BENCH.push({ name: 'v37 water paint', view, on: () => { WPAINT.uWPaint.value = 0; WPAINT.uWSea.value = 0; }, off: () => { WPAINT.uWPaint.value = lv(MODE.water.wpaint); WPAINT.uWSea.value = lv(MODE.water.wsea || 0); } });
     else WATER_BENCH.push({ name: 'new water paint', view, on: () => compileWPaint(1), off: () => compileWPaint(0) });
   }
 }
@@ -82,17 +101,30 @@ float pcWHash(vec2 c) { return fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.
 // (the cells' edges waver a little, so no ruled grid shows even where two cells' strokes meet)
 vec2 pcWWob(vec2 ch, float C) { return 0.10 * vec2(sin(ch.y * (6.0 / C)), sin(ch.x * (4.9 / C))); }
 vec2 pcWCellOf(vec2 ch, float C) { return floor(ch / C + pcWWob(ch, C) + 0.5); }
-// a cell for strokes wL wide (m): 26 m near the eye, as v37's, and never under sixty-six strokes' widths
-float pcWCellC(float wL) { return max(26.0, 66.0 * wL); }
+// POINTED ENDS (the look director, 24 Nov, on the sea's near chop: "the new dashes have square ends, so the near chop reads
+// as bricks or tiles; give the dash pointed or rounded ends -- the clip's dabs are pointed at both ends"). 0 square ends,
+// as before; 1 each stroke drawn in to a point over its last 1.3 widths at both ends, the water's body showing past the
+// point. Set by the caller before pcWStrokes (a global, so the function's arguments stay as they are).
+float gWLens = 0.0;
+// a cell for strokes wL wide (m) and asp long: 26 m near the eye, as v37's, never under sixty-six strokes' widths, and
+// at least two and a half strokes long (a stroke laid long to make up for foreshortening must still lie in its cell)
+// (and never under gWCellMin metres: 26 as v37's for still water, whose strokes all lie one way; less for a current, whose
+// strokes each cell turns about its own middle by the way the water runs at the pixel: the look director and the water
+// lead on the bend by the landing, 24 Nov: with 26 m cells a point 13 m from the middle moved metres for a few degrees of
+// turn and the strokes bunched into bands. Set by the caller, as gWLens.)
+float gWCellMin = 26.0;
+float pcWCellC(float wL, float asp) { return max(gWCellMin, wL * max(66.0, 2.5 * asp)); }
 // One cell's stroke over the pixel. ch: the pixel's chart (m); cell, C: the cell and its size; mC: how far past its edge
 // (in cells, along each axis) a stroke's centre may lie and the stroke still be the cell's; d, n: the way its strokes
 // run and across it (chart, unit); tdx, tdy: the turned chart's screen derivatives and wdx, wdy the chart's own (m a
 // pixel); wL: a stroke's width (m); asp: its length over its width; spd: how fast the strokes run along d (m/s; 0
 // still); oc: how far toward the next octave at the pixel, and its screen derivatives; fine: the finer layer (its
 // strokes thin out toward the next octave). Returns 1 where the stroke is real here (its centre in this cell, and
-// present); pri: its place in the pile.
+// present), 2 where it is the cell's but has thinned away (the finer layer); pri: its place in the pile; nOn: whether the
+// stroke that has the rest of the pixel at its edge is there too (the finer layer: by its own number against the pixel's
+// share of the way to the next octave).
 float pcWCand(vec2 ch, vec2 cell, float C, vec2 mC, vec2 d, vec2 n, vec2 tdx, vec2 tdy, vec2 wdx, vec2 wdy, float wL, float asp,
-              float spd, vec3 oc, bool fine, out vec3 rnd, out vec3 rndN, out float own, out float pri) {
+              float spd, vec3 oc, bool fine, out vec3 rnd, out vec3 rndN, out float own, out float pri, out float nOn) {
   float hf = pcWHash(cell + C * 0.0137);
   vec2 rel = ch - cell * C;
   // (each cell its own pace, a sixth either way, so two cells' strokes never march in step: v33's spread)
@@ -107,6 +139,23 @@ float pcWCand(vec2 ch, vec2 cell, float C, vec2 mC, vec2 d, vec2 n, vec2 tdx, ve
   vec2 spx = vec2(length(vec2(dpx.x, dpy.x)), length(vec2(dpx.y, dpy.y)));
   vec2 ctr, uv;
   pcThinR(p, asp, spx, 0.0, rnd, ctr, own, rndN, uv);
+  if (gWLens > 0.0) {
+    // (the stroke's half-thickness, 1 along its body, to 0 at each end over 1.3 widths; the edge in pixels across the row)
+    float hl = mix(1.0, clamp(min(uv.x, 1.0 - uv.x) * asp / 1.3, 0.0, 1.0), gWLens);
+    float oL = clamp(0.5 + (hl - abs(2.0 * uv.y - 1.0)) * 0.5 / max(spx.y, 1e-6), 0.0, 1.0);
+    if (oL < own) {
+      // PAST THE POINT, THE ROW'S NEXT STROKE (the look director on the sea's near chop, 24 Nov night: pointed strokes
+      // overlapping in rows along the crests, no body between them). The stroke the row continues with on that side is
+      // shown past the point, as if laid over it; it is found as pcThinR finds the pixel's own (chunks.js: the same row,
+      // lean and jitter), one column either way.
+      vec2 q = p; q.y += 0.27 * sin(1.7 * q.y + 0.9 * sin(0.21 * q.x));
+      float row = floor(q.y); vec3 hr = pcHash3(vec2(row, 7.31));
+      float xq = (q.x + (q.y - row - 0.5) * (hr.z - 0.5) * 2.6) / asp + hr.x * 17.0 + 0.5 * row, col = floor(xq);
+      if (xq < col + (pcHash3(vec2(col, row)).y - 0.5) * 0.6) col -= 1.0;
+      else if (xq > col + 1.0 + (pcHash3(vec2(col + 1.0, row)).y - 0.5) * 0.6) col += 1.0;
+      own = oL; rndN = pcHash3(vec2(col + (uv.x < 0.5 ? -1.0 : 1.0) + 0.37, row + 0.71));
+    }
+  }
   pri = fract(rnd.x * 7.13 + rnd.z * 3.71);
   // where its centre lies on the water: pcThinR's own sway of the rows undone, then the bend above
   float yc = ctr.y;
@@ -116,28 +165,36 @@ float pcWCand(vec2 ch, vec2 cell, float C, vec2 mC, vec2 d, vec2 n, vec2 tdx, ve
   vec2 dv = d * v.x + n * v.y;
   // (its centre in this cell or within mC of it: see pcWStrokes)
   vec2 fc = (ch + dv) / C + pcWWob(ch + dv, C) + 0.5 - cell;
+  nOn = 1.0;
   if (any(lessThan(fc, -mC)) || any(greaterThan(fc, 1.0 + mC))) return 0.0;
   if (fine) {
-    vec2 ds = pcChartToPx(dv, wdx, wdy, 1.0e4);
-    if (rnd.z < smoothstep(0.15, 0.85, oc.x + dot(oc.yz, ds))) return 0.0;
+    nOn = rndN.z < smoothstep(0.15, 0.85, oc.x) ? 0.0 : 1.0;
+    // (how far toward the next octave at the stroke's centre: the pixel's, carried along the water by its smooth rate.
+    // It was carried by the screen derivatives, which are one value over each square of four pixels; over a stroke
+    // twenty widths long the small differences from one square to the next grew larger than the fade, and a long
+    // stroke was there in one square and gone in the next: a row of dots, the look director's "faint dotted grain")
+    if (rnd.z < smoothstep(0.15, 0.85, oc.x + dot(oc.yz, dv))) return 2.0;
   }
   return 1.0;
 }
 // The water's stroke at a pixel. ch, wdx, wdy: the water's chart and its screen derivatives (chunks.js pcGroundChart,
 // pcGroundChartD from a position measured from the eye); d: the way the strokes run here (chart, unit); spd: how fast
 // they run (m/s); w0: the finer octave's stroke width (pcStrokeOct4's x); asp: length over width; oc: (pcStrokeOct4's
-// w - z, and the screen derivatives of its w). Out as pcThinLayer's: the top stroke's numbers, the numbers of the stroke
+// w - z, and how fast its w changes along the chart, a metre of it: from the way the eye looks, not a derivative --
+// pcWOctRate). Out as pcThinLayer's: the top stroke's numbers, the numbers of the stroke
 // that has the rest of the pixel at its edge, how much of the pixel is its own. Returns 0 where no stroke is real (a
 // gap where two cells meet): the numbers are then the middle ones, and the water's own body shows.
 float pcWStrokes(vec2 ch, vec2 wdx, vec2 wdy, vec2 d, float spd, float w0, float asp, vec3 oc, out vec3 rnd, out vec3 rndN, out float own) {
   vec2 n = vec2(-d.y, d.x);
   vec2 tdx = vec2(dot(wdx, d), dot(wdx, n)), tdy = vec2(dot(wdy, d), dot(wdy, n));
-  float best = -1.0;
   rnd = vec3(0.5, 0.99, 0.99); rndN = rnd; own = 1.0;
+  // (a stroke of the finer layer that has thinned away here, but whose neighbour's edge reaches the pixel)
+  float edgeF = -1.0, ownE = 0.0;
+  vec3 rE = rnd;
   for (int L = 0; L < 2; L++) {
     bool fine = L == 0;
     if (fine && oc.x > 0.93) continue;      // (every stroke of the finer octave has gone)
-    float wL = fine ? w0 : 2.0 * w0, C = pcWCellC(wL);
+    float wL = fine ? w0 : 2.0 * w0, C = pcWCellC(wL, asp);
     vec2 f = ch / C + pcWWob(ch, C) + 0.5, cA = floor(f), fr = f - cA;
     // (half a stroke's reach along each axis of the chart, in cells: half its length along d, a row and its sway
     // across. A cell's strokes are the strokes whose centres lie in it OR WITHIN THAT OF ITS EDGE: so every stroke over
@@ -150,18 +207,85 @@ float pcWStrokes(vec2 ch, vec2 wdx, vec2 wdy, vec2 d, float spd, float w0, float
     vec2 reach = mC * 2.3;
     vec2 nearE = min(fr, 1.0 - fr);
     vec2 side = vec2(fr.x < 0.5 ? -1.0 : 1.0, fr.y < 0.5 ? -1.0 : 1.0);
+    float best = -1.0, second = -1.0;
+    vec3 rb = rnd, rNb = rnd, r2b = rnd; float ob = 1.0, nb = 1.0;
     for (int k = 0; k < 3; k++) {
       vec2 cell = cA;
       if (k == 1) { if (nearE.x >= reach.x) continue; cell.x += side.x; }
       if (k == 2) { if (nearE.y >= reach.y) continue; cell.y += side.y; }
-      vec3 r, rN; float o, pr;
-      if (pcWCand(ch, cell, C, mC, d, n, tdx, tdy, wdx, wdy, wL, asp, spd, oc, fine, r, rN, o, pr) > 0.5 && pr > best) {
-        best = pr; rnd = r; rndN = rN; own = o;
+      vec3 r, rN; float o, pr, no;
+      float got = pcWCand(ch, cell, C, mC, d, n, tdx, tdy, wdx, wdy, wL, asp, spd, oc, fine, r, rN, o, pr, no);
+      if (got > 0.5 && got < 1.5) {
+        if (pr > best) { second = best; r2b = rb; best = pr; rb = r; rNb = rN; ob = o; nb = no; }
+        else if (pr > second) { second = pr; r2b = r; }
       }
+      // (a thinned stroke whose neighbour is there and reaches into the pixel: that neighbour has the pixel's edge)
+      if (fine && got > 1.5 && no > 0.5 && o < 0.999 && pr > edgeF) { edgeF = pr; rE = rN; ownE = 1.0 - o; }
     }
-    if (best >= 0.0) return 1.0;            // (a stroke of the finer octave lies over every coarser one)
+    if (fine) {
+      // THE EDGE OF A FINER STROKE OVER THE COARSER LAYER IS DRAWN AS SUCH (the look director, 24 Nov: stair-stepped
+      // stroke edges on the sea). Where a stroke of the finer layer has thinned away the coarser one shows; the edge of
+      // the finer stroke beside it was blended toward that thinned neighbour, which is not there, so it was a hard edge
+      // in steps of a pixel. It is now blended toward the water's body (the middle numbers), which most of the coarser
+      // strokes are: asking the coarser layer itself there tripled the new paint's cost at the bank (measured).
+      // (and where two cells' strokes lie over one another, the edge of the top one is blended toward the one under it, not
+      // toward its own neighbour, which may not be drawn there: a thin sliver of a stroke between two of another cell's
+      // was otherwise caught or missed by each pixel's centre, a dotted line)
+      if (best >= 0.0) { rnd = rb; rndN = second >= 0.0 ? r2b : (nb > 0.5 ? rNb : vec3(0.5, 0.99, 0.99)); own = ob; return 1.0; }
+    } else {
+      // (and where the pixel's own finer stroke has thinned away but its neighbour's edge reaches in, that edge is drawn
+      // over the coarser stroke, which this pixel asks for anyway)
+      if (edgeF >= 0.0) { rnd = rE; rndN = best >= 0.0 ? rb : rE; own = ownE; return 1.0; }
+      if (best >= 0.0) { rnd = rb; rndN = second >= 0.0 ? r2b : rNb; own = ob; return 1.0; }
+    }
   }
   return 0.0;
+}
+// How fast pcStrokeOct4's w changes along the water's chart, a metre of it (the oc.yz of pcWStrokes): its w is the
+// log2 of the distance, and the distance grows along the water the way the eye looks across it (toEye: from the place to
+// the eye, unit; up: the place's up). Smooth over the water: no screen derivative.
+vec2 pcWOctRate(vec3 body, vec3 toEye, vec3 up, float dist, float R) {
+  vec3 tg = -(toEye - up * dot(toEye, up));
+  return pcGroundChartD(body, tg, R) / (max(dist, 0.05) * 0.6931472);
+}
+// The saturation of a colour taken in above s0, k of what is over it kept, at the same value (the new colour: WATER_FRAG).
+vec3 pcWSatKnee(vec3 c, float s0, float k) {
+  float V = max(max(c.r, c.g), c.b), m = min(min(c.r, c.g), c.b);
+  float S = V > 1e-4 ? (V - m) / V : 0.0;
+  if (S <= s0) return c;
+  return vec3(V) - (vec3(V) - c) * ((s0 + (S - s0) * k) / S);
+}
+// RAIN ON WATER (lane W3, ?wpaint=2 step 5): rings, each a thin crisp broken circle, growing and fading in about a third
+// of a second, from three grids of hashed cells in the water's own chart (no texture). How many by the rain rate AT THIS
+// POINT (mm/h: the weather's rain cells, pcRainCells, or the rate at the eye where there are none), so the edge of a
+// shower can be seen crossing a lake. Returns 0..1, how much of a ring's stroke covers the pixel.
+float pcRainRings(vec2 ch, float rate, float t, float pxM) {
+  if (rate < 0.2) return 0.0;
+  float share = clamp(rate / 15.0, 0.0, 1.0);          // (a downpour of 15 mm/h rings every cell's drop)
+  float cov = 0.0;
+  for (int g = 0; g < 3; g++) {
+    float C = 0.9 + 0.55 * float(g);                     // cell (m)
+    vec2 q = ch / C + vec2(17.3, 5.1) * float(g);
+    vec2 cell = floor(q), f = q - cell;
+    vec3 h = pcHash3(cell + 0.37 * float(g));
+    float per = 0.9 + 0.8 * h.z;                          // s between drops in this cell
+    float ph = fract(t / per + h.x);
+    if (h.y > share) continue;
+    float life = 0.33 / per;
+    if (ph > life) continue;
+    float a = ph / life;                                  // 0..1 through the ring's life
+    vec2 c = vec2(0.25 + 0.5 * h.x, 0.25 + 0.5 * h.y);
+    float r = (0.04 + 0.28 * a) * (0.7 + 0.6 * h.z) / C;  // radius in cells
+    float d = abs(length(f - c) - r) * C;                 // m from the ring's line
+    float w = max(0.02, 2.2 * pxM);                        // two pixels wide at least: a ring finer than that was lost
+    float ring = 1.0 - smoothstep(w * 0.5, w, d);
+    // broken: a ring is three or four arcs
+    vec2 dv = f - c; float an = atan(dv.y, dv.x);
+    // (a small young ring is whole: broken into arcs it was a ring of dots)
+    ring *= mix(1.0, step(0.35, fract(an * 0.6366 + h.z * 3.0)), smoothstep(0.10, 0.22, r * C));
+    cov = max(cov, ring * (1.0 - a));
+  }
+  return cov;
 }
 `;
 
