@@ -537,6 +537,8 @@ export function attachBench(pc) {
       if (WC) {
         waterRows.push([AS + ', 400 m up, 45 deg down', async () => { foot = null; await goView(); await lift(400, 45); }, null, { alone: true }]);
         waterRows.push(['no water drawn (400 m up)', () => show(/^pc-water/, false), () => show(/^pc-water/, true)]);
+        // (a water lane's own rows for this view, view '400': W3's 'river strokes the pixel's own way', 29 Nov)
+        for (const r of extra) if (r && r.view === '400') waterRows.push([r.name + ' (400 m up)', r.on, r.off]);
         waterRows.push(...wcRows('', ' (400 m up)', true));
       }
       // THE FAR WATER LINE FROM 1 KM (render/farground.js, the oil look's default since v39.5): its own "as set" 1 km up over

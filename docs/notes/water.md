@@ -22,13 +22,17 @@ The weather group lands the rain field (its section 9.3: `fields.rain` at 32 a f
   coordinator's re-render; merged into v397 as ad8ac026);
   rivers.js currentAt for W3's one way a stroke cell (W3 writes aFlowC behind wpaint >= 1; ruling sent 29 Nov);
   ?fwgold=1 the far line's golden hour (built, compiles; needs a better still before F).
-- RUNOFF: SEEN ON v39.7 (29c3f74, water-runoff/v397-runnel-dry-storm.jpg): C's dry bed and W3's muddy runnel work
-  together; in the storm the runnel reads as a flat brown path more than running water. ASKED F whether it is ready to be
-  the default; W3 has the numbers. Waiting.
+- RUNOFF: SEEN ON v39.7 (29c3f74, water-runoff/v397-runnel-dry-storm.jpg). F (21:03): DRY PASS (the empty gully, the
+  damp darker bed, no blue ghost); STORM HOLD THE DEFAULT: a lit tan path, not water -- for W3: darker than the bank (V
+  0.30-0.36, S about 0.30, hue 34-38), it must move (strokes along the flow, a few long thin cool-grey light streaks about
+  +0.15 over the body, the rain rings), a broken edge (no ruled lines, no outline). THEN THIS SESSION: the same pair again
+  (dry / storm, eye 2.5 m; the place in the section below) and one from about 10 m, on a v397-or-later checkout with its
+  own lab.
 - THE GOLD on the far line: seen from 800 m toward a low sun (b88a90a), sent to F to rule. Waiting.
-- W3: building the flow texture (one way a stroke cell) on water-paint from currentAt, with this session's conditions
-  (snapped origin, double buffer, coverage from the air, cancelling sums, a bench row and a still). Then F's recheck of
-  the banding on the confluence view.
+- W3's FLOW TEXTURE (one way a stroke cell) is BUILT on water-paint (2b6e774, e4e37ce): render/waterflow.js, 128 x 12 m
+  texels round the eye from currentAt, the five conditions met (from 400 m it changes 0 px: the river takes the pixel's own
+  way up there anyway); its confluence A/B is with F. ?bench=water now runs a lane's rows for view '400' too (W3's 'river
+  strokes the pixel's own way'). Tests in Node: set MODE.oil again after loadWater (render/shared.js reads the address).
 
 **STATE (24 Nov, 18:45), the short of it.** THE WATER IS LIVE in v39.3 (look-proto 87053ed; merged here 48f1809). Before that, v39.2 shipped WITHOUT the water (the coordinator pulled it at its gate for two
 faults, both now answered); the water goes into v39.3 with the weather. design-water HEAD 792d1f1 = v39.2 (look-proto c7d8d9e)
