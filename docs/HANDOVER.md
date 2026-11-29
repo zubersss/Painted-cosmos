@@ -566,8 +566,14 @@ BACK ON THE PHONE.**
   PC_SEASONG on Adreno. T2 no ground -> the base: one-off cut builds.
 - NEXT once the phone answers: the lasting fix, so the phone gets the canopy and the rock back. Shrink the canopy's
   two inlined copies, unroll its four cells into plain locals, and drop inout in pcCanopyLayers. Then give the parts
-  back one at a time. v39.6 (branch v396) adds PC_BLOOMF (the far flower drifts) to the ground: merge v39.5.3 into
-  it and make the guard ahead also leave out PC_BLOOMF on Adreno before shipping it.
+  back one at a time. THE SLIMMING IS UNDER WAY (29 Nov): Workflow 'slim-ground', branches slim-canopy and slim-rock
+  (worktrees /home/user/wt-slim-can, /home/user/wt-slim-rock); each change reviewed by a skeptic, then the coordinator
+  measures it and proves it with stills (must be 0 px on the desktop).
+- v39.6 READY TO SHIP the moment the phone shows the ground (branch v396 2a286bc6). It carries v39.5.3, and the guard
+  ahead also leaves out PC_BLOOMF on Adreno, SEEN as if on the phone. Its gate is complete: watercolour 0 px; oil on
+  foot and high river opened and fine (the meadow's plants and the far drifts); boots clean, the phone included.
+- v39.7 ASSEMBLED AND HELD (branch v397 73ad9694): v39.6 plus the seven lane heads (see the log, 29 Nov). Suites
+  333 / 216 / 449. Gate running (scratch gate397.sh): ?glades=0&wpaint=0 must equal v39.6 to the pixel.
 - THE LIVE FAULT: on the owner's phone (Adreno 740) v39.5 draws NO GROUND (two screenshots, docs/shots/owner/). Read
   from the phone's own v39.5 tables: 'no ground drawn' and 'ground one flat colour' cost +0.4 ms from the air where
   v38 read -39 and -8.9: the ground's program does not run there, at any tier. No desktop or software GPU shows it;
