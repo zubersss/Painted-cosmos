@@ -13,7 +13,7 @@ import { FLORA_GLSL } from '../physics/flora.glsl.js';
 import { WATER_GLSL } from '../physics/water.js';
 import { VERT_PARS, VERT_END, FRAG_PARS, FOG_BANK, PAINT, AIR_FN } from './chunks.js';
 import { SPRAY_GLSL } from './dabtex.js';
-import { WATERCHUNK_GLSL, WPAINT, wpaintOn, benchWPaint, wakesOn, WAKE_U, runoffOn, RUNOFF_U, WATER_MATS } from './waterchunk.js';      // (the water's new paint, ?wpaint=2, and the player's rings, ?wakes=2: lanes W3, W4)
+import { WATERCHUNK_GLSL, WPAINT, wpaintOn, benchWPaint, wakesOn, WAKE_U, runoffOn, RUNOFF_U, WATER_MATS, waterflowOn, WFLOW_U } from './waterchunk.js';      // (the water's new paint, ?wpaint=2, and the player's rings, ?wakes=2: lanes W3, W4)
 import { WAKE2_GLSL } from '../physics/water.js';
 
 // THE LOOK AT THREE HUNDRED YARDS (the owner, 2026-11-22: "better lighting ... i want things to look high quality and
@@ -1932,6 +1932,7 @@ void main() {
     float wStill = 0.0;      // (how still the water is here, for the new colour below: the new paint's own, 0 in v37's)
     float wChop = 0.0;       // (how much the sea here is a narrow strait's short chop: lane W2, world/shore.js; 0 elsewhere)
     float wLow = 0.0;        // (how low the eye looks across the water, 0 from the air .. 1 on foot: the new paint's own)
+    float aPx = 99.0;        // (how many pixels tall the lace's rows stand on the screen: the new paint's own, below)
     // (and the churn's own chart, below: it is turned to the current on a far lower floor than the dashes are,
     // because white water must MOVE even in an eddy, where the body of the water is rightly laid still)
     vec2 ach = wch, adx = wdx, ady = wdy;
@@ -2043,11 +2044,22 @@ void main() {
       // (a current's strokes in smaller cells, 8 m near the eye where v37's were 26, so a bend turns each cell's strokes
       // about a nearer middle and they do not bunch into bands: the look director's one way a stroke)
       gWCellMin = mix(8.0, 26.0, still);
+      #ifdef PC_WFLOW
+      // (a current's cells each lie the river's own way at their centre: render/waterflow.js)
+      { vec3 ab = abs(vBody); gWFace = ab.x >= ab.y && ab.x >= ab.z ? (vBody.x < 0.0 ? 1.0 : 0.0) : ab.y >= ab.z ? (vBody.y < 0.0 ? 3.0 : 2.0) : (vBody.z < 0.0 ? 5.0 : 4.0); }
+      gWFlowK = 1.0 - smoothstep(0.3, 0.7, still);
+      #endif
       pcWStrokes(wch, wdx, wdy, dS, v0 * (1.0 - still), wo4.x, aspW, woc3, wr1, wr2, wown);
       gWLens = 0.0; gWCellMin = 26.0;
+      #ifdef PC_WFLOW
+      gWFlowK = 0.0;
+      #endif
       // (the lace: along the current wherever there is one, at the water's own pace, on its own octaves)
       aDir = coh > 0.02 ? fc : kc; aSpd = coh > 0.02 ? v0 : 0.0;
       ao4 = pcStrokeOct4(dist * graze * 1.1, uOilPx.z * 0.40);
+      // (the lace's shorter side on the screen: its row's height, or its length, nine widths foreshortened as the current runs
+      // away from the eye -- F's riffle dots were lace strokes shortened to blobs of two or three pixels)
+      aPx = ao4.x * min(max(rowF, 0.05), 9.0 * lenF) / max(dist * uOilPx.x, 1e-6);
       aoc3 = vec3(ao4.w - ao4.z, wocR);
     } else
     #endif
@@ -2309,7 +2321,12 @@ void main() {
       #endif
       {
       float ath = 1.0 - aer * 0.78;
-      c = mix(c, vec3(1.0), mix(step(ath, ar2.x), step(ath, ar1.x), aown) * (0.30 + 0.70 * aer));
+      // (THE LACE'S FLOOR, the new paint: where its rows stand under about three pixels tall the lace is laid as its own mean,
+      // the share of it that is white, not as single white pixels: the look director saw a riffle's line as a band of 2 px
+      // dots, which would sparkle in motion. v37's lace is as it was: aPx stays 99 without the new paint)
+      float lw = mix(step(ath, ar2.x), step(ath, ar1.x), aown);
+      lw = mix(aer * 0.78, lw, smoothstep(2.0, 4.0, aPx));
+      c = mix(c, vec3(1.0), lw * (0.30 + 0.70 * aer));
       }
     }
     #ifdef PC_RUNOFF
@@ -2391,6 +2408,7 @@ export function makeWaterMaterial(bodyU, skyU) {
   // (the water's new paint, ?wpaint=2 with the oil look: compiled in behind one uniform the speed test can turn off;
   // without the switch the program is v37's, to the letter. render/waterchunk.js)
   if (wpaintOn()) { m.defines.PC_WPAINT = 1; m.uniforms.uWPaint = WPAINT.uWPaint; m.uniforms.uWSea = WPAINT.uWSea; }
+  if (wpaintOn() && waterflowOn()) { m.defines.PC_WFLOW = 1; m.uniforms.uWFlowTex = WFLOW_U.uWFlowTex; m.uniforms.uWFlowO = WFLOW_U.uWFlowO; m.uniforms.uWFlowOn = WFLOW_U.uWFlowOn; }
   // (the speed test's rows for the new paint, either way from how the run started: render/waterchunk.js benchWPaint)
   // (the list holds a water material as long as it lives: one a world with water, made once with its ground; if one is ever
   //  disposed it leaves the list)

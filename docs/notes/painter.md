@@ -311,6 +311,30 @@ Stills (default against `?wpaint=0`): `s11-trees-ab.jpg` (cam=trees: v39.5's riv
 `s11-B10-ab.jpg` (10 m over the landing, B's view as near as I could set it), `s11-F1-ab.jpg` (on foot at the landing's
 river), `s11-HI-ab.jpg` (the river from 150 m), `s11-S150-ab.jpg` (the sea from 150 m: v37 in both, by design),
 `s11-game-first-view-ab.jpg`.
+**ONE WAY A STROKE CELL: THE RIVER'S OWN (29 Nov; F's wedges, E's ruling).** F lifted the hold on the first view (81988b5)
+and put the wedges first: in the game's first view the middle reach's strokes fanned out in sectors. CAUSE: each cell
+turned its rows about its middle by the PIXEL's current, so where a river bends a cell's rows bunched into fans. E ruled:
+the river's own current at each stroke cell's centre (world/rivers.js `net.currentAt`, a function of the place). The
+paint's cells are not one grid (their size goes with the stroke octave: 8, 16, 31, 63, 125 m ... by distance, two octaves
+a pixel, and near an edge a pixel weighs the next cell's strokes too, each with its own way), so it is not baked into the
+vertices: `src/render/waterflow.js` builds a FLOW TEXTURE in the ground chart's coordinates round the eye (128 x 128 texels
+of 12 m, the river's downstream way turned into the chart, alpha 0 where no river of the tree is within its half width +
+12 m), a part of the water's frame (WATER_PARTS), rebuilt when the eye goes a quarter span or onto another cube face, 16
+rows a frame into a back buffer; `pcWFlowAt` (waterchunk.js, PC_WFLOW) reads it at each candidate cell's centre in
+`pcWCand`, for a current only (gWFlowK from `still`). ?wflow=0 the pixel's own way; only with the new paint and the tree
+rivers. MEASURED: E's currentAt 16,384 calls in 15 ms (Node); the paint's cost with the texture on, the water alone at the
+landing's bank: -3 % (nothing measurable). Tests: `src/world/waterflow.test.mjs` (the chart and back on every face; the
+texel runs the sample's own current at the landing; nothing at sea; the part builds round the eye). SEEN: 10 m over the
+landing's confluence the fanned bundles become parallel strokes, two ways meeting at the junction; in the first view the
+middle reach is straighter (strokes running to the horizon still converge: perspective). And THE LACE'S FLOOR: the white
+water's lace laid as its mean where its shorter side on the screen (row height, or its length foreshortened) is under
+about 3 px. F'S RIFFLE DOTS (a band of 2-3 px dots across the first view's middle reach) are NOT the lace: they stay with
+the white water off, with the whitecap foam and glints off, and with the stroke hand-off off, and v37 has a dotted band at
+the same place; so it is something both paints share and that shows through the strokes' colours. Next suspect: the
+mirrored picture (the last frame's reflection) broken up by the riffle's wave normals. Not fixed.
+NOON in the first view (F's check on the gold cap): the river's V 0.64 against v37's 0.66 and as many bright pixels (0.6 %
+against 0.5 % over V 0.88): not dull (`s14-game-noon-ab.jpg`). Stills of the wedges: `s14-wedges-first-view-ab.jpg` and
+`s14-wedges-10m-ab.jpg` (the pixel's own way above, one way a cell below).
 **THE FIRST VIEW AT THE GOLDEN HOUR (F held 3cc4b66 on it, 24 Nov night).** The sun's path made a path: never more than
 about two strokes in seven gold even at its middle (`wspC` capped at 0.28; this also thins the brightest middle of the
 path at noon), the sun's lobe as narrow as v37's again, the blue wash nearly whole at a golden hour (x(1 - 0.12 gold)),
