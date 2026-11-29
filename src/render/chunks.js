@@ -712,9 +712,15 @@ vec3 pcAtmosV(vec3 c, float f, vec3 viewPos) {
     vec3 litM = mix(pcHazeAt(viewPos), pcOilSunC(), mix(0.30, 0.80, sideM));      // (more of the light's own colour toward the sun)
     float lM = dot(litM, vec3(0.3, 0.5, 0.2)), lH = dot(h, vec3(0.3, 0.5, 0.2));
     litM *= max(lH, mix(uLookS.z, uLookS.w, sideM)) / max(lM, 0.05);      // (its lightness: never darker than the air was, and lighter toward the sun)
-    h = mix(h, min(litM, vec3(1.0)), wM);
+    // (THE DARKS HELD, 29 Nov, the coordinator on the first stills: the middle distance went hazier and lost contrast, trunks
+    // 30 to 50 m off lost their dark edge and the autumn stream's grove and spruce went paler and flatter, against the
+    // owner's "colours that pop without losing detail". So the lit air and the lift go on the LIGHTS of the middle
+    // distance, and a dark stroke keeps the air exactly as it was: none of it under a lightness of 0.12, all of it from
+    // 0.42. The stroke's own colour is one flat colour, so this is one flat amount a stroke and no edge moves.)
+    float lightM = smoothstep(0.12, 0.42, dot(c, vec3(0.3, 0.5, 0.2)));
+    h = mix(h, min(litM, vec3(1.0)), wM * lightM);
     float capM = 1.0 - uOilAir.x;      // (pcSmooth01: a smoothstep that stays defined if a material is ever given no uLookM)
-    fM = f + max(capM - f, 0.0) * wM * mix(uLookM.x, uLookM.y, gM * sideM) * pcSmooth01((f - uLookM.z) / max(uLookM.w - uLookM.z, 1e-3));
+    fM = f + max(capM - f, 0.0) * wM * lightM * mix(uLookM.x, uLookM.y, gM * sideM) * pcSmooth01((f - uLookM.z) / max(uLookM.w - uLookM.z, 1e-3));
   }
   #endif
   float toward = pow(max(dot(normalize(viewPos), sunV), 0.0), 3.0) * uDayness * (1.0 - uMoon) * (1.0 - uWx.x);
