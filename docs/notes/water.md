@@ -327,6 +327,9 @@ THE CUTS (bits of one uniform, uWCut; compiled in with ?wcut= or ?bench=water, e
   nothing ends at the same last step (on the screen: step 12; off it: the step before it left, as a line leaves the screen
   once): the same answer. Where the ray meets something (a bank's trees from far off) it is found at the next odd step.
 - ?wcut=1 all three; any other number its own sum of bits.
+- PROGRAM SIZE (29 Nov, after v396's merge; r2 tools/shadercount, instructions after inlining): the water program 4,588
+  without the cuts (v37's), 4,687 with ?wcut=1 (the three cuts: +99), 4,806 with ?bench=water (the cuts and the three
+  pricing rows: +218). The pricing rows compile in only with ?bench=water (PC_WCUT_PRICE), so a ?wcut=1 default carries +99.
 THE ROWS THAT ONLY PRICE A PART (never candidates): 8 the water one flat colour (all of its paint), 16 no reflection march,
 32 no waves per pixel. They say where the water's time goes, so the next cut, if one is needed, goes at the right part.
 ?bench=water: at the brook's bank and from 400 m (the air table's own place: the landing, 45 degrees down) each cut, all

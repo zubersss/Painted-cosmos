@@ -1502,7 +1502,8 @@ varying vec3 vWake;
 // there); 2 calm water's foam and surf left out where the sea is under 2 cm and breaks nowhere (0 there to the last bit);
 // 4 the reflection's march in half its steps beyond 150 m, the eye 60 m up and more (the same answer where it meets
 // nothing, as from the air it does). Rows that only PRICE
-// a part, never a candidate: 8 the water one flat colour, 16 no reflection march, 32 no waves per pixel.
+// a part, never a candidate: 8 the water one flat colour, 16 no reflection march, 32 no waves per pixel -- compiled in
+// only for the speed test (PC_WCUT_PRICE, ?bench=water), so ?wcut=1 as a default carries the three cuts alone.
 uniform float uWCut;
 bool pcWCut(int b) { return (int(uWCut + 0.5) & b) != 0; }
 bool pcWHalf = false;
@@ -1552,7 +1553,7 @@ void main() {
   // mesh ends in straight cell edges a little higher, and a sheet of foam ended there as a white slab)
   float vDep = vDepth + pcPhysWaterRunup(vBody, 0.07);
   if (vDep < 0.0 || vDepth < -0.38 + (texture(uNoise3D, vBody / 2.1).g - 0.5) * 0.14) discard;
-  #ifdef PC_WCUT
+  #if defined(PC_WCUT) && defined(PC_WCUT_PRICE)
   // (the row that prices the whole of the water's paint: one flat colour, nothing else worked out)
   if (pcWCut(8)) { pcWrite(pcDensity(vLiq.rgb, 1.9), 0.7, normalize(normalMatrix * normalize(vBody)), -vView.z, 2.0); return; }
   #endif
@@ -1567,7 +1568,7 @@ void main() {
   // this distance is dropped (waves smaller than a pixel would shimmer): far water goes flat
   // and is given its whitecaps as a few anchored dabs instead.
   vec2 along;
-  #ifdef PC_WCUT
+  #if defined(PC_WCUT) && defined(PC_WCUT_PRICE)
   // (the row that prices the waves worked out per pixel: the mesh's own waves and wakes only)
   vec3 wv = vWake; along = vec2(1.0, 0.0);
   if (!pcWCut(32)) wv = pcPhysWaterD(vBody, along) + vWake;
@@ -1635,7 +1636,11 @@ void main() {
   // (only with the eye 60 m and more above the water: from the air the march meets nothing anyway; from the ground a far
   // bank's trees found one step later could step as the eye moves -- the look director's caution, 22:44)
   pcWHalf = pcWCut(4) && dist > 150.0 && length(vBody + vToCam) - length(vBody) > 60.0;
+  #if defined(PC_WCUT) && defined(PC_WCUT_PRICE)
   vec3 hit = pcWCut(16) ? vec3(0.5, 0.5, 0.0) : pcReflect(vView, Rv);      // (16: the row that prices the march)
+  #else
+  vec3 hit = pcReflect(vView, Rv);
+  #endif
   #else
   vec3 hit = pcReflect(vView, Rv);
   #endif
@@ -2111,8 +2116,9 @@ void main() {
 // THE WATER'S CUTS (?wcut= with the oil look; the coordinator, 24 Nov 21:36: the owner's phone found the water the second
 // largest cost, 5.3 ms at the brook's bank and at least 4.2 ms from 400 m). Bits of one uniform, uWCut; the shader's own
 // account is at WATER_FRAG's PC_WCUT. The three CUTS, candidates for the default: lava (1), calm (2), march (4); ?wcut=1
-// turns all three on, any other number is its own sum of bits (so ?wcut=2 is the calm cut alone, ?wcut=8 the flat colour).
-// The three PRICING bits (flat, noMarch, noWaves) are the speed test's, never a candidate. Compiled in with the switch, or
+// turns all three on, any other number is its own sum of bits (so ?wcut=2 is the calm cut alone).
+// The three PRICING bits (flat, noMarch, noWaves) are the speed test's, never a candidate, and compiled in only with
+// ?bench=water (PC_WCUT_PRICE): ?wcut=1 as a default carries the three cuts alone. Compiled in with the switch, or
 // for the speed test's water table (?bench=water) at whatever the switch says; without either, v37's program to the letter.
 export const WCUT = { cuts: 7, lava: 1, calm: 2, march: 4, flat: 8, noMarch: 16, noWaves: 32 };
 export const WCUT_U = { uWCut: { value: 0 } };
@@ -2151,6 +2157,7 @@ export function makeWaterMaterial(bodyU, skyU) {
   // (the water's cuts: WCUT above)
   if (MODE.oil && MODE.water && (MODE.water.wcut || MODE.water.benchw)) {
     m.defines.PC_WCUT = 1; m.uniforms.uWCut = WCUT_U.uWCut;
+    if (MODE.water.benchw) m.defines.PC_WCUT_PRICE = 1;      // (the three pricing rows: the speed test's only)
     WCUT_U.uWCut.value = MODE.water.wcut === 1 ? WCUT.cuts : Math.max(0, MODE.water.wcut | 0);
   }
   m.userData.pcPainted = true;
