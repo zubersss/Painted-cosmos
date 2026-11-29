@@ -469,8 +469,13 @@ class Surface {
     if (this.hydro) { const H = this._hyd || (this._hyd = {}); H.L = L; H.hb = hb; H.hill = hill * 24 + mid * 4.5; H.rise = rise; H.sm = sm; H.mi = mi; H.rock = rockBump; H.s = s; H.w0 = w0; this.hydro.forest(this, c, b, H); }
     // (?runoff=1, the water group's lead: the water here is RAIN-ONLY -- all of its depth is the runoff's cap (world/rivers.js
     //  runnels and stream heads, hydro.js), so in the dry the bed is bare and wants the dry bed's colours: c.capOnly 1, else
-    //  0, written every call; c.cap is 0 without the switch. For C's recipe, 24 Nov)
-    c.capOnly = c.cap > 0 && c.cap >= b.lq - b.h ? 1 : 0;
+    //  0, written every call. For C's recipe, 24 Nov)
+    // (ONLY WITH ?runoff=1. The puddles, ?puddles=1 and on by default in the oil look, set c.cap too (hydro.js puddleCap): a
+    //  puddle's water is all rain-only, so without this gate the flag was 1 at every puddle in the default game, and the
+    //  dry bed's recipe that reads it acted there -- on a far patch, where the river's band is widened by the patch's own
+    //  footing, a puddle tens of metres from a river took the damp bed's colour for the blue far line. The coordinator's
+    //  v39.7 gate found the far specks, 29 Nov)
+    c.capOnly = MODE.water && MODE.water.runoff && c.cap > 0 && c.cap >= b.lq - b.h ? 1 : 0;
     if (!full) return;
     const fg = R / 125, fp = R / 270, fv = R / 26;
     // (the oil look may open a wood: the biome's oil.glade = [from, to] in place of 0.24, 0.62: more and wider glades of
