@@ -31,6 +31,11 @@ It needs `glslangValidator`, `spirv-opt`, `spirv-dis` and `cpp`. They are on the
 | v38 (last ground on the phone) | about 9,500 | | | |
 | v39.5 | 19,160 | (not counted this way) | (not counted this way) | 11,544 |
 | v39.5.4 (the slimmed ground) | 15,924 | 13,962 | 13,734 | 11,544 |
+| v39.6 (held; far flower drifts on) | 18,351 | 16,504 | 16,101 | 11,544 |
+| v39.7 (held) | 18,455 | 16,608 | 16,206 | 11,649 |
+
+v39.6 without PC_BLOOMF alone (the far flower drifts) is 15,962: the drifts cost 2,389, more than the slimmed canopy
+or rock. On Adreno the guard ahead leaves them out too.
 
 The phone builds "without both" today, and draws it. Whether it takes the whole program is what the owner's
 `canopy=1` link answers. Until it does, a change that grows the ground should say by how much, and keep it small.

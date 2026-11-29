@@ -39,6 +39,7 @@ v39.6 is the first release after the ground came back on the owner's phone. It a
   - the alpine range at noon, which checks the one hand-merged function, `pcRockPlanes`.
 - As if on the phone (the chip's name made to read Adreno 740 under OpenGL ES): PC_BLOOMF, PC_ROCKF and PC_CANOPY left out ahead, and the ground drawn.
 - Boots: `/`, `/?look=oil` and an emulated phone, with no console errors, each showing the new version.
+- The ground's program (tools/shadercount on r2): 18,351 instructions whole. v39.5.4 is 15,924; the far flower drifts add 2,389. On Adreno the guard ahead builds 11,544 (no canopy, rock faces or drifts), the same as v39.5.4 there.
 - Not seen on the phone: only the owner's phone can say.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)

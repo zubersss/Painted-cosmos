@@ -584,9 +584,14 @@ carry it, PROVED 0 px against their own earlier stills. EVERYTHING ELSE WAITS ON
   It carries v39.5.3 and v39.5.4, and the guard ahead also leaves out PC_BLOOMF on Adreno, SEEN as if on the phone.
   Gate complete: watercolour 0 px; oil on foot and high river opened and fine; carry-over 0 px (on foot, high river,
   alpine noon); boots clean, the phone included. Suites 328 / 133 / 449.
-- v39.7 ASSEMBLED, GATED AND HELD (branch v397 f8051969, worktree /home/user/wt-v397): v39.6 plus the seven lane heads
-  and ?stalk=0. With glades=0&wpaint=0&stalk=0 it equals v39.6 on foot (0 px); high river 37 px of water, noted for
-  E/W3 (messaged 29 Nov). Carry-over 0 px. Suites 333 / 139 / 449.
+- v39.7 ASSEMBLED, GATED, PROVED AND HELD (branch v397 ad8ac026, worktree /home/user/wt-v397): v39.6 plus the seven
+  lane heads, ?stalk=0, and design-water 3773788 (the puddles' capOnly leak: it WAS the 37 water pixels). With
+  glades=0&wpaint=0&stalk=0 it equals v39.6 on foot and from the high river frame, 0 px: every visible change has its
+  own switch. Carry-over 0 px. Suites 333 / 140 / 449.
+- THE GROUND'S SIZE, counted with tools/shadercount (on r2; dump 33 s, count 6 s): v39.5.4 15,924 whole; v39.6 18,351
+  (the far flower drifts PC_BLOOMF cost 2,389, more than the slimmed canopy 1,847 or rock 2,250); v39.7 18,455. The
+  phone builds 11.5k (the guard ahead leaves out canopy, rock and drifts). Lane C asked (29 Nov) to slim PC_BLOOMF
+  exactly, from v396, proved 0 px, with counts. Every lane's ground change is to be counted from now on.
 - THE LIVE FAULT: on the owner's phone (Adreno 740) v39.5 draws NO GROUND (two screenshots, docs/shots/owner/). Read
   from the phone's own v39.5 tables: 'no ground drawn' and 'ground one flat colour' cost +0.4 ms from the air where
   v38 read -39 and -8.9: the ground's program does not run there, at any tier. No desktop or software GPU shows it;
