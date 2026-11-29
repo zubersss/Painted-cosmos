@@ -23,6 +23,11 @@ import { bloomTint } from './bloom.js';
 const GLADES = (() => { try { const v = new URLSearchParams(location.search).get('glades'); return v !== '0' && v !== 'false'; } catch (e) { return false; } })();
 // THE FLOOR INSIDE THE STANDS (the far view, the look director after the glades; ?standfloor=1, OFF by default): the wood's
 // floor between the crowns a step deeper and less acid, the glades as they are (forest recipe). Off in Node.
+// THE MERES (the far view, with the look director and the water's lead; ?meres=1, OFF by default): the misty wetland's
+// water gathered into a few large meres instead of a lace of small pools, the same share of water (wetland recipe in
+// _generic). In Node it is off unless PC_MERES=1 is set (for the tests that must run with it on).
+let MERES = (() => { try { return new URLSearchParams(location.search).get('meres') === '1'; } catch (e) { try { return process.env.PC_MERES === '1'; } catch (e2) { return false; } } })();
+export function setMeres(v) { MERES = !!v; }      // (tests only)
 const STAND_FLOOR = (() => { try { const v = new URLSearchParams(location.search).get('standfloor'); return v === '1' || v === 'true'; } catch (e) { return false; } })();
 
 const _cf = {};
@@ -866,7 +871,13 @@ class Surface {
       shade = smoothstep(0.1, 0.5, hgt) * 0.22;
     } else if (k === 'wetland') {
       this._base(c);
-      const m = A.fbm(x * R / 46 + 3.0, y * R / 46, z * R / 46 - 6.0, 3, 2.1, 0.5);
+      let m = A.fbm(x * R / 46 + 3.0, y * R / 46, z * R / 46 - 6.0, 3, 2.1, 0.5);
+      // (THE MERES, ?meres=1, the oil look: from a mile the wetland was a lace of pale pools, 39 per cent of it in pools of
+      // 20 to 50 m on this 46 m noise, painted into the far colour, SEEN by the look director and me (farview 5a37b52).
+      // A field of about 300 m now carries the water and the 46 m noise only rags its edges and leaves a few small
+      // pools: the same share of water (0.392 both ways over 30,000 points, MEASURED), the meres' length-weighted
+      // median 264 m across (was 48), the longest about 1.1 km. The levels are as they were; a mere is up to 1.3 m deep)
+      if (MERES && MODE.oil) m = 0.9 * A.fbm(X / 300 + 11.0, Y / 300 - 4.0, Z / 300 + 7.0, 2, 2.0, 0.5) + 0.2 * m - 0.0092;
       h = c.L * 0.1 + 1.1 + m * 1.9 + C.n3(x * R / 6, y * R / 6, z * R / 6) * 0.07;
       lq = c.L * 0.1 + 1.0;
       t = clamp(0.5 + m * 0.8, 0, 1); dry = 0.15; wet = 0.6;
