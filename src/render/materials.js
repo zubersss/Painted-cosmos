@@ -2055,6 +2055,14 @@ void main() {
       // wChop is 0 off the sea, so ponds and lakes keep the 10 above)
       wChop = step(0.75, vOpen) * (1.0 - smoothstep(300.0, 900.0, fetchW));
       float aspW = still > 0.5 ? mix(10.0, mix(6.0, 7.5, smoothstep(150.0, 600.0, dist)), wChop) / max(lenF, 0.34) : 6.0;      // (the chop 6 widths near, 7.5 toward the horizon: thin pointed strokes in rows, not pebbles -- the look director's last round)
+      // THE FAR SEA IN SHORT STROKES (the look director on E-W2's 1 km sheet, 29 Nov: from 1 km the open sea read COMBED, very
+      // long parallel streaks, "at 1 km about a third of what they are, so no stroke runs past about 40-60 px at 960x540"):
+      // the sea's strokes shorten with the distance, to a third from about 1.1 km out, and ON THE SCREEN no longer than about
+      // twenty times their height. Seen low the rows are laid larger so they stay a few pixels tall (graze, above), and that
+      // made each stroke near the horizon as many times longer: from 150 m the water before the far shore was a few flat
+      // strokes hundreds of pixels long, a pale band (rowF / lenF is the stroke's height over its length on the screen, for
+      // the same length). Near the eye neither bites (the strait from 150 m keeps its 6 to 7.5 widths). The sea only.
+      if (oS * step(0.5, still) > 0.5) aspW = max(min(aspW * mix(1.0, 0.33, smoothstep(500.0, 1100.0, dist)), 20.0 * rowF / max(lenF, 0.05)), 1.5);
       // (pointed ends on the sea, the look director's note; ponds and rivers keep square ones until F asks for them there)
       gWLens = smoothstep(0.5, 0.75, vOpen) * step(0.5, still);
       // (a current's strokes in smaller cells, 8 m near the eye where v37's were 26, so a bend turns each cell's strokes
@@ -2219,7 +2227,10 @@ void main() {
       // deep strokes of v37 had held it; with them few the body alone has to).
       // (the deeper body and the closer steps are THE SEA's, by the look director's ruling on the sea: so, from vOpen, water at
       //  the sea's level. Ponds, lakes and rivers keep the calmer values alone, as water-paint has them by default)
-      float sk = wStill * smoothstep(40.0, 220.0, dist) * liq, so = step(0.75, vOpen);      // (only where every pixel takes the sea's level: vOpen 0.75 and over, wpL's own rule)
+      // (and only FAR OUT on the sea, the look director, 29 Nov: the ruling of 24 Nov was against the checker from the air;
+      //  near the eye the sea keeps v37's spread of light and dark -- its calm values here took the strait's spread from 0.150
+      //  to 0.130 and the coast's from 0.170 to 0.142, measured one change at a time, dc029bd. Ponds and lakes as before.)
+      float sk = wStill * mix(smoothstep(40.0, 220.0, dist), smoothstep(600.0, 1500.0, dist), oS) * liq, so = step(0.75, vOpen);      // (only where every pixel takes the sea's level: vOpen 0.75 and over, wpL's own rule)
       wMid = sk * so;
       c = mix(c, pcDensity(c, 1.45), sk * so);
       // THE SEA'S SPARKLE (the look director, measured: the new sea one mid blue-grey, its value spread half v37's): over the
