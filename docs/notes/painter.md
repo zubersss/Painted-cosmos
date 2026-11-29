@@ -24,9 +24,17 @@ switch that is off must leave the program the same to the instruction (write the
   second copy of both at each of pcGroundPaint's three inlined places: 2,342 of the drifts' 2,389), a72584a the
   canopy's dab the same. v39.6's whole program 18,338 -> 15,771 by my dump (the drifts 2,389 -> 438); the phone's base
   11,544 unchanged. Proof against v39.6 in the coordinator's gate frames: running (st/prove2 in my scratchpad).
-- THE FAR LAND CALM, ?farcalm=1, OFF (c590f93): from 500 m to 1.5 km a ground dab's own variation fades (stray pigment,
-  warm and cool stray, a fallen leaf's colour; the step deeper kept at 0.4). Off: the same program; on: +47 (+56 on
-  the guarded phone program). BUILT, the pairs half rendered (the off half); the on half next, then to F.
+- THE FAR LAND CALM, ?farcalm=1, OFF (c590f93): SEEN AND NOT GOOD ENOUGH, kept off on farview only (off-set still,
+  the high river frame: 1 px at 2/255). On, the far land barely calms (V spread 0.136 -> 0.134) and only goes paler,
+  and beyond about 1 km the wood turns a pale lime: the leaf share it calms carries the crown colour in the far wash.
+  Sheets: docs/shots/painter/farview/farcalm/.
+- THE CAUSE OF THE FAR LAND'S MOSAIC, SEEN (farland_cause_paint_flat_nowater.jpg: painted, flat wash, water hidden): the
+  pools of the misty wetland (most likely; its pool colour and share match), 38 per cent of it in pools on a 46 m noise
+  (MEASURED in Node), painted into the FAR COLOUR (surface.js _generic: r2 = the liquid's colour where h < lq). Not the
+  water's own surfaces (hidden: no change at 1 km), not the far water line (rivers only). The land between is a calm
+  wash. Proposed to F and the coordinator: fewer, larger meres in the wetland recipe itself (the same at every distance,
+  but it moves water: E's word first, its own switch) or massed meres in the far colour only (no world change, but the
+  shapes change between 420 and 120 m as one comes down).
 - Drafted, not applied: F's lime floor between the trees (surface.js forest recipe, ?standfloor=1, off): inside a
   stand the light grass share cut to a third and a share of the wood's moss; glades as they are.
 - Waiting: the boulders with B (PROP_FRAG is shared paint; the coordinator's leave).
