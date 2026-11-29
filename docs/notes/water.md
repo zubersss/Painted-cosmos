@@ -258,12 +258,12 @@ build only where the look asks: 221040b).
   ?runoff, but the PUDDLES (?puddles=1, on by default) set c.cap too, so it was 1 at every puddle, and C's recipe
   (farview 8aba44c, in v39.7) acts on it: near a river its bed is damp earth, and on a far patch -- where the river's band
   is widened by the patch's footing, `this.foot` -- a puddle tens of metres from a river took the damp bed's colour for the
-  far blue line. FIXED: c.capOnly only with ?runoff=1. RENDERED, the gate's own frame (1024x480) on v397 as merged and on
-  v397 with the gate, two loads: 371 px differ, none by more than 4 levels (two loads' noise): THE LEAK IS NOT THE 37 PX in
-  this frame (no puddle there lies within a far patch's band of a river). Since the water's data (surface, rivers, hydro:
-  only C's recipe and the glades changed, the glades off in the gate) and both programs are unchanged by default, water
-  pixels there can change only by what lies over them: the far crowns (trees-far's impostors and the dynres anchor) are
-  my reading, NOT proven; a bisect is two loads a pair.
+  far blue line. FIXED: c.capOnly only with ?runoff=1 (merged into v397 as ad8ac026).
+  A FLAWED RENDER, WITHDRAWN: I first reported "the leak is not the 37 px" from two renders that were BOTH served from
+  this checkout (tools/lab.mjs serves the checkout ITS OWN SCRIPT lives in, not the folder it is started from: run a
+  worktree's own `node tools/lab.mjs` from inside it). Corrected to the coordinator the same evening; the true A/B on a
+  v397 checkout with its own lab is below when it lands. The same mistake spoiled my first "v39.7 runnel" stills (they
+  were design-water, which has no PC_RUNOFF paint: the runnel full and clear blue in the dry).
 - currentAt(x, y, z, out), world/rivers.js (for W3, who asked which: the averaged current of the patch's own vertices, or
   the river's own): the river of the tree's own way downstream at any place, blended where two meet exactly as sample()
   does, in the tangent plane. So the mesher can find each water vertex's stroke cell (the paint's cell is a function of
@@ -757,6 +757,10 @@ Branch `water-bodies` = lane 0 + look-proto v37.1 + `origin/design-water` (W1's 
 - Camera places for the falls views: `fallsView(S)` and the scratch `fallcams.mjs` (sea60, sea150, air400, bank, E7).
 
 ## Stations and tools
+
+- THE LAB SERVES ITS OWN CHECKOUT: `node /abs/path/tools/lab.mjs serve` serves the tree that lab.mjs is in, whatever the
+  current folder. To render another branch, make a worktree and run THAT worktree's `node tools/lab.mjs` from inside it
+  (29 Nov: four renders were spoiled this way before it was seen).
 
 The stations E0..E12 are in the design's appendix B; the camera helper for the gallery in appendix A (`window.__off`,
 `window.__goto`, put into the page with `tools/lab.mjs eval`). On this machine the gallery loads in about 30 s and a frame
