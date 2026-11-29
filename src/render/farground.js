@@ -394,15 +394,37 @@ float gRock = 0.0;        // how much this dab is a rock face (set in pcGroundAt
 float gCliff = 0.0;       // this dab is a cliff's rock (0 or 1: whole dabs), set with gRock
 float gGully = 0.0;       // how far into a gully the cliff dab lies: its light goes down (pcGroundAt)
 float gRockLw = 1.0;      // (main) the surface's metres per pixel here (lw): how many pixels a bed spans
-float gRockT = 0.0;       // the rock dab's temperature by its plane: +0.8 lit (warm) .. -1 turned away (cool), pcRockPlanes
+vec3 gRockTm = vec3(1.0); // the rock dab's paint leaned warm or cool by its plane, as a factor (pcRockPlanes, for pcRockTemp)
 float gRockP = 0.0;       // how much the light planes rule this dab: bedded rock only (a cliff, a mountain's face), never snow
-float gCliffU = 0.0;      // 1 while pcCliffC paints the ground BETWEEN the dabs, per pixel (main's bare branch)
 float gFaceOn = 0.0;      // (main) this pixel is steep enough that the upright charts may lay its dabs
 float gFaceD = 0.0;       // (main) the dab being painted lies on an upright chart
 #ifdef PC_ROCKDEBUG
 const float uRockDbg = PC_ROCKDEBUG;
 #endif
 vec2 gFaceP;              // (main) at the pixel: the facing (dot of the normal with up), and the strike's way (0 .. 8, pcStrikeWay)
+// WHAT EVERY ROCK DAB SHARES THIS FRAME, worked out once at the top of main (pcRockOnce): numbers of the uniforms
+// alone, which were worked out inside the functions below, and the compiler copies a function whole into every place it
+// is called (pcGroundAt three times, pcGroundPaint seven: pcRockPlanes four times, pcCliffC four). The same arithmetic in
+// one place, so the program carries it once (28 Nov, to slim the ground's program for the phone's compiler, which refused
+// it at its full size). Only numbers that save more than they hold: each is kept in a register through the whole pixel.
+float gRockLp;            // the full light as the shared pcLevel gives it now (pcRockPlanes)
+vec3 gRockWC;             // the warm lean's colour (pcRockPlanes, for pcRockTemp)
+vec3 gRockMC, gRockMM;    // the coast's mean rock and the mountains' (pcCliffC)
+void pcRockOnce() {
+  gRockLp = pcLevel(0.75, 0.02);
+  // (the warm lean, v2, the look director's numbers: the rock's OWN warm tone's hue (uRockM3, normalised; the sun's
+  // colour is near white at noon, so the first form leaned to almost nothing, rock S median 0.08 to 0.10 at noon,
+  // MEASURED) strengthened 2.2 times; the cool lean 1.25 blue, pcRockPlanes)
+  vec3 wC = uRockM3 / max(dot(uRockM3, vec3(0.3, 0.5, 0.2)), 1e-3);
+  gRockWC = vec3(1.0) + (wC - vec3(1.0)) * 2.2;
+  gRockMC = 0.5 * (mix(uRockC0, uRockC3, 0.28) + mix(uRockC1, uRockC2, 0.4));
+  gRockMM = 0.5 * (mix(uRockM0, uRockM3, 0.4) + mix(uRockM1, uRockM2, 0.3));
+}
+// how much a wash is the land's snow: light and nearly without hue, so a pale cream sand or meadow keeps its pigments
+// (pcGroundPaint, a dab's; main, the ground between the dabs: the one rule in one place)
+float pcSnowWhite(vec3 c) {
+  return smoothstep(0.80, 0.90, min(min(c.r, c.g), c.b)) * (1.0 - smoothstep(0.08, 0.16, max(max(c.r, c.g), c.b) - min(min(c.r, c.g), c.b)));
+}
 
 // L8, THE SLOPE CHART (the look director's line, 24 Nov). On a face the ground's chart is edge-on: it is laid on the
 // sphere seen from straight above, so a metre down a cliff is no distance on it, and every dab stretched into a
@@ -441,29 +463,38 @@ vec2 pcSlopeChart(vec3 pB, vec3 nB, vec3 upB, float cell) {
 // edge: each dab was cut into slivers down the face, SEEN in ?rockdebug=1. The smoothed facing itself does not jump; a
 // dab is cut only where a share passes its number inside it, which is in the bands between, and never on a sheer face.)
 vec2 gFaceK;
-// One layer of the ground's dabs on steep land: the upright charts of the strike's two nearest ways and the ground's
-// own, each dab kept by its own number against the shares. The arguments and out as pcDabLayer's (hB: the pixel's
-// height, rdx, rdy its screen derivatives); face out: 0 the ground's chart, 1 way j, 2 way j + 1. A chart whose share is
-// nothing here is not asked: on a face that runs one of the eight ways, one layer costs one look-up.
+// One layer of the ground's dabs (main's L loop): on steep land the upright charts of the strike's two nearest ways and
+// then the ground's own, each dab kept by its own number against the shares; elsewhere (gFaceOn 0) the ground's own chart
+// alone, exactly as pcDabLayer. The arguments and outs as pcDabLayer's (hB: the pixel's height, rdx, rdy its screen
+// derivatives); face out: 0 the ground's chart, 1 way j, 2 way j + 1. A chart whose share is nothing here is not asked:
+// on a face that runs one of the eight ways, one layer costs one look-up. A dab refused leaves cov 0 (main then reads
+// nothing else of it).
+// (ONE pcDabLayer, asked up to three times in turn: the compiler copies a function whole into every place it is called,
+// and this was three copies of it, two here and main's own for gentle land, with a return from inside the loop. The same
+// charts in the same order with the same numbers, so the same dabs: 28 Nov, to slim the ground's program for the phone's
+// compiler, which refused it.)
 void pcFaceLayer(vec2 ch, vec2 dlx, vec2 dly, float hB, float rdx, float rdy, float w, float asp, float lim,
                  vec3 ocl, vec2 ab, out vec3 rnd, out vec2 ctr, out vec2 ds, out float cov, out vec3 rnd2, out float has2,
                  out float face) {
-  cov = 0.0; face = 0.0; has2 = 0.0; rnd = vec3(0.5); rnd2 = vec3(0.5); ds = vec2(0.0); ctr = ch;
-  vec3 r, r2; vec2 c, d; float cv, h2;
+  cov = 0.0; face = 0.0;
   float j = floor(gFaceP.y);
-  for (int a = 0; a < 2; a++) {
-    float sh = gFaceK.x * (a == 0 ? 1.0 - gFaceK.y : gFaceK.y);
-    if (sh <= 0.0) continue;
-    vec2 ax = pcStrikeAxis(j + float(a));
-    pcDabLayer(vec2(dot(ch, ax), -hB), vec2(dot(dlx, ax), -rdx), vec2(dot(dly, ax), -rdy), w, asp, lim, ocl, ab, r, c, d, cv, r2, h2);
-    if (cv <= 0.0 || fract(r.z * 31.1 + r.x * 7.7) >= sh) continue;
-    rnd = r; ctr = c; ds = d; cov = cv; rnd2 = r2; has2 = h2; face = 1.0 + float(a);
-    return;
+  bool steep = gFaceOn > 0.5;
+  for (int a = steep ? 0 : 2; a < 3; a++) {
+    // (a 0 and 1: the upright charts of ways j and j + 1, each by its share sh; a 2: the ground's own chart)
+    vec2 c0 = ch, cx = dlx, cy = dly;
+    float sh = 1.0;
+    if (a < 2) {
+      sh = gFaceK.x * (a == 0 ? 1.0 - gFaceK.y : gFaceK.y);
+      if (sh <= 0.0) continue;
+      vec2 ax = pcStrikeAxis(j + float(a));
+      c0 = vec2(dot(ch, ax), -hB); cx = vec2(dot(dlx, ax), -rdx); cy = vec2(dot(dly, ax), -rdy);
+    } else if (steep && gFaceK.x >= 1.0) break;
+    pcDabLayer(c0, cx, cy, w, asp, lim, ocl, ab, rnd, ctr, ds, cov, rnd2, has2);
+    if (a < 2) {
+      if (!(cov <= 0.0 || fract(rnd.z * 31.1 + rnd.x * 7.7) >= sh)) { face = 1.0 + float(a); break; }
+    } else if (!steep || !(cov <= 0.0 || fract(rnd.z * 31.1 + rnd.x * 7.7) < gFaceK.x)) break;
+    cov = 0.0;
   }
-  if (gFaceK.x >= 1.0) return;
-  pcDabLayer(ch, dlx, dly, w, asp, lim, ocl, ab, r, c, d, cv, r2, h2);
-  if (cv <= 0.0 || fract(r.z * 31.1 + r.x * 7.7) < gFaceK.x) return;
-  rnd = r; ctr = c; ds = d; cov = cv; rnd2 = r2; has2 = h2;
 }
 // THE LIGHT OF A FACE. On the staircase wall the smoothed facing turns from column to column, and each column was lit
 // apart: stripes of light and shade down a cliff that is one plane (SEEN). A dab of an upright chart is lit as the
@@ -480,7 +511,10 @@ void pcFaceFrame(vec3 nP, vec3 upB, float upSm) {
   gFaceB2 = normalize(nV - gFaceUV * dot(nV, gFaceUV) + vec3(1e-6, 0.0, 0.0));
   gFaceG = pcGroundChartD(vBody, gFaceA2, uBodyR);
 }
-void pcFaceLight(vec2 ch, float face, vec3 upB) {
+// A dab of an upright chart (face 1 or 2, pcFaceLayer): its light, gFaceNV, as above; and, returned, its centre's place
+// on the body, EXACT from the chart (its v is the height there; its u is taken along the strike from the pixel's place
+// on the ground's chart), not carried by screen derivatives. (One function for both, the strike's axis taken once.)
+vec3 pcFaceDab(vec2 ch, vec2 ctr, float face, vec3 upB) {
   vec2 ax = pcStrikeAxis(floor(gFaceP.y) + face - 1.0);
   vec2 n2 = vec2(-ax.y, ax.x);
   n2 *= dot(n2, gFaceG) < 0.0 ? -4.0 : 4.0;
@@ -489,11 +523,6 @@ void pcFaceLight(vec2 ch, float face, vec3 upB) {
   float u = gFaceP.x, sn = sqrt(max(1.0 - u * u, 0.0));
   float c2 = dot(hD, gFaceA2), c3 = dot(hD, cross(upB, gFaceA2));
   gFaceNV = normalize(gFaceUV * u + (gFaceB2 * c2 + cross(gFaceUV, gFaceB2) * c3) * sn);
-}
-// A dab of an upright chart: its centre's place on the body, EXACT from the chart (its v is the height there; its u
-// is taken along the strike from the pixel's place on the ground's chart), not carried by screen derivatives.
-vec3 pcFaceCentre(vec2 ch, vec2 ctr, float face) {
-  vec2 ax = pcStrikeAxis(floor(gFaceP.y) + face - 1.0);
   return pcGroundUnchart(vBody, ch + ax * (ctr.x - dot(ch, ax)), uBodyR) * (uBodyR - ctr.y);
 }
 // THE CLIFF'S ROCK (the coordinator, 24 Nov: the coast's wall must read as rock with strata, a broken top, shade in its
@@ -502,7 +531,11 @@ vec3 pcFaceCentre(vec2 ch, vec2 ctr, float face) {
 // top; gullies down the face where a slow field across it runs high, where the beds are lost under scree and the light
 // goes (gGully); the last metres over the sea wet and dark. A touch of the place's own hue, so a coast and a range
 // differ. Nothing here varies down the face but the beds: the fields are asked at the place with its height taken out.
-vec3 pcCliffC(vec3 Bc, float hB, vec3 rnd, vec3 c, float w) {
+// between: true where it paints the ground BETWEEN the dabs, per pixel (main's bare branch), false for a dab.
+// (It was a global set around main's one call, gCliffU; as an argument written out at each call, the compiler can drop
+// the part a dab never uses from the three copies of this that pcRockWash brings (pcGroundAt is copied three times).
+// The same numbers: 28 Nov.)
+vec3 pcCliffC(vec3 Bc, float hB, vec3 rnd, vec3 c, float w, bool between) {
   vec3 hp = Bc * (uBodyR / max(length(Bc), 1.0));
   vec4 nG = textureLod(uNoise3D, hp / uRockB.y + 0.31, 0.0);
   vec4 nS = textureLod(uNoise3D, hp / (uRockB.y * 4.3) + 0.67, 0.0);
@@ -531,13 +564,11 @@ vec3 pcCliffC(vec3 Bc, float hB, vec3 rnd, vec3 c, float w) {
   vec3 lipC = mix(mix(uRockC0, uRockM0, kM), vec3(1.0), 0.4);
   if (f < 0.10) tone = tone * vec3(0.60, 0.60, 0.66);
   else if (f > 0.89) tone = mix(tone, lipC, 0.6);      // (the lit lip: the only near-white on a face)
-  vec3 meanC = 0.5 * (mix(uRockC0, uRockC3, 0.28) + mix(uRockC1, uRockC2, 0.4));
-  vec3 meanM = 0.5 * (mix(uRockM0, uRockM3, 0.4) + mix(uRockM1, uRockM2, 0.3));
   // (the ground between the dabs is asked per pixel, not per dab: there a bed under about 3 px tall, its seams and lips
   // a fraction of a pixel, came out as a dither of light and dark pixels, the speckle the look director saw on the far
   // faces at 1 km. So under the dabs the beds go WHOLLY to the mean by 3 px, the way a dab's beds go to it by 7.)
-  float kBf = mix(0.85 * kB, 1.0, gCliffU * (1.0 - smoothstep(3.0, 6.0, uRockB.x / max(w, 1e-4))));
-  tone = mix(tone, mix(meanC, meanM, kM), kBf);
+  float kBf = between ? mix(0.85 * kB, 1.0, 1.0 - smoothstep(3.0, 6.0, uRockB.x / max(w, 1e-4))) : 0.85 * kB;
+  tone = mix(tone, mix(gRockMC, gRockMM, kM), kBf);      // (the means: pcRockOnce)
   tone = mix(tone, pcDensity(mix(mix(uRockC1, uRockC2, 0.4), mix(uRockM1, uRockM2, 0.5), kM), 1.15), gGully * 0.75);
   float lc = max(dot(c, vec3(0.3, 0.5, 0.2)), 0.05);
   tone = clamp(tone * mix(vec3(1.0), clamp(c / lc, vec3(0.7), vec3(1.4)), 0.08), 0.0, 1.0);
@@ -574,8 +605,12 @@ vec3 pcRockWash(vec3 c, float up, vec3 Bc, float strata, float dist, vec3 rnd, f
   gRockP = max(gCliff, far * uRockK * (1.0 - sn) * smoothstep(0.35, 0.50, strata));
   gGully = 0.0;
   if (gRock <= 0.0) return c;
-  if (gCliff > 0.5) return pcCliffC(Bc, hB, rnd, c, gRockLw);
-  if (kMt > 0.0) return mix(c, pcCliffC(Bc, hB, rnd, c, gRockLw), gRock * mix(0.65, 1.0, kMt));      // (a mountain's far face: its family, not its wash)
+  // (the cliff's rock asked in ONE place for both: pcGroundAt, which holds this, is copied three times into the program,
+  // and pcCliffC is the rock's biggest piece; the same numbers either way, 28 Nov, for the phone's compiler)
+  if (gCliff > 0.5 || kMt > 0.0) {
+    vec3 cr = pcCliffC(Bc, hB, rnd, c, gRockLw, false);
+    return gCliff > 0.5 ? cr : mix(c, cr, gRock * mix(0.65, 1.0, kMt));      // (a mountain's far face: its family, not its wash)
+  }
   float l = dot(c, vec3(0.3, 0.5, 0.2));
   vec3 rk = mix(vec3(l), c, 0.5);
   if (strata > 0.004) {
@@ -610,29 +645,25 @@ float pcRockPlanes(float lvl, vec3 nV, float sunny) {
   // the eye was all one lit plane, flat grey, SEEN at 420 m at noon)
   // (the side plane less 1.8 and a TEMPERATURE split, the look director's two numbers before v39.3: the lit plane leans
   // to the sun's colour, the side and the away planes to the cool violet shade key, so the two sides read by hue as well
-  // as by value even with the sun behind the eye, gRockT for pcRockTemp)
+  // as by value even with the sun behind the eye: rT, +0.8 lit (warm) .. -1 turned away (cool), taken to pcRockTemp's
+  // factor here, gRockTm, once a dab rather than in each of the paint's copies)
   float s1 = smoothstep(-0.20, -0.10, b), s2 = smoothstep(0.50, 0.60, b);
-  float lp = max(pcLevel(0.75, 0.02) - mix(mix(2.4, 1.8, s1), 0.5, s2) - 0.5 * gGully * (1.0 - s2), 0.0);
-  gRockT = mix(mix(-1.0, -0.75, s1), 0.8, s2);
-  lp = mix(min(lp, 1.0), lp, sunny);
-  return mix(lvl, lp, gRockP);
-}
-// the rock dab's paint leaned warm or cool by its plane (pcRockPlanes' gRockT): toward the sun's own colour a little on
-// the lit plane, toward a cool violet on the shaded ones (the shade key's hue, as the references paint rock in shade)
-// (v2, the look director's numbers: the warm lean is the rock's OWN warm tone's hue (uRockM3, normalised; the sun's
-// colour is near white at noon, so the first form leaned to almost nothing, rock S median 0.08 to 0.10 at noon, MEASURED)
-// strengthened 2.2 times, and the cool lean 1.25 blue)
-vec3 pcRockTemp(vec3 k) {
-  if (gRockP <= 0.0) return k;
-  vec3 wC = uRockM3 / max(dot(uRockM3, vec3(0.3, 0.5, 0.2)), 1e-3);
-  wC = vec3(1.0) + (wC - vec3(1.0)) * 2.2;
+  float lp = max(gRockLp - mix(mix(2.4, 1.8, s1), 0.5, s2) - 0.5 * gGully * (1.0 - s2), 0.0);      // (gRockLp: pcLevel(0.75, 0.02), pcRockOnce)
+  float rT = mix(mix(-1.0, -0.75, s1), 0.8, s2);
   // (AT NOON the side and turned-away planes lean further to the cool violet, the look director after v39.4: with the sun
   // high their shade is shallow and the rock read as one grey, S median 0.07 at the noon views, MEASURED; 1.25 blue at a
   // low sun as before, up to the noon key with the sun overhead)
-  float kN = smoothstep(0.55, 0.85, dot(gSunV, normalize(vUpV)));
+  float kN = smoothstep(0.55, 0.85, dot(gSunV, upV));
   vec3 cool = mix(vec3(0.86, 0.84, 1.25), vec3(0.82, 0.80, 1.34), kN);
-  vec3 t = gRockT > 0.0 ? mix(vec3(1.0), wC, gRockT) : mix(vec3(1.0), cool, -gRockT);
-  return clamp(k * mix(vec3(1.0), t, gRockP), 0.0, 1.0);
+  gRockTm = mix(vec3(1.0), rT > 0.0 ? mix(vec3(1.0), gRockWC, rT) : mix(vec3(1.0), cool, -rT), gRockP);
+  lp = mix(min(lp, 1.0), lp, sunny);
+  return mix(lvl, lp, gRockP);
+}
+// the rock dab's paint leaned warm or cool by its plane (pcRockPlanes' gRockTm): toward the sun's own colour a little on
+// the lit plane, toward a cool violet on the shaded ones (the shade key's hue, as the references paint rock in shade;
+// the two colours: pcRockOnce and pcRockPlanes)
+vec3 pcRockTemp(vec3 k) {
+  return gRockP <= 0.0 ? k : clamp(k * gRockTm, 0.0, 1.0);
 }
 #endif`;
 

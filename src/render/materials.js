@@ -451,7 +451,7 @@ void pcGroundAt(vec2 ds, float w, vec3 rnd, out vec3 c, out float lvl, out float
   vec4 parC = vPar + gPdx * dsA.x + gPdy * dsA.y;
   vec3 nVc = normalize(vNV + gNvdx * dsA.x + gNvdy * dsA.y), nLc = normalize(vNL + gNldx * dsA.x + gNldy * dsA.y);
   #ifdef PC_ROCKF
-    if (gFaceD > 0.5) nVc = gFaceNV;        // (a dab of an upright chart is lit as a plane along the strike, render/farground.js pcFaceLight)
+    if (gFaceD > 0.5) nVc = gFaceNV;        // (a dab of an upright chart is lit as a plane along the strike, render/farground.js pcFaceDab)
   #endif
   c = mix(col2C, colC.rgb, gMid);                  // (far away the forest floor is its canopy)
   // (the lighter paint looks up no noise for a dab: its hue and weight vary by the dab's own numbers alone, pcGroundPaint)
@@ -565,7 +565,7 @@ vec3 pcGroundPaint(vec3 c, vec3 leaf, float fk, vec3 rnd, float snowC, float lvl
     // the pastel confetti on the lit snowy ridges, SEEN by the look director at the alpine meadow from 420 m. The snow keeps
     // its light and its shade, in bigger patches by the land's own snow.)
     // (snow: light and nearly without hue, so a pale cream sand or meadow keeps its pigments)
-    float snW = smoothstep(0.80, 0.90, min(min(c.r, c.g), c.b)) * (1.0 - smoothstep(0.08, 0.16, max(max(c.r, c.g), c.b) - min(min(c.r, c.g), c.b)));
+    float snW = pcSnowWhite(c);      // (render/farground.js)
     cg = mix(cg, c, max(max(0.5 * gRock, gCliff), snW));      // (a cliff's dab keeps its bed's tone: no stray pigment)
     lvl -= (1.0 - f) * step(0.58, fract(rnd.x * 11.1)) * 0.9 * step(1.5, lvl) * (1.0 - gRock) * (1.0 - snW);
     // (but each snow dab keeps a value step of its own, a little lighter or darker by its number, no hue: laid as one flat
@@ -733,6 +733,9 @@ void main() {
   #ifdef PC_BLOOMF
     gBkdx = dFdx(vBloomK); gBkdy = dFdy(vBloomK);
   #endif
+  #ifdef PC_ROCKF
+    pcRockOnce();       // (what every rock dab shares this frame, worked out once: render/farground.js)
+  #endif
   float wpx = uOilA.x * uOilPx.y / 720.0;
   vec3 c, leaf; float lvl, snowC, canopy;
   vec3 acc;
@@ -898,18 +901,23 @@ void main() {
     #endif
     vec3 rnd, rnd2; vec2 ds, ctr; float cov, has2;
     #ifdef PC_ROCKF
-      float faceD = 0.0;
+      // (on gentle land pcFaceLayer is pcDabLayer itself: one copy of it in the program for both, render/farground.js)
+      // (and the canopy's own two turns are never laid on an upright chart -- the roof is seen from above -- so for them
+      //  pcFaceLayer, which asks gFaceOn, is told the land is gentle: the merge of the two slimmings, 29 Nov)
+      float faceD;
       #ifdef PC_CANOPY
-      if (gFaceOn > 0.5 && !canT) pcFaceLayer(ch, dlx, dly, rB - uBodyR, rdx, rdy, w, uOilS.z, 4.0 * wpx * uOilS.w * ws, ocl,
-                                              L == 0 ? vec2(0.35, 0.65) : L == 1 ? vec2(0.0, 0.35) : vec2(1.0, -1.0), rnd, ctr, ds, cov, rnd2, has2, faceD);
-      #else
-      if (gFaceOn > 0.5) pcFaceLayer(ch, dlx, dly, rB - uBodyR, rdx, rdy, w, uOilS.z, 4.0 * wpx * uOilS.w * ws, ocl,
-                                     L == 0 ? vec2(0.35, 0.65) : L == 1 ? vec2(0.0, 0.35) : vec2(1.0, -1.0), rnd, ctr, ds, cov, rnd2, has2, faceD);
+        float faceOn0 = gFaceOn;
+        if (canT) gFaceOn = 0.0;
       #endif
-      else
-    #endif
+      pcFaceLayer(ch, dlx, dly, rB - uBodyR, rdx, rdy, w, uOilS.z, 4.0 * wpx * uOilS.w * ws, ocl,
+                  L == 0 ? vec2(0.35, 0.65) : L == 1 ? vec2(0.0, 0.35) : vec2(1.0, -1.0), rnd, ctr, ds, cov, rnd2, has2, faceD);
+      #ifdef PC_CANOPY
+        gFaceOn = faceOn0;
+      #endif
+    #else
     pcDabLayer(ch, dlx, dly, w, uOilS.z, 4.0 * wpx * uOilS.w * ws, ocl,
                L == 0 ? vec2(0.35, 0.65) : L == 1 ? vec2(0.0, 0.35) : vec2(1.0, -1.0), rnd, ctr, ds, cov, rnd2, has2);
+    #endif
     if (cov <= 0.0) continue;
     gCtrB = pcGroundUnchart(vBody, ctr, uBodyR) * (rB + rdx * ds.x + rdy * ds.y);
     #ifdef PC_CANOPY
@@ -919,8 +927,7 @@ void main() {
       gFaceD = faceD;
       // (a dab of an upright chart: its centre's place from its own chart, and its place on the ground's chart)
       if (faceD > 0.5) {
-        gCtrB = pcFaceCentre(ch, ctr, faceD);
-        pcFaceLight(ch, faceD, upB);
+        gCtrB = pcFaceDab(ch, ctr, faceD, upB);
         #ifdef PC_CANOPY
           gCtrCh = ch + dlx * ds.x + dly * ds.y;
         #endif
@@ -1005,9 +1012,7 @@ void main() {
       // (on a cliff the ground between the dabs is the cliff's rock at the pixel's own place, render/farground.js)
       float clP = smoothstep(0.66, 0.50, gFaceP.x) * smoothstep(0.05, 0.20, 1.0 - vCol.a) * gFaceOn;
       if (clP > 0.0) {
-        gCliffU = 1.0;
-        bareC = mix(bareC, pcCliffC(vBody, rB - uBodyR, vec3(0.5), bareC, lw), clP);
-        gCliffU = 0.0;
+        bareC = mix(bareC, pcCliffC(vBody, rB - uBodyR, vec3(0.5), bareC, lw, true), clP);
         lvl0 = mix(lvl0, min(lvl0, 0.9), gGully * clP);
         // (and it takes the dabs' own light planes and their warm and cool lean, at the pixel's facing: in plain daylight
         // it was lighter and bluer than the planes around it, so every gap between the dabs on a far face read as a pale
@@ -1018,7 +1023,7 @@ void main() {
     #ifdef PC_ROCKF
       // (and between the dabs the land's snow is the snow's own white, not the wash's smooth drift: from 420 m a fifth of the
       // bright snow is these gaps, and their drift from point to point read as an airbrushed glow, R3.7)
-      { float snB = smoothstep(0.80, 0.90, min(min(bareC.r, bareC.g), bareC.b)) * (1.0 - smoothstep(0.08, 0.16, max(max(bareC.r, bareC.g), bareC.b) - min(min(bareC.r, bareC.g), bareC.b)));
+      { float snB = pcSnowWhite(bareC);
         bareC = mix(bareC, vec3(0.95, 0.96, 1.0), snB); }
     #endif
     vec3 bare = pcTone(bareC, lvl0);
