@@ -645,7 +645,9 @@ ${AIR_SRC}
 // the picture at brightness 0.78; at 0.35 they are 2.8 per cent at 0.65, which is the owner's own 0.24 saturation
 // and 0.63 brightness almost exactly; at 0.60 they are 5.8 per cent at 0.68, past them. The whole picture's middle
 // brightness goes 0.93, 0.84, 0.78 against the references' 0.62. 0.35 IS THE DEFAULT; ?hazeblue=0 is the old look.
+#ifdef PC_MIDLIGHT
 float pcSmooth01(float x) { x = clamp(x, 0.0, 1.0); return x * x * (3.0 - 2.0 * x); }
+#endif
 vec3 pcOilHaze(vec3 h) {
   vec3 warm = mix(pow(h, vec3(uOilC.x)), vec3(0.95, 0.85, 0.63), 0.75 * pcGold());
   return mix(warm, vec3(0.48, 0.50, 0.63), uOilS.x);
@@ -699,8 +701,10 @@ vec3 pcAtmosV(vec3 c, float f, vec3 viewPos) {
   // (the dark frame) is untouched. Flat mixes only: no edge moves, nothing is softened. (SEEN, 25 Nov: with the band
   // at 0.10 to 0.40 the autumn stream's orange grove 20 to 40 m off lost its fire, the maple's darks 0.29 to 0.42: those
   // trees are the frame, not the glow, so the band starts where the air already takes a quarter.)
-  // ?midlight=0 (uLookS.y) is the air as it was.
+  // ?midlight=0 (uLookS.y) is the air as it was. COMPILED ONLY WITH THE SWITCH (PC_MIDLIGHT, shared.js register): the
+  // phone's GPU refused the ground's program for its size (28 Nov), so a switch that is off adds nothing to it.
   float fM = f;
+  #ifdef PC_MIDLIGHT
   float wM = uLookS.y * (1.0 - uLookN.w) * uDayness * (1.0 - uMoon) * (1.0 - uWx.x) * (1.0 - uStorm);
   if (wM > 0.0) {
     float sideM = smoothstep(-0.5, 0.8, dot(normalize(viewPos), sunV));
@@ -712,6 +716,7 @@ vec3 pcAtmosV(vec3 c, float f, vec3 viewPos) {
     float capM = 1.0 - uOilAir.x;      // (pcSmooth01: a smoothstep that stays defined if a material is ever given no uLookM)
     fM = f + max(capM - f, 0.0) * wM * mix(uLookM.x, uLookM.y, gM * sideM) * pcSmooth01((f - uLookM.z) / max(uLookM.w - uLookM.z, 1e-3));
   }
+  #endif
   float toward = pow(max(dot(normalize(viewPos), sunV), 0.0), 3.0) * uDayness * (1.0 - uMoon) * (1.0 - uWx.x);
   h = mix(h, min(mix(pcOilSunC(), vec3(1.0), 0.5) * 1.05, vec3(1.0)), toward * uOilC.y);
   // THE DARKS KEPT FROM THE AIR (fresh-eyes audit 2, docs/lead/LOOK-AUDIT-2.md, finding 1: from about 1 km up the wood

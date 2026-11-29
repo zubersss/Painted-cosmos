@@ -108,6 +108,7 @@ export const LOOK = {
   treeVar: _qn('treevar', _LN),      // (each summer tree its own green: OIL.uLookG.y)
   airDark: _qn('airdark', _LN),
   stormLight: _qn('stormlight', _LN),        // (under a storm the land's light steps down: OIL.uLookS.x, chunks.js pcLevel)
+  midLight: _qn('midlight', 0),      // (the lit middle distance on foot: compiled in only when on, the define PC_MIDLIGHT; OIL.uLookS.y its strength)
   stormSky: _qn('stormsky', _LN),        // (and a storm the 3D clouds hold over the eye counts as one: world/index.js)      // (high up a dark stroke takes less of the air: OIL.uLookG.w, set each frame by the horizon's dip)
 };
 MODE.oil = LOOK.oil;      // (for the look data and the surface, which do not load this module: data/mode.js)
@@ -454,6 +455,7 @@ export const MATERIALS = new Set();
 export function register(m, kind, opts) {
   m.userData.pcMake = { kind, opts: opts || null };
   if (LOOK.oil) { m.defines = m.defines || {}; m.defines.PC_OIL = 1; }
+  if (LOOK.oil && LOOK.midLight) m.defines.PC_MIDLIGHT = 1;      // (the lit middle distance: chunks.js pcAtmosV; nothing of it is compiled while it is off)
   if (typeof window !== 'undefined') { MATERIALS.add(m); window.__pcMaterials = MATERIALS; }
   return m;
 }
