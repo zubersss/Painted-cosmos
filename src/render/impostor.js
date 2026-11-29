@@ -28,9 +28,9 @@
 // an eighth of its strokes exactly and the rest take a neighbour's colour.
 // Bark is thickened by half a texel at each level, so a trunk far off is a thin line and not a row of dots.
 import * as THREE from 'three';
-import { VERT_PARS, VERT_END, FRAG_PARS } from './chunks.js';
+import { VERT_PARS, VERT_END, FRAG_PARS, PAINT } from './chunks.js';
 import { FOG_VERT, SKYUP, PC_UP_F, FARCROWN, makePaintUniforms } from './materials.js';
-import { FRAME_HOOKS, register, OIL, PHYS, LOOK } from './shared.js';
+import { FRAME_HOOKS, register, OIL, PHYS, LOOK, SCREEN } from './shared.js';
 import { FLORA_GLSL } from '../physics/flora.glsl.js';
 import { FAR_SHADOW } from './shadow.js';
 
@@ -64,6 +64,41 @@ export const IMP = {
 // top priority). ON by default since the look director passed it (24 Nov: "at 420 m it is the first time the game's
 // wood from the air reads as the references' patchwork"); ?crownmass=0 the old way. IMP_FRAG CROWN MASS.
 const CROWNMASS = !(_q && _q.get('crownmass') === '0');
+// CROWN MASS'S PAINT ONCE A CROWN (the air view's cost, the coordinator's top priority after the owner's phone table of
+// 24 Nov: 'far trees one flat colour' saved as much as no far trees at all, so the cost is the impostors' PAINT, per
+// pixel). Under crown mass every stroke of a crown takes the crown's own colour and its cap's light level, so those are
+// worked out ONCE A CROWN in the vertex shader (vMassC) and not once a pixel: the colour's whole chain (the run, the
+// summer tree, the gust's pale step, density, the dab's tint, the wet wash, the warm paint) and the cap's level. The
+// fragment then skips the stroke light it would throw away. The same arithmetic, so the picture is the same. The two
+// functions it needs from the fragment's own chunk (the dab's tint, the wet wash) are taken from FRAG_PARS as they stand,
+// so they cannot drift. ?imppaint=0: once a pixel, as before; flora.setMassV for the speed test.
+function glslFn(src, head) {
+  const i = src.indexOf(head);
+  if (i < 0) return '';
+  for (let k = src.indexOf('{', i), d = 0; k < src.length; k++) {
+    if (src[k] === '{') d++;
+    else if (src[k] === '}' && --d === 0) return src.slice(i, k + 1) + '\n';
+  }
+  return '';
+}
+const MASSV_FNS = glslFn(FRAG_PARS, 'vec3 pcDabTint(vec3 c, vec3 rnd, float leafy) {') + glslFn(FRAG_PARS, 'vec3 pcWetWash(vec3 c, float amt) {');
+const MASSV = /pcDabTint/.test(MASSV_FNS) && /pcWetWash/.test(MASSV_FNS) && !(_q && _q.get('imppaint') === '0');
+// AND ITS THREE TONES ONCE A CROWN (step 2, MASST): a crown under crown mass takes its light in WHOLE levels (the cap, one
+// under it, two under it), and at a whole level the paint does not read which way a stroke faces the sky (pcUp): from
+// level 2 up pcTone is the lit and the local paint alone, and under 1.2 the impostor lays the foliage shade alone. So the
+// cap's, the body's and the shaded side's paint, floored as the fragment floors it, are worked out once a crown in the
+// vertex shader, and a stroke only picks one of the three by its facing -- the same picture. Only where it is exactly so:
+// a crown of 7 to 30 px (no one-tone blend, no bark left), in fair weather (no storm step), not in a gust band's one
+// tone; any other crown is painted as in step 1. ?imppaint=1: step 1 alone; flora.setMassT for the speed test.
+const MASST = MASSV && !(_q && _q.get('imppaint') === '1');
+// (step 3, MASSO, on by default, ?imptone=0 off: the crowns UNDER 7 px take their tones once a
+//  crown too. Their one-tone blend puts the light between whole levels, where the paint does read which way a stroke faces
+//  the sky; there each band (the cap, the body, the shaded side) takes the mean of that over the band's own part of the
+//  crown's seen face -- a ball seen from the crown's baked view, under its sun, sampled sixteen times in the vertex
+//  shader -- in place of each stroke's own. At a whole level it is exact as in step 2. MEASURED: at noon 0 pixels changed
+//  at 150 m, 420 m and 1 km (the cap at level 3 keeps every blended level at 2 or over), at 16 h 0 at 420 m and at most
+//  4 of 255 at 1 km. flora.setMassO.)
+const MASSO = MASST && !(_q && _q.get('imptone') === '0');
 // (THE CROWNS UNDER A STORM, IMP_FRAG: how far of a level the far crowns step down under a storm, beside the land's own
 //  step (the look director's ?stormlight, which scales both). 0.5: SEEN under wx=storm from 150 m, a full step made the
 //  wood one violet-maroon mass, crowns and floor alike; half keeps the crowns red against the storm's grey floor.
@@ -470,6 +505,15 @@ export function impostorQuadGeometry() {
 
 // ---- the painted impostor ----------------------------------------------------------------------------------------
 const IMP_VERT = /* glsl */`
+#ifndef PC_MASS
+#undef PC_MASS_V
+#endif
+#ifndef PC_MASS_V
+#undef PC_MASS_T
+#endif
+#ifndef PC_MASS_T
+#undef PC_MASS_O
+#endif
 ${VERT_PARS}
 ${FOG_VERT}
 attribute vec4 aInst;     // per instance: x hue, y value, z seed, w canopy shade at its foot
@@ -480,6 +524,7 @@ uniform vec3 uCamLocal;
 uniform vec4 uLod;
 uniform vec3 uWashIn;
 uniform float uImpMinPx;  // under this many pixels across a far crown is not drawn (IMP_MINPX; 0 every one)
+uniform float uImpTop;    // the scene pass's lines with the dynamic resolution at 1 (SCREEN.outH): R3.9's anchor
 uniform vec4 uOilPx;
 uniform vec3 uSunDirL;
 uniform vec4 uImpK;       // x baked (0: nothing is drawn yet), y views to a side, z texels to a view, w the coarsest level
@@ -525,12 +570,59 @@ flat varying vec3 vDepth;
 flat varying vec2 vKB;    // x the kind (twigs, snow), y the light of a crown seen against the sun
 flat varying float vVF;   // the least brightness its crown is painted at (uImpH.z of its layer; 0: only the common floor)
 #ifdef PC_MASS
-flat varying vec3 vMass;  // x the crown's width on the screen (px), y the share of its seen face that its sunward side lights, z its autumn (the family run's weight)
+flat varying vec3 vMass;  // x the crown's width on the screen (px of a 480-line picture, R3.9), y the share of its seen face that its sunward side lights, z its autumn (the family run's weight)
 uniform vec4 uMassK2;     // x the share of trees that take their stand's colour, y a warm crown's paint (1: as it was, lower: deeper)
 #endif
 #ifdef PC_GUST
 flat varying vec3 vGust;  // x how far a gust band has turned this crown's leaves their paler side (0: not at all), y how far a
                           // turned crown is laid in ONE tone (by its smallness on the screen), z the share of its seen face lit
+#endif
+#ifdef PC_MASS_V
+// (crown mass's paint once a crown: MASSV. What the paint chunk reads, declared here as the plants' vertex shader does)
+uniform vec3 uSunDirW;
+uniform vec3 uUpW;
+uniform vec3 uGlaze;
+uniform vec3 uLight;
+uniform float uDayness;
+uniform float uMoon;
+uniform float uStorm;
+uniform vec4 uWx;
+uniform vec4 uOilA;
+uniform vec4 uOilB;
+uniform vec4 uOilD;
+uniform vec4 uOilG;
+uniform vec4 uMassK;
+#ifdef PC_IMP_STORM
+uniform float uImpStorm;
+#endif
+${PAINT}
+${MASSV_FNS}
+${'${IMPSHADE_FN}'}
+#ifdef PC_MASS_O
+uniform float uCanopy;
+// (MASSO: the mean of which way a stroke faces the sky, dot(n, up), over each light band's part of a ball's seen face:
+//  v the baked view, s the sun, u up, all in the kit's own axes; sixteen normals over the seen half, weighed by the area
+//  each covers on the screen; a band with none takes two thirds of the view's own, the seen half's mean)
+vec3 pcImpBandUp(vec3 v, vec3 s, vec3 u, bool sm, float can) {
+  vec3 t1 = normalize(abs(v.y) < 0.9 ? cross(v, vec3(0.0, 1.0, 0.0)) : cross(v, vec3(1.0, 0.0, 0.0)));
+  vec3 t2 = cross(v, t1);
+  vec3 acc = vec3(0.0), ws = vec3(0.0);
+  for (int i = 0; i < 4; i++) {
+    float th = (float(i) + 0.5) * 0.392699;
+    for (int j = 0; j < 4; j++) {
+      float ph = float(j) * 1.570796 + float(i) * 0.785398;
+      vec3 n = v * cos(th) + (t1 * cos(ph) + t2 * sin(ph)) * sin(th);
+      float w = cos(th) * sin(th), fm = 0.5 + 0.5 * dot(n, s), up = dot(n, u);
+      float b = sm ? (fm > mix(0.05, 0.585, can) ? 0.0 : 1.0) : (fm > mix(0.60, 0.75, can) ? 0.0 : (fm > mix(0.35, 0.55, can) ? 1.0 : 2.0));
+      vec3 m = vec3(b < 0.5 ? 1.0 : 0.0, b > 0.5 && b < 1.5 ? 1.0 : 0.0, b > 1.5 ? 1.0 : 0.0);
+      acc += m * (w * up); ws += m * w;
+    }
+  }
+  float fb = dot(v, u) * 0.667;
+  return vec3(ws.x > 0.0 ? acc.x / ws.x : fb, ws.y > 0.0 ? acc.y / ws.y : fb, ws.z > 0.0 ? acc.z / ws.z : fb);
+}
+#endif
+flat varying vec4 vMassC;  // the crown's colour under crown mass (xyz) and its cap's light level (w)
 #endif
 void main() {
   mat4 im = instanceMatrix;
@@ -556,7 +648,7 @@ void main() {
     vec4 cc = projectionMatrix * modelViewMatrix * vec4(io + ir * CR.xyz + pcRound(io + uOrigin), 1.0);
     float kx = rS * sqrt(projectionMatrix[0][0] * projectionMatrix[0][0] + 1.0), ky = rS * sqrt(projectionMatrix[1][1] * projectionMatrix[1][1] + 1.0);
     // (and a crown under uImpMinPx pixels across, where the painted canopy stands for it: IMP_MINPX)
-    bool tiny = uImpMinPx > 0.0 && uImpH[ly].w > 0.5 && 2.0 * CR.w * length(ir[0]) < uImpMinPx * di * uOilPx.x;
+    bool tiny = uImpMinPx > 0.0 && uImpH[ly].w > 0.5 && 2.0 * CR.w * length(ir[0]) < uImpMinPx * (max(uOilPx.y, 1.0) / max(uImpTop, 1.0)) * di * uOilPx.x;
     if (vis <= 0.0 || tiny || cc.w < -rS || cc.x - cc.w > kx || -cc.x - cc.w > kx || cc.y - cc.w > ky || -cc.y - cc.w > ky) {
       gl_Position = vec4(0.0, 0.0, 2.0, 1.0);
       return;
@@ -658,7 +750,7 @@ void main() {
   //  made fewer specks: the specks are the turned crowns' own lit strokes, a paler third colour in a wood of 2 to 5 px
   //  crowns of lit and dark strokes. What the far bands should be is with the look director.)
   #ifdef PC_GUST
-    float gPx = 2.0 * hwv.x * length(ir[0]) / max(di * uOilPx.x, 1e-4);      // (the crown's width on the screen, px)
+    float gPx = 2.0 * hwv.x * length(ir[0]) / max(di * uOilPx.x, 1e-4) * (max(uImpTop, 1.0) / max(uOilPx.y, 1.0));      // (the crown's width on the screen, px of this device's full-quality picture: R3.9)
     float gK = smoothstep(4.0, 10.0, gPx);
     float gTh = 0.375 + (fract(inst.z * 4.37 + 0.11) - 0.5) * 0.45 * gK;
     float gT = step(gTh, pcGustBand(io + uOrigin)) * uImpGust;
@@ -678,7 +770,83 @@ void main() {
   vDepth = ir * (dc * HR.y);
   vKB = vec2(uFarKind[sp], pow(max(dot(normalize(io - uCamLocal), uSunDirL), 0.0), 1.5));
   #ifdef PC_MASS
-    vMass = vec3(2.0 * hwv.x * length(ir[0]) / max(di * uOilPx.x, 1e-4), clamp(0.5 + 0.5 * dot(vSunK, dc), 0.0, 1.0), famL.a);
+    // (THE CROWN'S WIDTH IN PIXELS OF THIS DEVICE'S FULL-QUALITY PICTURE, LOOK-RULES R3.9 as amended, look-director 88eb8ce:
+    //  every threshold of the look written in pixels -- crown mass 30, one tone 4 to 7, bark as leaves 30, the filled gaps
+    //  8, the gust's small crowns 4 to 10, ?impminpx -- is a size in real pixels of the scene pass with the dynamic
+    //  resolution at 1 (uImpTop, shared.js SCREEN.outH: the oil look draws every tier at full size), so a dynres step never
+    //  flips a crown from strokes to a patch, and a taller picture keeps its finer crowns: the desktop sets the look. At
+    //  full quality the factor is 1 exactly, the thresholds of v39.5. The first wording, pixels at 480 lines, made the
+    //  desktop's far crowns flat at 1.5 to 2.25 times their size.)
+    vMass = vec3(2.0 * hwv.x * length(ir[0]) / max(di * uOilPx.x, 1e-4) * (max(uImpTop, 1.0) / max(uOilPx.y, 1.0)), clamp(0.5 + 0.5 * dot(vSunK, dc), 0.0, 1.0), famL.a);
+  #endif
+  #ifdef PC_MASS_V
+    // (CROWN MASS'S PAINT ONCE A CROWN, MASSV: exactly the fragment's chain for a leaf stroke of a crown under crown mass)
+    {
+      float twV = step(1.5, vKB.x);
+      vec3 rcV = vec3(fract(vInst.z * 3.1), fract(vInst.z * 7.3), fract(vInst.z * 11.7));
+      vec3 csV = mix(vLA, vLB, clamp(0.5 + vInst.x * uMassK2.z * 0.5, 0.0, 1.0));
+      csV = pcSummerTree(csV, fract(vInst.z * 9.73 + 0.37), uLookG.y);
+      #ifdef PC_GUST
+        if (vGust.x > 0.0) csV = mix(csV, min(vec3(1.0), mix(csV, vec3(dot(csV, vec3(0.3, 0.5, 0.2))), 0.45) * 1.12 + vec3(0.01, 0.03, 0.06)), vGust.x);
+      #endif
+      csV = pcWetWash(pcDabTint(pcDensity(csV, 1.0 + vInst.y * 0.4), rcV, 1.0 - twV), 0.7);
+      csV *= mix(1.0, uMassK2.y, smoothstep(0.25, 0.55, csV.r - csV.b));
+      float xcV = max(0.80, vKB.y * 0.8 * (1.0 - twV));
+      float warmV = max(vMass.z, smoothstep(0.25, 0.55, csV.r - csV.b));
+      float stKV = 0.0;
+      #ifdef PC_IMP_STORM
+        stKV = smoothstep(0.15, 0.6, uStorm) * uLookS.x * uImpStorm;
+      #endif
+      vMassC = vec4(csV, max(floor(pcLevel(xcV, 0.002) + 0.5) - uMassK.x * warmV - stKV, 0.0));
+    }
+  #endif
+  #ifdef PC_MASS_T
+    // (ITS THREE TONES ONCE A CROWN, MASST: where the paint does not read pcUp, exactly the fragment's paint and floor for
+    //  the cap, the body and the shaded side; the bark's two washes and vMassC carry them, and vMassC.w -1 says so)
+    {
+      vec3 cs = vMassC.rgb;
+      float L0 = vMassC.w, stK = 0.0;
+      #ifdef PC_IMP_STORM
+        stK = smoothstep(0.15, 0.6, uStorm) * uLookS.x * uImpStorm;
+      #endif
+      float one = 1.0 - smoothstep(uMassK.w, uMassK.y, vMass.x);
+      bool fastT = vMass.x < uMassK.z && vMass.x < uMassK2.w && stK <= 0.0 && L0 == floor(L0);
+      #ifndef PC_MASS_O
+        fastT = fastT && one <= 0.0;
+      #endif
+      #ifdef PC_GUST
+        fastT = fastT && vGust.y <= 0.0;
+      #endif
+      if (fastT) {
+        float vfl = max(0.18, vVF), L1 = max(L0 - 1.0, 0.0), O = L1 + vMass.y;
+        vec3 upB = vec3(0.5);
+        #ifdef PC_MASS_O
+          bool smB = false;
+          #ifdef PC_IMP_SMALL
+            smB = uImpK.z * exp2(-vLod) < float(IMPS_T) + 0.5;
+          #endif
+          if (one > 0.0) upB = pcImpBandUp(dc, vSunK, vUpK, smB, vInst.w * uCanopy * 0.4);
+        #endif
+        vec3 cT0, cT1, cT2, cTF;
+        for (int i = 0; i < 4; i++) {
+          // (the cap, the body, the shaded side, as the crown-mass block below lays them with the one-tone blend; and the
+          //  filled gap's tone, min(lv, the cap less one), which is the cap less one itself)
+          float lv = i < 3 ? max(L0 - float(i), 0.0) : L1;
+          if (i < 3 && one > 0.0) lv = mix(lv, O, one);
+          #ifdef PC_MASS_O
+            if (i < 3 && one > 0.0) { ${SKYUP("(i == 0 ? upB.x : (i == 1 ? upB.y : upB.z))")} }
+          #endif
+          vec3 c = ${'${IMPSHADE}'};
+          float vmx = max(c.r, max(c.g, c.b));
+          if (vmx < vfl) c *= vfl / max(vmx, 1e-3);
+          if (i == 0) cT0 = c; else if (i == 1) cT1 = c; else if (i == 2) cT2 = c; else cTF = c;
+        }
+        vBA = cT0; vBB = cT1; vMassC = vec4(cT2, -1.0);
+        // (the leaf washes are not read for such a crown: they carry the filled gap's tone, and whether the shaded
+        //  side's own level lies under it, in which case a filled gap there keeps the shaded side's tone)
+        vLA = cTF; vLB = vec3(mix(max(L0 - 2.0, 0.0), O, one) <= L1 ? 1.0 : 0.0, 0.0, 0.0);
+      }
+    }
   #endif
   vFog = pcFogAmountV(di * pcFogBank(vBody));
   gl_Position = projectionMatrix * mv;
@@ -687,7 +855,17 @@ void main() {
 `;
 
 const IMP_FRAG = /* glsl */`
+#ifndef PC_MASS
+#undef PC_MASS_V
+#endif
+#ifndef PC_MASS_V
+#undef PC_MASS_T
+#endif
+#ifndef PC_MASS_T
+#undef PC_MASS_O
+#endif
 ${FRAG_PARS}
+${'${IMPSHADE_FN}'}
 ${PC_UP_F}
 uniform highp sampler2D uImpTex;
 uniform vec4 uImpK;
@@ -723,6 +901,9 @@ flat varying vec3 vGust;
 flat varying float vVF;
 #ifdef PC_MASS
 flat varying vec3 vMass;
+#endif
+#ifdef PC_MASS_V
+flat varying vec4 vMassC;
 #endif
 void main() {
   #include <logdepthbuf_fragment>
@@ -796,6 +977,24 @@ void main() {
   // (the speed test's flat plants, 2 and 3: every far tree one flat colour, its outline kept; the cover as the paint's
   //  alpha, as below, or alpha to coverage on a multisampled picture would lay none of it)
   if (uOilL.y > 1.5 && uOilL.y < 3.5) { pcWrite(cls < 0.5 ? vBB : vLA * 0.7, clamp(cover, 0.0, 1.0), vec3(0.0, 0.0, 1.0), -vView.z, 3.0); return; }
+  #ifdef PC_MASS_T
+    // (A CROWN WHOSE THREE TONES WERE WORKED OUT ONCE, MASST: a leaf stroke picks the cap, the body or the shaded side by
+    //  its facing, exactly as the crown-mass block below picks the level, and is laid. Nothing else of the paint is run.)
+    if (vMassC.w < -0.5 && cls > 0.5 && cls < 1.5) {
+      float fmT = 0.5 + 0.5 * dot(n, vSunK);
+      float canopyT = vInst.w * uCanopy * 0.4;
+      bool smallT = false;
+      #ifdef PC_IMP_SMALL
+        smallT = uImpK.z * exp2(-vLod) < float(IMPS_T) + 0.5;
+      #endif
+      int bT = smallT ? (fmT > mix(0.05, 0.585, canopyT) ? 0 : 1) : (fmT > mix(0.60, 0.75, canopyT) ? 0 : (fmT > mix(0.35, 0.55, canopyT) ? 1 : 2));
+      vec3 cT = bT == 0 ? vBA : (bT == 1 ? vBB : vMassC.rgb);
+      if (fill && !(bT == 2 && vLB.x > 0.5)) cT = vLA;      // (a filled gap: min(lv, the cap less one), worked out once too)
+      if (!(uOilL.y > 5.5 && uOilL.y < 6.5)) cT = pcAtmosV(cT, vFog, vView);
+      pcWrite(cT, clamp(cover, 0.0, 1.0), vec3(0.0, 0.0, 1.0), -vView.z, 4.0 + fract(vInst.z * 7.0) * 0.9);
+      return;
+    }
+  #endif
   vec3 r3 = vec3(id, fract(id * 13.7), fract(id * 5.1));
   float ms = dot(n, vSunK);
   ${SKYUP('dot(n, vUpK)')}
@@ -853,6 +1052,9 @@ void main() {
       vec3 cs = mix(vLA, vLB, clamp(0.5 + hue * 0.5, 0.0, 1.0));
       cs = mix(cs, vLC, clamp(azL * 0.55 + (r3.y - 0.5) * 0.6, 0.0, 1.0));
     #endif
+    #ifdef PC_MASS_V
+    if (mass) cs = vMassC.rgb; else {      // (a crown under crown mass: its colour worked out once, in the vertex shader)
+    #endif
     cs = pcSummerTree(cs, fract(vInst.z * 9.73 + 0.37), uLookG.y);      // (each summer tree its own green, as PROP_VERT and PROP_FRAG: chunks.js; the look director)
     // (a crown a gust band has turned: the ground's own pale, cooler step, whole: GUST in the vertex shader)
     #ifdef PC_GUST
@@ -864,6 +1066,9 @@ void main() {
       //  channel near 1 lit or not, so a lower light step hardly moves it (MEASURED: the cap a level down, V 0.86 to 0.84).
       //  So a warm crown's own paint is laid deeper, an ochre and a burnt orange: its colour times uMassK2.y, by its warmth.)
       if (mass) cs *= mix(1.0, uMassK2.y, smoothstep(0.25, 0.55, cs.r - cs.b));
+    #endif
+    #ifdef PC_MASS_V
+    }
     #endif
     bool snow = cls > 1.5 && cls < 2.5;
     if (snow) cs = mix(vec3(0.95, 0.97, 1.0), vec3(0.80, 0.87, 0.98), rcm.x * 0.7);
@@ -877,7 +1082,13 @@ void main() {
     xl += (r3.z - 0.5) * 0.25 * ${'${IMPJIT}'};
     xl = max(xl, mix(0.30 + 0.15 * r3.x, 0.18 + 0.12 * r3.x, ${'${FARCROWN}'}));
     if (cls > 2.5) xl = 0.2;
-    float lv = pcLevel(xl, 0.03);
+    #ifdef PC_MASS_V
+      float lv = mass ? 0.0 : pcLevel(xl, 0.03);      // (a crown under crown mass takes its light in whole steps below: this would be thrown away)
+      bool massV = mass;
+    #else
+      float lv = pcLevel(xl, 0.03);
+      bool massV = false;
+    #endif
     // (THE CROWNS UNDER A STORM, the look director's storm light, 24 Nov: under a storm the land steps a level down in
     //  pcLevel itself, and a crown's own light above goes through pcLevel too; but the crowns lit in WHOLE STEPS below
     //  (the small crowns and crown mass) take their cap as the level of one fixed light, which that step moves too
@@ -896,7 +1107,7 @@ void main() {
     #else
       float stK = 0.0;
     #endif
-    if (small && cls < 2.5) {
+    if (small && cls < 2.5 && !massV) {
       // (the cap's level: a stroke of this crown facing the sun at 0.6, lit, with the crown's own light against the sun)
       float xc = max(0.80, vKB.y * 0.8 * (1.0 - twig));
       if (snow) xc = max(xc, 0.68);
@@ -911,12 +1122,18 @@ void main() {
       //  noon is not near white. Under uMassK.w to uMassK.y px it fades to ONE TONE: the crown's mean, one level under
       //  its cap raised by the share of its seen face its sunward side lights (the gust's one tone is the same block).)
       if (mass) {
-        float xcm = max(0.80, vKB.y * 0.8 * (1.0 - twig));
-        if (snow) xcm = max(xcm, 0.68);
-        // (the autumn drop by the crown's own warmth, red over blue, as well as its run's autumn weight: one far kind is
-        //  yellow without a family run, and by the run alone it kept the full sunlit cap, MEASURED V 0.85 at 150 m)
-        float warm = max(vMass.z, smoothstep(0.25, 0.55, cs.r - cs.b));
-        float lcm = max(floor(pcLevel(xcm, 0.002) + 0.5) - uMassK.x * warm - stK, 0.0);
+        float lcm;
+        #ifdef PC_MASS_V
+        if (!snow) lcm = vMassC.w; else      // (the cap's level worked out once a crown, in the vertex shader; a snowy stroke its own)
+        #endif
+        {
+          float xcm = max(0.80, vKB.y * 0.8 * (1.0 - twig));
+          if (snow) xcm = max(xcm, 0.68);
+          // (the autumn drop by the crown's own warmth, red over blue, as well as its run's autumn weight: one far kind is
+          //  yellow without a family run, and by the run alone it kept the full sunlit cap, MEASURED V 0.85 at 150 m)
+          float warm = max(vMass.z, smoothstep(0.25, 0.55, cs.r - cs.b));
+          lcm = max(floor(pcLevel(xcm, 0.002) + 0.5) - uMassK.x * warm - stK, 0.0);
+        }
         float fm = 0.5 + 0.5 * ms;
         if (small) lv = fm > mix(0.05, 0.585, canopy) ? lcm : max(lcm - 1.0, 0.0);
         else lv = fm > mix(0.60, 0.75, canopy) ? lcm : (fm > mix(0.35, 0.55, canopy) ? max(lcm - 1.0, 0.0) : max(lcm - 2.0, 0.0));
@@ -986,6 +1203,7 @@ export function makeImpostorMaterial(bodyU, atlas, farMat, farcrown = FARCROWN) 
   //  flora.setCrownMass)
   own.uImpStorm = { value: IMP_STORM };
   own.uImpMinPx = { value: IMP_MINPX };
+  own.uImpTop = { get value() { return SCREEN.outH > 2 ? SCREEN.outH : 480; } };      // (R3.9: the device's full-quality lines, read each frame)
   own.uMassK = { value: new THREE.Vector4(0.0, 7.0, 30.0, 4.0) }; own.uMassK2 = { value: new THREE.Vector4(1.0, 0.65, 0.35, 30.0) };
   const gust = GUSTBANDS && !!PHYS.uPhysGust;
   if (gust) Object.assign(own, PHYS, { uImpGust: { value: 1 } });      // (the whole PHYS block by reference, as with the lean: FLORA_GLSL is compiled for the bands)
@@ -994,12 +1212,19 @@ export function makeImpostorMaterial(bodyU, atlas, farMat, farcrown = FARCROWN) 
     defines: Object.assign({ PC_IMPOSTOR: 1, PC_IMP_NV: Math.max(1, atlas.n), PC_NFAR: fu.uFarA.value.length }, _q && _q.get('impdebug') === '1' ? { PC_IMP_DEBUG: 1 } : null, wind ? { PC_PHYS: 1 } : null, gust ? { PC_GUST: 1 } : null, CROWNMASS ? { PC_MASS: 1 } : null,
       fu.uFarFam.value.findIndex((v) => v.x + v.y + v.z > 0.01) >= 0 ? { MASS_FAMK: fu.uFarFam.value.findIndex((v) => v.x + v.y + v.z > 0.01) } : null,
       IMP.small > 0 ? { PC_IMP_SMALL: 1, IMPS_T: IMP.small.toFixed(1) } : null,
+      CROWNMASS && MASSV ? { PC_MASS_V: 1 } : null,
+      CROWNMASS && MASST ? { PC_MASS_T: 1 } : null,
+      CROWNMASS && MASSO ? { PC_MASS_O: 1 } : null,
       // (the crowns under a storm: only once the look director's chunks declare uLookS and the oil look is on)
       LOOK.oil && /uniform\s+vec4\s+uLookS\b/.test(FRAG_PARS) && /uniform\s+float\s+uStorm\b/.test(FRAG_PARS) ? { PC_IMP_STORM: 1 } : null),
     uniforms: makePaintUniforms(bodyU, own),
-    vertexShader: IMP_VERT,
+    vertexShader: IMP_VERT.split('${IMPSHADE}').join(/vec3\s+pcShadeLeaf\s*\(/.test(FRAG_PARS) ? 'pcImpShade(cs, lv, max(smoothstep(1.2, 2.0, lv), stK))' : 'pcTone(cs, lv)')
+      .split('${IMPSHADE_FN}').join(/vec3\s+pcShadeLeaf\s*\(/.test(FRAG_PARS) ? 'vec3 pcImpShade(vec3 c, float lv, float w) { if (w >= 1.0) return pcTone(c, lv); if (w <= 0.0) return pcShadeLeaf(c); return mix(pcShadeLeaf(c), pcTone(c, lv), w); }' : ''),
     fragmentShader: IMP_FRAG.split('${FARCROWN}').join(fc).split('${IMPJIT}').join((+IMP.jit).toFixed(4))
-      .split('${IMPSHADE}').join(/vec3\s+pcShadeLeaf\s*\(/.test(FRAG_PARS) ? 'mix(pcShadeLeaf(cs), pcTone(cs, lv), max(smoothstep(1.2, 2.0, lv), stK))' : 'pcTone(cs, lv)')
+      // (only the tone a stroke needs: the shade alone under level 1.2, the tone alone from 2, both only between; the
+      //  same picture, as mix() with 0 or 1 is either end exactly)
+      .split('${IMPSHADE}').join(/vec3\s+pcShadeLeaf\s*\(/.test(FRAG_PARS) ? 'pcImpShade(cs, lv, max(smoothstep(1.2, 2.0, lv), stK))' : 'pcTone(cs, lv)')
+      .split('${IMPSHADE_FN}').join(/vec3\s+pcShadeLeaf\s*\(/.test(FRAG_PARS) ? 'vec3 pcImpShade(vec3 c, float lv, float w) { if (w >= 1.0) return pcTone(c, lv); if (w <= 0.0) return pcShadeLeaf(c); return mix(pcShadeLeaf(c), pcTone(c, lv), w); }' : '')
       + (_q && _q.get('impfail') === 'compile' ? '\n#error forced by impfail compile\n' : ''),
     side: THREE.DoubleSide,
   });
@@ -1034,6 +1259,7 @@ uniform vec4 uImpC[PC_IMP_NV];
 uniform vec4 uImpH[PC_IMP_NV];
 uniform vec4 uShK;
 uniform float uImpMinPx;
+uniform float uImpTop;
 uniform vec4 uOilPx;
 uniform float uImpShLen;  // how long a far crown's shadow is against the true one (FAR_SHADOW.len: the crown's height over its foot scaled)
 varying float vS;
@@ -1052,7 +1278,7 @@ void main() {
   vec2 HR = uImpH[ly].xy;
   mat3 ir = mat3(im);
   // (a crown too small to be drawn casts nothing either: IMP_MINPX)
-  if (uImpMinPx > 0.0 && uImpH[ly].w > 0.5 && 2.0 * CR.w * length(ir[0]) < uImpMinPx * di * uOilPx.x) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }
+  if (uImpMinPx > 0.0 && uImpH[ly].w > 0.5 && 2.0 * CR.w * length(ir[0]) < uImpMinPx * (max(uOilPx.y, 1.0) / max(uImpTop, 1.0)) * di * uOilPx.x) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }
   vec3 d = normalize(inverse(ir) * uSunDirL);
   vec3 dh = vec3(d.x, max(d.y, 0.0), d.z);
   dh /= abs(dh.x) + dh.y + abs(dh.z) + 1e-6;
@@ -1117,7 +1343,7 @@ export function makeImpostorShadowMaterial(impMat, uInv) {
       uInv, uSunDirL: u.uSunDirL, uImpK: u.uImpK, uImpAtlas: u.uImpAtlas, uImpC: u.uImpC, uImpH: u.uImpH, uImpTex: u.uImpTex,
       // (with the far crowns' shadows, ?farshadow=1, the WHOLE crown casts: the ground reads the map taken down to a patch
       //  of some metres there, and a third of the strokes made a shade too thin to cross its threshold)
-      uShK: OIL.uShK, uThinLeaf: { get value() { return FAR_SHADOW.on ? 0 : 0.66; } }, uImpMinPx: u.uImpMinPx, uOilPx: OIL.uOilPx, uImpShLen: { get value() { return FAR_SHADOW.len; } },
+      uShK: OIL.uShK, uThinLeaf: { get value() { return FAR_SHADOW.on ? 0 : 0.66; } }, uImpMinPx: u.uImpMinPx, uImpTop: u.uImpTop, uOilPx: OIL.uOilPx, uImpShLen: { get value() { return FAR_SHADOW.len; } },
     },
     vertexShader: IMP_SH_VERT, fragmentShader: IMP_SH_FRAG, side: THREE.DoubleSide,
   });
