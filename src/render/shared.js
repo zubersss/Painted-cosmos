@@ -108,7 +108,8 @@ export const LOOK = {
   treeVar: _qn('treevar', _LN),      // (each summer tree its own green: OIL.uLookG.y)
   airDark: _qn('airdark', _LN),
   stormLight: _qn('stormlight', _LN),        // (under a storm the land's light steps down: OIL.uLookS.x, chunks.js pcLevel)
-  midLight: _qn('midlight', 0),      // (the lit middle distance on foot: compiled in only when on, the define PC_MIDLIGHT; OIL.uLookS.y its strength)
+  midLight: _qn('midlight', 0),
+  skyMile: _qn('skymile', 0),      // (the sky from a mile: finer bands and rings from the air; compiled in only when on, the define PC_SKYMILE; OIL.uLookY)      // (the lit middle distance on foot: compiled in only when on, the define PC_MIDLIGHT; OIL.uLookS.y its strength)
   stormSky: _qn('stormsky', _LN),        // (and a storm the 3D clouds hold over the eye counts as one: world/index.js)      // (high up a dark stroke takes less of the air: OIL.uLookG.w, set each frame by the horizon's dip)
 };
 MODE.oil = LOOK.oil;      // (for the look data and the surface, which do not load this module: data/mode.js)
@@ -245,6 +246,9 @@ export const OIL = {
   // THE LIT MIDDLE DISTANCE'S AIR (chunks.js pcAtmosV, with uLookS.y): x how far the middle distance's air comes toward
   // the air's ceiling at noon, y toward a golden-hour sun; z w the air's own share where this starts and where it is whole
   uLookM: { value: new THREE.Vector4(0.25, 0.50, 0.25, 0.55) },
+  // THE SKY FROM A MILE (world/sky.js, with ?skymile): x how strongly (times uLookN.w: from the air only), y the height
+  // bands from the air (6 on foot), z their wander in bands (1.7 on foot), w the golden hour's rings from the air (5)
+  uLookY: { value: new THREE.Vector4(1, 12, 0.9, 9) },
 };
 
 // WHERE THE FIRE HAS BEEN, FOR THE GROUND'S OWN PAINT (the powers, fire; the paint itself is materials.js TERRAIN_FRAG).
@@ -456,6 +460,7 @@ export function register(m, kind, opts) {
   m.userData.pcMake = { kind, opts: opts || null };
   if (LOOK.oil) { m.defines = m.defines || {}; m.defines.PC_OIL = 1; }
   if (LOOK.oil && LOOK.midLight) m.defines.PC_MIDLIGHT = 1;      // (the lit middle distance: chunks.js pcAtmosV; nothing of it is compiled while it is off)
+  if (LOOK.oil && LOOK.skyMile && kind === 'sky') m.defines.PC_SKYMILE = 1;      // (the sky from a mile: world/sky.js)
   if (typeof window !== 'undefined') { MATERIALS.add(m); window.__pcMaterials = MATERIALS; }
   return m;
 }

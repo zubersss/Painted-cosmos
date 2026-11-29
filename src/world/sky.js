@@ -76,6 +76,7 @@ uniform vec4 uRainbow;      // (world/clouds.js) x 1 where a rainbow may stand, 
 uniform vec4 uSkyFix;
 uniform vec4 uLookN;        // w: the air from the air (L5; render/shared.js OIL.uLookN, set by world/index.js)
 uniform vec4 uLookG;        // x: the golden hour's sky painted by direction and in bands, z: the cloud shell's limb from above thins away (render/shared.js OIL.uLookG)
+uniform vec4 uLookY;        // THE SKY FROM A MILE (?skymile, compiled only when on: PC_SKYMILE): x how strongly (with uLookN.w), y the height bands from the air, z their wander in bands, w the golden hour's rings from the air (render/shared.js OIL.uLookY)
 #endif
 
 vec3 dens(vec3 c, float d) { return clamp(c - (c - c * c) * (d - 1.0), 0.0, 1.0); }
@@ -339,9 +340,23 @@ void main() {
     vec3 airO = pcSkyAir(uHaze, sunE, sd, uLookN.w);        // what the far land ends in: chunks.js pcAtmos, on the same haze key
     vec3 bandO = mix(mix(pcSkyFar(uSkyHorizon, uOilS.x * 1.35), uSkyHorizon, 0.18), pcSkyAir(uSkyHorizon, sunE, sd, 0.0), uSkyAir.x);
     vec3 midO = mix(zenO, bandO, 0.62);
+  #ifdef PC_SKYMILE
+    // THE SKY FROM A MILE (C's mile survey, farview ea4260b: from 1 km the sky is half the picture and it was three or
+    // four flat tones in huge hard-edged shapes). From the air the height bands are spread over the whole upper sky
+    // (the air's top above), and their wander (1.7 of a band, by a slow noise) turned six bands into blobs the size of
+    // a third of the sky. From the air (uLookN.w) the bands come in more and finer steps (uLookY.y) and wander less
+    // (uLookY.z of a band), so the sky reads as a graded sky laid in steps. Every step is still one flat colour with an
+    // edge a pixel wide: nothing is softened. ?skymile=0 (not compiled) is the sky as it was.
+    float kY = uLookY.x * uLookN.w;
+    float nB = mix(6.0, uLookY.y, kY), aB = mix(1.0, uLookY.z / 1.7, kY);
+    float tb = t * nB + ((n1.r - 0.5) * 1.7 + (n2.g - 0.5) * 0.35) * aB;
+    float tbi = floor(tb), fwb = max(fwidth(tb), 1e-4);
+    float tq = clamp((tbi + smoothstep(0.5 - fwb, 0.5 + fwb, tb - tbi)) / nB, 0.0, 1.0);
+  #else
     float tb = t * 6.0 + (n1.r - 0.5) * 1.7 + (n2.g - 0.5) * 0.35;
     float tbi = floor(tb), fwb = max(fwidth(tb), 1e-4);
     float tq = clamp((tbi + smoothstep(0.5 - fwb, 0.5 + fwb, tb - tbi)) / 6.0, 0.0, 1.0);
+  #endif
     // the bands still step from one key to the next with an edge a pixel wide that wanders: the look's own sky, in
     // two stretches instead of one (the deep half of the sky, then the pale band)
     sky = tq < 0.58 ? mix(zenO, midO, tq / 0.58) : mix(midO, bandO, (tq - 0.58) / 0.42);
@@ -783,9 +798,19 @@ void main() {
       // pale gold close to the sun, gold, a warm peach, a cool lilac, and away from the sun the sky's own blue a step
       // deeper. Each ring is laid as a glaze that keeps the value of what is under it -- the sky's height bands, the
       // clouds -- so the steps and shapes under it still read; strongest low in the sky, lighter overhead.)
+    #ifdef PC_SKYMILE
+      // (the sky from a mile: from the air the rings come in more and finer steps, uLookY.w, wandering a little less, so
+      // the gold goes to the blue through peach and lilac in small steps and not in three great flat shapes. The ring's
+      // colour below is read on the same 0 to 5 scale.)
+      float nR = mix(5.0, uLookY.w, kY);
+      float gT = smoothstep(-0.55, 0.97, sd) * nR + ((n1.g - 0.5) * 0.9 + (n2.r - 0.5) * 0.35) * mix(1.0, 0.65, kY);
+      float gTi = clamp(floor(gT), 0.0, nR - 1.0), fwg = max(fwidth(gT), 1e-4);
+      float ring = clamp(gTi + smoothstep(0.5 - fwg, 0.5 + fwg, gT - gTi), 0.0, nR) * 5.0 / nR;      // 0 away from the sun .. 5 by it
+    #else
       float gT = smoothstep(-0.55, 0.97, sd) * 5.0 + (n1.g - 0.5) * 0.9 + (n2.r - 0.5) * 0.35;
       float gTi = clamp(floor(gT), 0.0, 4.0), fwg = max(fwidth(gT), 1e-4);
       float ring = clamp(gTi + smoothstep(0.5 - fwg, 0.5 + fwg, gT - gTi), 0.0, 5.0);      // 0 away from the sun .. 5 by it
+    #endif
       float low = tq;                                                                      // 0 overhead .. 1 at the horizon band
       float cl = dot(col, vec3(0.3, 0.5, 0.2));
       vec3 rc = ring < 1.5 ? mix(vec3(0.62, 0.68, 0.90), vec3(0.76, 0.70, 0.86), ring - 0.5)
