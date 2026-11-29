@@ -858,6 +858,12 @@ void main() {
       // a step under the ring's own colour, so a view with its back to the sun still has its warm horizon and the blue
       // only above it)
       vec3 rose = vec3(0.92, 0.76, 0.68);
+    #ifdef PC_SKYMILE
+      // (the sky from a mile: SEEN 29 Nov, the dead grey away from the sun (0.58, 0.58, 0.63, S 0.08) is this warm band laid
+      // over the blue: rose and blue are complementary and mix to grey. From the air, away from the sun, the band goes a
+      // lilac-rose instead, which over the blue makes a lavender: the cool lilac low sky this rings design asks for there)
+      rose = mix(rose, vec3(0.82, 0.71, 0.90), kY * (1.0 - smoothstep(0.5, 2.0, ring)));
+    #endif
       vec3 rosev = mix(rose, clamp(rose * (cl / 0.80), 0.0, 1.0), 0.55);
       cR = mix(cR, rosev, gold * smoothstep(0.55, 0.95, low) * (1.0 - smoothstep(1.5, 3.0, ring)) * 0.55);
     #ifdef PC_SKYMILE
