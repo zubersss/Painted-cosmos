@@ -511,3 +511,23 @@ the owner first. Not started.
   lens-shaped stroke tips (64 a circle along the bands' azimuth, 40 round the sun along the rings), reaching 0.42 of a
   band and 0.40 of a ring, full in the middle and drawn to nothing at both ends, so the edge stays one unbroken line a
   pixel wide. Faded where the azimuth closes up overhead and close to the sun, so no tip gets smaller than a brush.
+
+## State at 21:10, 29 Nov
+
+- THE SKY FROM A MILE (?skymile=1, PC_SKYMILE, the sky program only) SEEN after seven steps (937b672; stills
+  build/skymile/, the one to open: skymile7_greenwood_1km_16.8_off_on_morelift.jpg and its 2x crop). From the air only
+  (uLookN.w; on foot 0 px): band and ring edges broken into pointed stroke tips (110 a circle along the bands, 70 round
+  the sun, reaching 0.22 of a step, the lens's power 1.6), the sky's own brush strokes inside each band at 0.15, the
+  middle rings' colour lifted from grey at a golden hour (0.8), and away from the sun the warm low band lilac-rose
+  where it lies over the blue (it mixed to a dead grey there), warm just above the horizon. Dropped on the way: finer
+  steadier bands (ruled stripes), rounded tips (scallops), deeper tips (spikes), the lilac over the whole band (took
+  the peach behind the mountain to mauve; step 6 showed that peach is the same band). TRADE-OFFS: the golden hour from
+  the air reads cooler (the big peach shape becomes mauve); the tips repeat band after band like ridgelines at 2x.
+  COUNT: the sky 2,997 off, 3,161 on (+164). Sent to the coordinator for their eye and the owner's; nothing waits on it.
+- Reviews today: E-W2's sea with the 1 km row (the tiles fixed by the new sea; ?wsea HELD for the swirls and the ring
+  in the bay, the ruled line at the inlet, the light X marks, the combed far streaks, and a sea greyer and flatter than
+  v37); A1's R3.9 rebuild on the device anchor PASSED for v39.7; B's denser near ground (the landing and the green wood
+  passed, the meadow's ox-eye stripe HELD); B's boulder block in PROP_FRAG allowed with four conditions; C's glades and
+  mile survey; W3's river first view (my hold lifted, the wedges next).
+- Open for me: nothing of my own; reviews as they come (E-W2 and W3's sea fixes, W3's wedges, B's ox-eye drifts and
+  stone pair, C's far land pair, A2's near-eye shade).
