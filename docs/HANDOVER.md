@@ -547,9 +547,10 @@ whether the performance work is one more version or a redesign.** Their own row 
 
 ## 3. State right now (update this before you stop)
 
-**STATE 29 Nov ~18:00 (first account): `main` is v39.5.4 (pull request #51, merge 1ea1a8f; look-proto d385516f; Pages
+**STATE 29 Nov ~20:50 (first account): `main` is v39.5.4 (pull request #51, merge 1ea1a8f; look-proto d385516f; Pages
 success): THE SLIMMED GROUND, on top of v39.5.3's guard ahead. v39.6 (v396 e0cfe692) and v39.7 (v397 f8051969) now
-carry it, PROVED 0 px against their own earlier stills. EVERYTHING ELSE WAITS ON THE OWNER'S PHONE.**
+carry it, PROVED 0 px against their own earlier stills, and C's slimmed drifts (v39.6 whole 15,784). EVERYTHING ELSE
+WAITS ON THE OWNER'S PHONE.**
 - SHIP ORDER once the phone answers: (1) if T1 shows ground, a small version that lets the guard ahead stand aside
   (or drop only what the 'TOOK OUT' line names) so the phone gets the canopy and the rock back; (2) v39.6 (its pull
   request text: docs/lead/pr-v39.6-draft.md on r2); change build.js and build.txt to the ship date; (3) v39.7 after it (water lanes asked about 37 px).
@@ -580,11 +581,11 @@ carry it, PROVED 0 px against their own earlier stills. EVERYTHING ELSE WAITS ON
   failure in canopy/rock; the fix is what helps. Plain no ground but T2 ground -> also leave out PC_FARWATER and
   PC_SEASONG on Adreno. T2 no ground -> the base: one-off cut builds.
 - THE LASTING FIX IS DONE (v39.5.4, live): see above. What remains is the phone's answer on canopy=1.
-- v39.6 READY TO SHIP the moment the phone shows the ground (branch v396 e0cfe692, worktree /home/user/wt-v396).
+- v39.6 READY TO SHIP the moment the phone shows the ground (branch v396 a72584ae, worktree /home/user/wt-v396).
   It carries v39.5.3 and v39.5.4, and the guard ahead also leaves out PC_BLOOMF on Adreno, SEEN as if on the phone.
   Gate complete: watercolour 0 px; oil on foot and high river opened and fine; carry-over 0 px (on foot, high river,
   alpine noon); boots clean, the phone included. Suites 328 / 133 / 449.
-- v39.7 ASSEMBLED, GATED, PROVED AND HELD (branch v397 ad8ac026, worktree /home/user/wt-v397): v39.6 plus the seven
+- v39.7 ASSEMBLED, GATED, PROVED AND HELD (branch v397 31a7b254 since slim-bloom, worktree /home/user/wt-v397): v39.6 plus the seven
   lane heads, ?stalk=0, and design-water 3773788 (the puddles' capOnly leak: it WAS the 37 water pixels). With
   glades=0&wpaint=0&stalk=0 it equals v39.6 on foot and from the high river frame, 0 px: every visible change has its
   own switch. Carry-over 0 px. Suites 333 / 140 / 449.
@@ -592,9 +593,11 @@ carry it, PROVED 0 px against their own earlier stills. EVERYTHING ELSE WAITS ON
   (the far flower drifts PC_BLOOMF cost 2,389, more than the slimmed canopy 1,847 or rock 2,250); v39.7 18,455. The
   phone builds 11.5k (the guard ahead leaves out canopy, rock and drifts). Lane C asked (29 Nov) to slim PC_BLOOMF
   exactly, from v396, proved 0 px, with counts. Every lane's ground change is to be counted from now on.
-- SLIM-BLOOM (C, branch slim-bloom a72584ae on v396): the drifts 2,389 -> 438 and the crown dab trimmed; v39.6 whole
-  18,351 -> 15,784, under v39.5.4. Gate: on foot, high river, alpine noon 0 px against v39.6; the 200 m wood pair
-  rendering (scratch gatebloomw.sh). When 0: fast-forward v396 to it, carry into v397, re-prove v397 (on foot, HR).
+- SLIM-BLOOM (C) PROVED AND IN v39.6: the drifts 2,389 -> 438 and the crown dab trimmed. v396 is now a72584ae: whole
+  ground 15,784 (was 18,351; v39.5.4 15,924). 0 px against v39.6 on foot, high river, alpine noon and the wood from 200 m.
+  v397 31a7b254 carries it (whole 15,888); v39.7's off-set gate against v39.6 rerunning (scratch gate397c.sh).
+- WAITING FOR THE OWNER after the ground question, as separate switches: F's ?midlight (darks held) and ?skymile
+  (step 10), look-director 8c78437a, both off.
 - THE LIVE FAULT: on the owner's phone (Adreno 740) v39.5 draws NO GROUND (two screenshots, docs/shots/owner/). Read
   from the phone's own v39.5 tables: 'no ground drawn' and 'ground one flat colour' cost +0.4 ms from the air where
   v38 read -39 and -8.9: the ground's program does not run there, at any tier. No desktop or software GPU shows it;
