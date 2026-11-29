@@ -1110,7 +1110,38 @@ SOLVED.** The split saves 7.7 ms; bark flat 0.2-0.7, wind 0.2, one-sided +0.5; '
 the far trees behind them, A1's). Clusters CLOSED (near +1.7, middle -0.6 noise, with a depth pass +0.8): their bench
 rows are gone, the code stays off behind ?trees2=cards until a clean-up. 'Near trees after the ground' -0.8 ms: THE
 DEFAULT now (flora.js TREES_AFTER_GROUND, renderOrder 6 after the ground's 5; ?treeorder=0 as before; the bench row asks
-the other way round); the 0-pixel proof on a settled page is in the next entry when done.
+the other way round). SEEN, 0 PIXELS: the gallery, autumn noon, phone settings 1024 x 480, each view let settle (two
+grabs equal) then the default against the old order flipped live and the default again: the stream view (19 tall
+meshes, all at 6 by default) 0 and 0 pixels; a maple from 9 m (27 tall meshes) 0 and 0 pixels.
+
+**THE SHARPER PICTURE, AS IT STANDS (v39.7; supersedes the entry below where they differ).** The coordinator REVERTED
+0c0a198 from v39.6 (cfa4d3c5) after this lane found, in Node, that BEFORE it a phone in play climbed to TIER 2 within
+about 6 s (tier-up after 12 s pinned high, counted double under 22 ms; down only at the 0.85 floor over 37 ms) and stayed
+there even with tier-2 frames at 30 ms: the owner has been playing at tier 2, which 0c0a198 took away. REDONE (b05f259,
+aba481e, on the oscillation fix d4ce701): a touch device in the oil look keeps maxQuality 2, the ladder climbs only from
+the top of everything, from rung 0, at most 2 rungs; the touch guard stays (27 ms for half a second, rungs first, 6 s
+under 20 ms to climb; sharpFailWithin 60 and sharpGiveUp 1: a rung lost within a minute of its climb ends the climbing
+until the next rest). Worst case = v39.5. The bench measures what the owner plays: under ?bench a touch device starts at
+tier 2, rows 'sharper, rung 1 (1.20x each way)' and 'tier 1 (the tier under the one played)'. THE OSCILLATION (an
+independent review): a rung lost after its 5 s trial did not count, so a borderline view cycled every 6-7 s; reproduced
+in Node (31 steps in five minutes over three runs), now at most 2 (3 when reached later). MODELLED, tier 2 never timed on
+the phone and taken as tier 1 + 15 per cent: on foot tier 2 + rung 1 16.7 ms, 0 per cent held twice at the gentler
+wobble; at the harsher one tier 2 alone 23.8 ms and no rung is climbed. SHARPER AND SMOOTHER (the coordinator, after
+rung 2 modelled at 26.1 ms with 57 per cent of frames held twice): 82b2f6c caps touch at ONE rung (SHARP_TOUCH_RUNGS 1)
+and gives it back over 21 ms for half a second, climbing only after 6 s under 18.6 ms (frames mostly at sixty): the
+sharpness stays only while the phone is smooth; anywhere heavier it looks exactly as v39.5. In v39.7.
+
+**THE NEAR LEAVES AND THE BUSH (F, 24 Nov late: the near bush in u2cells-am02 'in the old leaf-card look'; 93080eb,
+three switches, all OFF).** F's reading: mostly (a) the NEAR-BLACK PIECES (a shaded leaf takes the
+one foliage shade, near-black for a darker wash, and at arm's length nothing lifts it; R1.2c: the darkest values belong
+to trunks in shade), then (b) the bush's leaf SIZE (0.24 x 0.11 m on a sapling bush: oak leaves on a shrub); not the
+outline (six corners is fine). Built: `?nearshade=1` (PROP_VERT uNearShade: within 3 m of the eye a shaded leaf takes the
+land's glaze at the glaze level, pcTone with the sky's fill, back to today by 5 m; trees and bushes), `?bushleaf=1`
+(uLeafScale 0.65 on the bush: each leaf shrinks about its centre, the same triangles, the sky between), `?bushpaint=1`
+(the bush takes the trees' storm step and colour family: its biome's first kind with a fam, riding the season; only where
+the biome turns its bush colours, as the autumn wood does). The bush is the oil sapling (florakit.js bushGeometry,
+spec.oil), made in flora.js _underMats; B (flora) is not touching those lines. Pairs for F: 1.8 m by a meadow bush (the
+nearest is 364 m from the meadow's stream camera) and 1.5 m under the maple.
 
 **THE SHARPER PICTURE ON A TOUCH DEVICE (the coordinator's job for this lane, 24 Nov late; 0c0a198, PILOT files:
 main.js, core/dynres.js, core/bench.js, tests/dynres.test.mjs).** A phone or a tablet in the oil look starts on RUNG 1 of
@@ -1131,6 +1162,11 @@ pin the frame-to-frame wobble, so two machines): on foot rung 1 about 16.7 ms an
 Frames held twice on a 60 Hz display read as judder: the owner judges sharpness against feel with ?sharp=0 as the A/B.
 Bench: a row 'the picture as before (?sharp=0 size)' after the first row of every table; each row remembers the size it
 was asked at and the header lists the runs (the stale 'Rows 24 on are back at that size' is gone).
+SEEN IN A BROWSER (the game, ?preset=phone, an 823 x 384 box at 3.75 pixels to the point): with the frame controller
+on, the ladder's ceiling was 2 rungs (only the touch path gives that; the old rules give 8 here), tier 1, scale 1, and
+the picture back at 1028 x 480 on rung 0, because in software drawing every frame takes seconds and the guard gave the
+rung back, and only the rung; with &dynres=0 the start itself: 1234 x 576 on rung 1, ceiling 2, tier 1, scale 1, no
+console error, the game drawn whole (`A2_sharp_phone_rung1_1234x576.jpg`). In v39.6 (the coordinator, 24 Nov).
 
 **READING THE OWNER'S `?bench=foot` TABLE (prepared 24 Nov, late, before it arrives; v39.5 merged, 2a4d2fb).** Each
 row is set against the "as set" row before it; first check the table agrees with itself (the "as set" rows within 25
