@@ -235,6 +235,107 @@ build only where the look asks: 221040b).
   beside the explorer into the distance on the right, a riffle, the ship on the left, a meadow of yellow flowers): 8.5 %
   water-blue and 2.8 % white churn, against 6.4 % for v39.1; the three side by side `first-view-3.jpg`.
 
+### 29 Nov: THE v39.7 GATE'S SPECKS, AND ONE WAY A CELL FOR W3
+
+- THE COORDINATOR'S NOTE (v39.7 gate, 29 Nov): with ?glades=0&wpaint=0&stalk=0 against v39.6 the high-river frame
+  (cam=high&yaw=145.6&pitch=-13.4, 15.4 h) differs by 37 px, a few 2-px specks of water at the far left. TRACED: the water's
+  program and the ground's, every optional define off, are the same between v396 and v397 (a script preprocessed both;
+  W3's edits there are numerically the same: an unused variable, wsp * 1.2 named once, braces); ?wcut is compiled only
+  with ?wcut or ?bench=water; WATER_MATS and benchWPaint only register the speed test's rows. FOUND, a real leak and this
+  session's own: surface.js c.capOnly ("all of the water here is rain-only", for C's dry bed) was said to be 0 without
+  ?runoff, but the PUDDLES (?puddles=1, on by default) set c.cap too, so it was 1 at every puddle, and C's recipe
+  (farview 8aba44c, in v39.7) acts on it: near a river its bed is damp earth, and on a far patch -- where the river's band
+  is widened by the patch's footing, `this.foot` -- a puddle tens of metres from a river took the damp bed's colour for the
+  far blue line. FIXED: c.capOnly only with ?runoff=1. RENDERED, the gate's own frame (1024x480) on v397 as merged and on
+  v397 with the gate, two loads: 371 px differ, none by more than 4 levels (two loads' noise): THE LEAK IS NOT THE 37 PX in
+  this frame (no puddle there lies within a far patch's band of a river). Since the water's data (surface, rivers, hydro:
+  only C's recipe and the glades changed, the glades off in the gate) and both programs are unchanged by default, water
+  pixels there can change only by what lies over them: the far crowns (trees-far's impostors and the dynres anchor) are
+  my reading, NOT proven; a bisect is two loads a pair.
+- currentAt(x, y, z, out), world/rivers.js (for W3, who asked which: the averaged current of the patch's own vertices, or
+  the river's own): the river of the tree's own way downstream at any place, blended where two meet exactly as sample()
+  does, in the tangent plane. So the mesher can find each water vertex's stroke cell (the paint's cell is a function of
+  the place, chunks.js pcGroundChart) and ask the current at its CENTRE: the same answer on every patch and at every level
+  (an average over a patch's own vertices would differ across a patch's edge and pop with the level), truer at a meeting.
+  TESTED (rivers.test.mjs): the same way as the sample at 4595 of 4595 river points, 104 of them round the landing's
+  meeting of waters.
+
+### THE WATER'S CUTS, ?wcut= (24 Nov 21:40-; the coordinator: the owner's phone tables, v39.5)
+
+The owner's phone (r2 docs/lead/bench/2026-11-24-v39.5-owner-phone.md, every row at 2.25x the pixels): the brook's bank is
+the slowest view of all, 32.0 ms, and 'no water drawn' saves 5.3 ms there; from 400 m it saves at least 4.2 ms (at the
+cap). The water is the second largest cost after the far trees. The coordinator: look for a cut in the water's fragment
+work, mostly from the air; give each cut a row and a still for F. Split with W3: W3 cuts its new paint (PC_WPAINT, the +29 %
+at a bank); this session cuts v37's program, the one live today.
+
+WHAT THE v37 WATER PROGRAM DOES PER PIXEL (render/materials.js WATER_FRAG, read through): about 13 noise lookups (4 of them
+the lava's and the cloud sea's, worked out for every water and mixed in by a weight of 0); PHYSICS' sea map read in four
+places (the waves, the swash, the local sea, the waves' way: 24-36 texel reads if the compiler does not share them -- it may,
+unknown); the four wave trains (16 sines and cosines) and the swash; the reflection's march, 12 steps each a projection and
+a lookup -- from the air it meets nothing, so all 12 run on every water pixel and it ends where it started 239 m up the
+screen; the foam, surf and far-sea strokes (4 more lookups, plus loops on a running sea); the oil look's strokes (1-2 layers).
+
+THE CUTS (bits of one uniform, uWCut; compiled in with ?wcut= or ?bench=water, else v37's program to the letter):
+- 1 LAVA WORK SKIPPED: where the liquid is neither lava nor a sea of cloud (vLiqP 0, all of Earth), the block that mixes them
+  in by a weight of 0 is left out: 4 lookups and their arithmetic. 0 to the last bit there.
+- 2 CALM FOAM SKIPPED: where the local sea is under 2 cm and breaks nowhere (sea.x <= 0.02, sea.w 0), rough is 0 and every
+  white (crests, caps, white horses, surf, swash, far-sea strokes, streaks) is 0 to the last bit: left out, 3-4 lookups. The
+  far sea's two screen widths are taken before the branch, where the whole pixel square works them out.
+- 4 FAR REFLECTION MARCH HALVED: beyond 150 m, with the eye 60 m and more above the water (F's caution, 22:44: from the
+  ground a far bank's trees found a step later could step as the eye moves; from the air the march meets nothing), only
+  the odd steps. Its t is the same number at each step, and a ray that meets
+  nothing ends at the same last step (on the screen: step 12; off it: the step before it left, as a line leaves the screen
+  once): the same answer. Where the ray meets something (a bank's trees from far off) it is found at the next odd step.
+- ?wcut=1 all three; any other number its own sum of bits.
+THE ROWS THAT ONLY PRICE A PART (never candidates): 8 the water one flat colour (all of its paint), 16 no reflection march,
+32 no waves per pixel. They say where the water's time goes, so the next cut, if one is needed, goes at the right part.
+?bench=water: at the brook's bank and from 400 m (the air table's own place: the landing, 45 degrees down) each cut, all
+three and the three pricing rows; at the landing's first view all three and the flat colour.
+
+SEEN (d7d3fc0; gallery 936x372, autumn_woodland 15.4 h, the same page with uWCut 0 then 7; water-cuts/wcut-ab.jpg, the
+2x crop wcut-400-crop-2x.jpg, the map of changes wcut-400-diffmap.jpg): from 400 m (350 m north of the landing, 400 m up,
+facing south 42 degrees down over its river into the lake) 219 of 348192 pixels change by more than 24
+levels (0.06 %), every one from cut 4 (cut 4 alone: 220; cuts 1 and 2 alone: 0, and the pixels changed at all in the water,
+1105, are the noise between two identical frames, 1033). Not visible at 2x. First view: 0 over 24; 10 m over the
+confluence: 1. WITHOUT THE SWITCH the water program is v37's text exactly after the preprocessor (a script expanded
+PC_WCUT out of the new WATER_FRAG and compared it with the old: identical).
+SOFTWARE TIMING CANNOT PRICE THESE: at 400 m with the far trees hidden a frame is 3.1-3.8 s in software, and even the
+flat colour is inside that spread; the water is about 6 % of that frame's pixels. Only the phone's rows price them.
+(The last frame's copy for the reflections, post.js finish mKeep at half size, is kept every frame once a world has shown
+water, drawn or not: it is not in 'no water drawn' and no row of the water's prices it.)
+RUN HERE WITH THE CUTS' ROWS (d7d3fc0, headless, `/index.html?look=oil&fresh=1&save=0&bench=water`, 23:17-00:05): all 34
+rows ran, none failed, none drew nothing: 1 as set; 2-11 bank (as set, no water drawn, new water paint, the three cuts,
+all three, flat colour, no reflection march, no waves per pixel); 12-14 shore; 15-19 first view (as set, no water drawn,
+new water paint, all three, flat colour); 20-22 falls; 23-31 400 m (as set, no water drawn, the three cuts, all three,
+the three pricing rows); 32-34 1 km and down. The times are one software frame each: nothing to read in them.
+FALLS (E-W2, 21:38): their own two materials, built within 1500 m, already priced by 'falls view: no falls'; the lakes,
+ponds, tarns and the fjord are the shared water program; puddles are the ground's paint. Nothing more needed from E-W2.
+
+### ?bench=water FOR v39.6's DECISION (24 Nov 20:45-, the coordinator: one phone run decides the water paint's default)
+
+- THREE WATER VIEWS now: the brook's BANK, the sea SHORE, and the landing's FIRST VIEW (core/bench.js WV.first: the spawn,
+  facing the oil look's own first view, read from the world's getSpawn: oil.face). Each with its own "as set" row.
+- THE NEW PAINT, ASKED THE OTHER WAY FROM HOW THE RUN STARTED (render/waterchunk.js benchWPaint, registered in the oil look
+  whatever ?wpaint says): started with the new paint (?wpaint=1 or 2): the row is "v37 water paint" (the uniform uWPaint to
+  0, as W3 made it). Started with v37's (?wpaint=0, the default): the row is "new water paint": it compiles PC_WPAINT into
+  every water material (WATER_MATS, from materials.js makeWaterMaterial) with uWPaint 1 and takes it out after; three.js keeps
+  both programs, so only the first swap compiles, and the row is timed after the table's own settling wait.
+- THE FAR WATER LINE FROM 1 KM: an "as set" 1 km up over the landing's river (800 m north of it, facing south into the lake,
+  48 degrees down), the row "no far water line" (started with the line, the default) or "far water line" (started with
+  ?farwater=0), by one uniform (render/farground.js FARWATER_U.uFarWaterOn: pcFarWaterLay returns at once when 0), then down
+  again. With ?bench=water the line's data is packed and its paint compiled in either way (data/mode.js benchw), so a
+  run started with ?farwater=0 can ask it too; HONEST: that run's "as set" carries the packed data and the gated code.
+- RUN HERE (headless, software drawing, `/index.html?look=oil&fresh=1&save=0&bench=water`, 21:00-21:30): all 16 rows ran,
+  none failed, none drew nothing: 1 as set; 2-4 bank (as set, no water drawn, new water paint); 5-7 shore (the same);
+  8-10 first view (the same); 11-13 falls (as set, no water drawn, no falls); 14 as set 1 km up, 15 no far water line,
+  16 as set down from 1 km. After the table every water material was back to v37's program (PC_WPAINT unset on all 10)
+  and the line's uniform back to 1. THE TIMES MEAN NOTHING HERE (one 4-10 s frame each, NOT SETTLED): only the owner's
+  phone prices them. Off the speed test nothing is new: no ?bench=water, no packed line data with ?farwater=0, the water
+  materials' programs as before; with the line on (the default) its paint has one uniform test more, laid the same.
+- FOR W3: the row compiles the new paint at level 1 (the strokes, uWPaint 1). If v39.6's candidate is level 2, it is the
+  one number in `compileWPaint(1)` in benchWPaint. Once the default flips to 1 or 2, the same rows ask v37's paint instead,
+  with nothing to change.
+
 ### THE CONFLUENCE BY THE LANDING (24 Nov 19:20-19:55; the coordinator's PRIORITY, live in v39.3)
 
 Another lane's still from 10 m up at the landing (design-flora 8aa970d, a7-aw10-before-after-v39.3-merge.jpg) showed zig-zag
@@ -257,6 +358,9 @@ swirl and marble there, and a faint line of fine hatching remains along where th
   as v39.3's own frame shows on that bending reach. CAUSE of that (read in WATER_FRAG, v37's strokes, the default): a current
   turns the stroke chart at each pixel about the middle of a 26 m cell, so where a river bends a point 13 m from the middle
   shifts metres for a few degrees and the strokes bunch: ONE DIRECTION PER STROKE needs the paint (W3's), asked.
+- F PASSED it (20:07): ship it as the live fault's fix (14772ce). TO CHECK LATER: when W3's new river paint (one direction per
+  stroke, its own chart) becomes the default (planned v39.6), look again at this same view: the banding on bending reaches
+  should go with it.
 
 ### THE WATER FROM THE AIR (24 Nov 14:50-16:15, this session; the coordinator held the water out of v39.2 for it)
 
@@ -317,6 +421,14 @@ showed NO water with the water branch (`docs/shots/painter/water-air/gate-high-a
 - F PASSED it (18:22): "right on"; DEFAULT in the oil look since then (mode.js W.farwater = n('farwater', d); ?farwater=0 the
   opt-out; the watercolour game off). The gold toward a low sun comes after: take the sky along the reflected ray at a golden
   hour as the water's mirror does (look director cbf7f41's wash and glow in the water's skyc), so line and lake turn together.
+- THE GOLD (24 Nov 23:20, ?fwgold=1, off by default; render/farground.js pcFarWaterLay PC_FWGOLD): the water's own
+  two steps, in the same order: the sky's wash toward (0.92, 0.80, 0.58) by pcGold, strongest low down, and the glow by the
+  reflected ray's angle to the sun (pow 3, 0.60), before the three tenths of white; uLookG.x (the golden hour's sky) gates it
+  as it gates the water's. One uniform, FARWATER_U.uFarWaterGold, for the A/B in one page. RENDERED (compiles), 16.6 h,
+  the sun 17.7 degrees up: from 1 km facing south 570 px move a few levels warmer (R +3, B -7), 3 by more than 24 -- the
+  line is two or three pixels wide there and mostly the mirror's share is small after the liquid's tint; the 'toward the
+  sun' still at 24 degrees down was mostly sky on this small planet. Not a still to show the look director yet: next, a
+  view 300 m up toward a lower sun with the weather frozen (&clouds3d=0&cloudshadow=0), the lake beside the line.
   v39.3 (look-proto 87053ed, the water live) merged in (48f1809): C's flower drifts from the air (aBloom, ?bloomfar) beside the
   line's aFarW; with both on 14 of the 16 attributes. Its 3D clouds now cover much of the 1 km views: later A/Bs with &wx=fair.
 

@@ -6,14 +6,14 @@ import * as THREE from 'three';
 // THE GROUND SEEN FROM THE AIR (group C, the far view): the canopy painted into the ground. Its shader text, its uniforms
 // and its switch (?canopy=) live in render/farground.js; the hooks in the ground's shaders are all inside #ifdef PC_CANOPY, which is set
 // only in the oil look with the switch on.
-import { CANOPY, CANOPY_DEBUG, CANOPY_FARSHADOW, CANOPY_DAB, CANOPY_FLOOR, CANOPY_VERT_DECL, CANOPY_VERT_MAIN, CANOPY_FRAG, canopyUniforms, GROUND_SEASON, SEASON_VERT, SEASON_VERT_MAIN, SEASON_FRAG, seasonUniforms, ROCKFIELD, ROCK_FRAG, rockUniforms, ROCK_DEBUG, BLOOM_FAR, BLOOM_VERT_DECL, BLOOM_VERT_MAIN, BLOOM_FRAG, bloomUniforms, FARWATER_VERT_DECL, FARWATER_VERT_MAIN, FARWATER_FRAG } from './farground.js';
+import { CANOPY, CANOPY_DEBUG, CANOPY_FARSHADOW, CANOPY_DAB, CANOPY_FLOOR, CANOPY_VERT_DECL, CANOPY_VERT_MAIN, CANOPY_FRAG, canopyUniforms, GROUND_SEASON, SEASON_VERT, SEASON_VERT_MAIN, SEASON_FRAG, seasonUniforms, ROCKFIELD, ROCK_FRAG, rockUniforms, ROCK_DEBUG, BLOOM_FAR, BLOOM_VERT_DECL, BLOOM_VERT_MAIN, BLOOM_FRAG, bloomUniforms, FARWATER_VERT_DECL, FARWATER_VERT_MAIN, FARWATER_FRAG, CANOPY_BENCH, FARWATER_U } from './farground.js';
 import { G, PHYS, PHYSW, PREV, OIL, LOOK, BURNPAINT, register, ensureGlobals, makeBodyUniforms } from './shared.js';
 import { MODE } from '../data/mode.js';
 import { FLORA_GLSL } from '../physics/flora.glsl.js';
 import { WATER_GLSL } from '../physics/water.js';
 import { VERT_PARS, VERT_END, FRAG_PARS, FOG_BANK, PAINT, AIR_FN } from './chunks.js';
 import { SPRAY_GLSL } from './dabtex.js';
-import { WATERCHUNK_GLSL, WPAINT, wpaintOn, benchWPaint, wakesOn, WAKE_U, runoffOn, RUNOFF_U } from './waterchunk.js';      // (the water's new paint, ?wpaint=2, and the player's rings, ?wakes=2: lanes W3, W4)
+import { WATERCHUNK_GLSL, WPAINT, wpaintOn, benchWPaint, wakesOn, WAKE_U, runoffOn, RUNOFF_U, WATER_MATS, waterflowOn, WFLOW_U } from './waterchunk.js';      // (the water's new paint, ?wpaint=2, and the player's rings, ?wakes=2: lanes W3, W4)
 import { WAKE2_GLSL } from '../physics/water.js';
 
 // THE LOOK AT THREE HUNDRED YARDS (the owner, 2026-11-22: "better lighting ... i want things to look high quality and
@@ -298,6 +298,11 @@ ${BLOOM_VERT_MAIN}
 
 const TERRAIN_FRAG = /* glsl */`
 ${FRAG_PARS}
+// (?groundfail=<part>: breaks this program on purpose while that part is compiled in, so the ground's guard can be SEEN
+//  to work on a machine whose driver takes everything: GROUND_GUARD below)
+#if (defined(PC_GFAIL_FARWATER) && defined(PC_FARWATER)) || (defined(PC_GFAIL_ROCK) && defined(PC_ROCKF)) || (defined(PC_GFAIL_SEASON) && defined(PC_SEASONG)) || (defined(PC_GFAIL_CANOPY) && defined(PC_CANOPY)) || defined(PC_GFAIL_ALL)
+  #error the ground guard's test: this program is broken on purpose
+#endif
 varying vec3 vBody;
 varying vec3 vAnch;
 varying vec3 vNV;
@@ -446,7 +451,7 @@ void pcGroundAt(vec2 ds, float w, vec3 rnd, out vec3 c, out float lvl, out float
   vec4 parC = vPar + gPdx * dsA.x + gPdy * dsA.y;
   vec3 nVc = normalize(vNV + gNvdx * dsA.x + gNvdy * dsA.y), nLc = normalize(vNL + gNldx * dsA.x + gNldy * dsA.y);
   #ifdef PC_ROCKF
-    if (gFaceD > 0.5) nVc = gFaceNV;        // (a dab of an upright chart is lit as a plane along the strike, render/farground.js pcFaceLight)
+    if (gFaceD > 0.5) nVc = gFaceNV;        // (a dab of an upright chart is lit as a plane along the strike, render/farground.js pcFaceDab)
   #endif
   c = mix(col2C, colC.rgb, gMid);                  // (far away the forest floor is its canopy)
   // (the lighter paint looks up no noise for a dab: its hue and weight vary by the dab's own numbers alone, pcGroundPaint)
@@ -505,9 +510,10 @@ void pcGroundAt(vec2 ds, float w, vec3 rnd, out vec3 c, out float lvl, out float
     lvl -= sqrt(gMark.z) * 0.95 + gMark.y * 0.35;
   #endif
   #ifdef PC_CANOPY
-    // (the far view: is this dab a crown of the wood's roof seen from above, render/farground.js; asked at the dab's own
-    // centre with the stand and the needle share carried there, the floor's own wash and the land's own light)
-    pcCanopyAt(Bc, gCtrCh, clamp(vFarS + gSdx * dsA.x + gSdy * dsA.y, 0.0, 1.0), clamp(parC.w, 0.0, 1.0), colC.rgb, x, w, rnd, false);
+    // (the far view: whether this dab is a crown of the wood's roof seen from above was asked in main just before this,
+    // by the one call of render/farground.js pcCanopyAt there, with these same numbers worked out the same way; the sky's
+    // facing it set then, which the line that sets this dab's own above has written over, is put back)
+    if (gCan > 0.5) pcUp = gCanUp;
     #ifdef PC_FIRE
       if (gMark.x > 0.3) gCan = 0.0;      // (no crown stands where the fire has been)
     #endif
@@ -559,7 +565,7 @@ vec3 pcGroundPaint(vec3 c, vec3 leaf, float fk, vec3 rnd, float snowC, float lvl
     // the pastel confetti on the lit snowy ridges, SEEN by the look director at the alpine meadow from 420 m. The snow keeps
     // its light and its shade, in bigger patches by the land's own snow.)
     // (snow: light and nearly without hue, so a pale cream sand or meadow keeps its pigments)
-    float snW = smoothstep(0.80, 0.90, min(min(c.r, c.g), c.b)) * (1.0 - smoothstep(0.08, 0.16, max(max(c.r, c.g), c.b) - min(min(c.r, c.g), c.b)));
+    float snW = pcSnowWhite(c);      // (render/farground.js)
     cg = mix(cg, c, max(max(0.5 * gRock, gCliff), snW));      // (a cliff's dab keeps its bed's tone: no stray pigment)
     lvl -= (1.0 - f) * step(0.58, fract(rnd.x * 11.1)) * 0.9 * step(1.5, lvl) * (1.0 - gRock) * (1.0 - snW);
     // (but each snow dab keeps a value step of its own, a little lighter or darker by its number, no hue: laid as one flat
@@ -727,6 +733,9 @@ void main() {
   #ifdef PC_BLOOMF
     gBkdx = dFdx(vBloomK); gBkdy = dFdy(vBloomK);
   #endif
+  #ifdef PC_ROCKF
+    pcRockOnce();       // (what every rock dab shares this frame, worked out once: render/farground.js)
+  #endif
   float wpx = uOilA.x * uOilPx.y / 720.0;
   vec3 c, leaf; float lvl, snowC, canopy;
   vec3 acc;
@@ -858,22 +867,57 @@ void main() {
   // left to the ground's own colour)
   if (uOilL.y > 0.5 && uOilL.y < 1.5) rem = 0.0;
   #ifdef PC_CANOPY
-    // (the far view: the wood's roof first, in its own smaller dabs; what it covers whole is finished, render/farground.js)
-    pcCanopyLayers(ch, dlx, dly, o4.x, wpx, ocl, rB, rdx, rdy, acc, rem);
-  #endif
+    // (THE FAR VIEW: the wood's roof is laid FIRST, in its own smaller dabs, by two more turns of this same loop -- T 0
+    // and 1, the ground's layers 0 and 1 at canK of their size -- each dab a crown's piece (or a floor in the roof's
+    // shade) asked at its own centre, from the top down as the ground's are; a dab on a floor in the sun is left out and
+    // the ground's own dabs lay it. What a dab covers whole is finished: the ground's three layers under it, T 2 to 4,
+    // are not worked out. render/farground.js. It is one loop, and not the roof's own loop before this one, so that
+    // pcCanopyAt is written into the program once: twice, it was the biggest part of the ground's program that the
+    // owner's phone refused, docs/lead/2026-11-28-ground-on-adreno.md.)
+    // (A CANOPY DAB IS NEVER UNDER ABOUT 3 PIXELS: the look director, 24 Nov. The ground's finest dab is AIMED at the
+    // same width in pixels at every distance (dabPx above), so the canopy's is PC_CAN_DAB of it everywhere in a frame;
+    // on a phone at its smaller picture that came under three pixels, a grain. There the next octave up is taken, for
+    // the whole frame at once: no line where it changes. PC_CAN_FLOOR, ?canfloor=: the floor in pixels, 2.6; 0 none.
+    // MEASURED: the phone view of 480 lines aims the ground's finest dab at 4.0 px, so the canopy's was 2.0; at 720
+    // lines it is 2.99, which is left as it was)
+    float canK = PC_CAN_DAB;
+    if (canK * dabPx < PC_CAN_FLOOR) canK *= 2.0;
+    if (canK * dabPx < PC_CAN_FLOOR) canK *= 2.0;
+    bool canL = !(gCanOn < 0.5 || vFarS <= 0.02);
+  for (int T = 0; T < 5; T++) {
+    bool canT = T < 2;
+    int L = canT ? T : T - 2;
+  #else
   for (int L = 0; L < 3; L++) {
+  #endif
     if (rem < 0.004) break;
+    #ifdef PC_CANOPY
+      if (canT && !canL) continue;
+    #endif
     if (L == 2 && uOilL.x > 0.5) break;
     float ws = L == 0 ? 1.0 : L == 1 ? 2.0 : 4.0, w = o4.x * ws;
+    #ifdef PC_CANOPY
+      if (canT) { ws *= canK; w = o4.x * ws; }
+    #endif
     vec3 rnd, rnd2; vec2 ds, ctr; float cov, has2;
     #ifdef PC_ROCKF
-      float faceD = 0.0;
-      if (gFaceOn > 0.5) pcFaceLayer(ch, dlx, dly, rB - uBodyR, rdx, rdy, w, uOilS.z, 4.0 * wpx * uOilS.w * ws, ocl,
-                                     L == 0 ? vec2(0.35, 0.65) : L == 1 ? vec2(0.0, 0.35) : vec2(1.0, -1.0), rnd, ctr, ds, cov, rnd2, has2, faceD);
-      else
-    #endif
+      // (on gentle land pcFaceLayer is pcDabLayer itself: one copy of it in the program for both, render/farground.js)
+      // (and the canopy's own two turns are never laid on an upright chart -- the roof is seen from above -- so for them
+      //  pcFaceLayer, which asks gFaceOn, is told the land is gentle: the merge of the two slimmings, 29 Nov)
+      float faceD;
+      #ifdef PC_CANOPY
+        float faceOn0 = gFaceOn;
+        if (canT) gFaceOn = 0.0;
+      #endif
+      pcFaceLayer(ch, dlx, dly, rB - uBodyR, rdx, rdy, w, uOilS.z, 4.0 * wpx * uOilS.w * ws, ocl,
+                  L == 0 ? vec2(0.35, 0.65) : L == 1 ? vec2(0.0, 0.35) : vec2(1.0, -1.0), rnd, ctr, ds, cov, rnd2, has2, faceD);
+      #ifdef PC_CANOPY
+        gFaceOn = faceOn0;
+      #endif
+    #else
     pcDabLayer(ch, dlx, dly, w, uOilS.z, 4.0 * wpx * uOilS.w * ws, ocl,
                L == 0 ? vec2(0.35, 0.65) : L == 1 ? vec2(0.0, 0.35) : vec2(1.0, -1.0), rnd, ctr, ds, cov, rnd2, has2);
+    #endif
     if (cov <= 0.0) continue;
     gCtrB = pcGroundUnchart(vBody, ctr, uBodyR) * (rB + rdx * ds.x + rdy * ds.y);
     #ifdef PC_CANOPY
@@ -883,12 +927,46 @@ void main() {
       gFaceD = faceD;
       // (a dab of an upright chart: its centre's place from its own chart, and its place on the ground's chart)
       if (faceD > 0.5) {
-        gCtrB = pcFaceCentre(ch, ctr, faceD);
-        pcFaceLight(ch, faceD, upB);
+        gCtrB = pcFaceDab(ch, ctr, faceD, upB);
         #ifdef PC_CANOPY
           gCtrCh = ch + dlx * ds.x + dly * ds.y;
         #endif
       }
+    #endif
+    #ifdef PC_CANOPY
+      // (THE FAR VIEW: is this dab a crown of the wood's roof seen from above, render/farground.js pcCanopyAt; asked at
+      // the dab's own centre with the stand and the needle share carried there, the floor's own wash and the land's own
+      // light, each worked out exactly as pcGroundAt works it out for itself -- the roof's own dabs (canT) the same way,
+      // never on an upright chart. A dab of the roof's own layers that is no crown or shaded floor ends here.)
+      vec2 dsK = ds * min(1.0, 24.0 / max(length(ds), 1e-3));
+      #ifdef PC_ROCKF
+        if (gFaceD > 0.5) dsK = vec2(0.0);
+      #endif
+      vec3 nVK = normalize(vNV + gNvdx * dsK.x + gNvdy * dsK.y);
+      #ifdef PC_ROCKF
+        if (gFaceD > 0.5) nVK = gFaceNV;
+      #endif
+      pcCanopyAt(!canT && gCtrB.x > 1e20 ? vBody + gBdx * ds.x + gBdy * ds.y : gCtrB, gCtrCh, clamp(vFarS + gSdx * dsK.x + gSdy * dsK.y, 0.0, 1.0),
+                 clamp((vPar + gPdx * dsK.x + gPdy * dsK.y).w, 0.0, 1.0), clamp(vCol + gCdx * dsK.x + gCdy * dsK.y, 0.0, 1.0).rgb,
+                 dot(nVK, gSunV) * 0.5 + 0.5, w, rnd, canT);
+      gCanUp = pcUp;
+      if (canT) {
+        #ifdef PC_FIRE
+          if (gCan > 0.5 && pcMarksAt(gCtrB).x > 0.3) gCan = 0.0;      // (no crown stands where the fire has been)
+        #endif
+        if (gCan < 0.5) continue;
+        #ifdef PC_ROCKDEBUG
+          // (?rockdebug=: the paint below lays its flat colours before a canopy dab, so the roof's own are laid here)
+          acc += rem * cov * pcTone(pcDabTint(gCanC, rnd, gCanLf), gCanL);
+          rem *= 1.0 - cov;
+          if (has2 > 0.5 && rem >= 0.004) { acc += rem * pcTone(pcDabTint(gCanC, rnd2, gCanLf), gCanL); rem = 0.0; }
+          continue;
+        #endif
+      }
+      // (a dab of the roof's own layers has no ground of its own to work out: the paint below lays a canopy dab first of
+      // all, pcGroundPaint, in its own colour and light, and reads nothing else; so it goes straight there, and the paint
+      // is written into the program once for the roof's dabs and the ground's both)
+      if (!canT)
     #endif
     pcGroundAt(ds, w, rnd, c, lvl, snowC, leaf, canopy);
     // (under trees the floor is nearly all fallen leaves, with the earth dark between: the clip's. A world may keep
@@ -934,9 +1012,7 @@ void main() {
       // (on a cliff the ground between the dabs is the cliff's rock at the pixel's own place, render/farground.js)
       float clP = smoothstep(0.66, 0.50, gFaceP.x) * smoothstep(0.05, 0.20, 1.0 - vCol.a) * gFaceOn;
       if (clP > 0.0) {
-        gCliffU = 1.0;
-        bareC = mix(bareC, pcCliffC(vBody, rB - uBodyR, vec3(0.5), bareC, lw), clP);
-        gCliffU = 0.0;
+        bareC = mix(bareC, pcCliffC(vBody, rB - uBodyR, vec3(0.5), bareC, lw, true), clP);
         lvl0 = mix(lvl0, min(lvl0, 0.9), gGully * clP);
         // (and it takes the dabs' own light planes and their warm and cool lean, at the pixel's facing: in plain daylight
         // it was lighter and bluer than the planes around it, so every gap between the dabs on a far face read as a pale
@@ -947,7 +1023,7 @@ void main() {
     #ifdef PC_ROCKF
       // (and between the dabs the land's snow is the snow's own white, not the wash's smooth drift: from 420 m a fifth of the
       // bright snow is these gaps, and their drift from point to point read as an airbrushed glow, R3.7)
-      { float snB = smoothstep(0.80, 0.90, min(min(bareC.r, bareC.g), bareC.b)) * (1.0 - smoothstep(0.08, 0.16, max(max(bareC.r, bareC.g), bareC.b) - min(min(bareC.r, bareC.g), bareC.b)));
+      { float snB = pcSnowWhite(bareC);
         bareC = mix(bareC, vec3(0.95, 0.96, 1.0), snB); }
     #endif
     vec3 bare = pcTone(bareC, lvl0);
@@ -1168,6 +1244,70 @@ void main() {
 #endif
 `;
 
+// THE GUARD ON THE GROUND'S PROGRAM (the coordinator, 28 Nov). The owner's phone (Adreno 740) drew NO GROUND at all on
+// v39.5: the grass, the trees and the water stood over the sky's haze, and its own speed test priced the ground's paint
+// at nothing from the air (v38: 8.9 ms). Every desktop and software GPU drew it, and by count the program fits a phone's
+// limits: so the phone's driver refuses something in the ground's program, which since v38 has grown by the painted
+// canopy, the year's colours, the rock faces and the far water line -- and, unlike the trees' and the weather's new
+// programs, it had no guard. Here it is: after each frame the painter asks whether a ground program failed to link
+// (three's own diagnostics, as TREE_GUARD); if one did, the NEWEST part still compiled in is taken out of every ground
+// material and the program is built again, until one links: the far water line, the rock faces, the far flower
+// drifts, the year's colours, the painted canopy, in that order. A ground without its newest part is a lesser picture;
+// no ground is none. It is asked afresh at every start (a refused program costs a moment each time; nothing is kept
+// between visits), and the console (and ?glerr=1, on the page itself) says which part went and the driver's own words.
+// ?groundfail=farwater|rock|season|canopy|all breaks the program on purpose while that part is in.
+export const GROUND_GUARD = { mats: new Set(), dropped: [], why: '', gaveUp: false, seen: new WeakSet() };
+const GROUND_PARTS = ['PC_FARWATER', 'PC_ROCKF', 'PC_BLOOMF', 'PC_SEASONG', 'PC_CANOPY'];
+const GROUND_FAIL = (() => {
+  try { const q = new URLSearchParams(location.search).get('groundfail'); return ({ farwater: 'PC_GFAIL_FARWATER', rock: 'PC_GFAIL_ROCK', season: 'PC_GFAIL_SEASON', canopy: 'PC_GFAIL_CANOPY', all: 'PC_GFAIL_ALL' })[q] || ''; } catch (e) { return ''; }
+})();
+if (typeof window !== 'undefined') window.__pcGroundGuard = GROUND_GUARD;
+function groundDrop(m) {
+  if (!m.defines) return;
+  for (const k of GROUND_GUARD.dropped) if (k in m.defines) { delete m.defines[k]; m.needsUpdate = true; }
+  if (GROUND_GUARD.dropped.includes('PC_CANOPY')) CANOPY_BENCH.off = true;      // (the script's side of the canopy: farground.js)
+}
+export function groundGuardCheck(renderer) {
+  const GG = GROUND_GUARD;
+  if (GG.gaveUp || !GG.mats.size || !renderer || !renderer.properties) return;
+  for (const m of GG.mats) {
+    const progs = renderer.properties.get(m).programs;
+    if (!progs) continue;
+    for (const p of progs.values()) {
+      const d = p && p.diagnostics;
+      if (!d || d.runnable !== false || GG.seen.has(p)) continue;
+      GG.seen.add(p);
+      const log = [d.programLog, d.fragmentShader && d.fragmentShader.log, d.vertexShader && d.vertexShader.log].filter(Boolean).join('\n');
+      const first = (log.split('\n').find((l) => l.trim()) || 'the driver gave no log').trim().slice(0, 240);
+      const next = GROUND_PARTS.find((k) => !GG.dropped.includes(k) && [...GG.mats].some((x) => x.defines && k in x.defines));
+      if (!next) {
+        GG.gaveUp = true; GG.why = first;
+        console.warn('[ground] the ground\'s program cannot be used on this device even with every newer part taken out: ' + first);
+        return;
+      }
+      GG.dropped.push(next); GG.why = first;
+      for (const x of GG.mats) groundDrop(x);
+      console.warn('[ground] the ground\'s program did not link on this device (' + first + '). Built again without ' + next + ' (taken out so far: ' + GG.dropped.join(', ') + ').');
+      return;
+    }
+  }
+}
+
+// THE GUARD AHEAD OF THE FIRST BUILD (28 Nov). On Qualcomm's own GLES compiler -- an Adreno chip under Android, the owner's
+// phone -- the two parts that doubled the ground's program since v38 (the rock faces and the painted canopy; about 9.5k
+// instructions at v38, 19.2k now, about 11.8k without these two) start out, taken out the very way the guard above takes them
+// out after a refusal, so the phone neither waits through refused builds nor depends on its driver saying so. Any other
+// chip returns at the first line: nothing of the program changes there. ?canopy= or ?rockfield= named in the address
+// keeps the guard's own way on this chip too (for the phone's tests).
+export function groundGuardAhead(gpuName) {
+  const ua = (typeof navigator !== 'undefined' && navigator.userAgent) || '';
+  if (!/Adreno/i.test(gpuName || '') || !(/OpenGL ES/i.test(gpuName) || /Android/i.test(ua))) return;
+  try { const q = new URLSearchParams(location.search); if (q.has('canopy') || q.has('rockfield')) return; } catch (e) { /* no address */ }
+  for (const k of ['PC_ROCKF', 'PC_CANOPY']) if (!GROUND_GUARD.dropped.includes(k)) GROUND_GUARD.dropped.push(k);
+  GROUND_GUARD.why = 'left out ahead on this chip: ' + String(gpuName).slice(0, 60);
+  for (const m of GROUND_GUARD.mats) groundDrop(m);
+}
+
 export function makeTerrainMaterial(bodyU) {
   const m = new THREE.ShaderMaterial({
     name: 'pc-terrain',
@@ -1192,9 +1332,21 @@ export function makeTerrainMaterial(bodyU) {
   if (LOOK.oil && BLOOM_FAR) { m.defines = m.defines || {}; m.defines.PC_BLOOMF = 1; Object.assign(m.uniforms, bloomUniforms()); }
   if (LOOK.oil && ROCKFIELD) { m.defines = m.defines || {}; m.defines.PC_ROCKF = 1; Object.assign(m.uniforms, rockUniforms()); if (ROCK_DEBUG) m.defines.PC_ROCKDEBUG = _gf(ROCK_DEBUG); }
   // (the far view's water line: compiled in only with the oil look and ?farwater=1; world/patchgen.js packs aFarW then)
-  if (LOOK.oil && MODE.water && MODE.water.farwater) { m.defines = m.defines || {}; m.defines.PC_FARWATER = 1; }
+  if (LOOK.oil && MODE.water && (MODE.water.farwater || MODE.water.benchw)) {
+    m.defines = m.defines || {}; m.defines.PC_FARWATER = 1; m.uniforms.uFarWaterOn = FARWATER_U.uFarWaterOn;
+    FARWATER_U.uFarWaterOn.value = MODE.water.farwater ? 1 : 0;      // (?bench=water with ?farwater=0: compiled in, laid off)
+    // (and the golden hour in the line, ?fwgold=1: render/farground.js pcFarWaterLay)
+    if (MODE.water.fwgold) { m.defines.PC_FWGOLD = 1; m.uniforms.uFarWaterGold = FARWATER_U.uFarWaterGold; }
+  }
   // (the powers, fire: the ground goes black where the fire passed. Only with ?powers=1 and ?look=oil; see addFire.)
   addFire(m, true);
+  // (the ground's guard, above: what this device's driver refused is left out from the start)
+  if (LOOK.oil) {
+    if (GROUND_FAIL) { m.defines = m.defines || {}; m.defines[GROUND_FAIL] = 1; }
+    GROUND_GUARD.mats.add(m);
+    groundDrop(m);
+    m.addEventListener('dispose', () => GROUND_GUARD.mats.delete(m));
+  }
   return register(m, 'terrain');
 }
 
@@ -1362,6 +1514,17 @@ varying float vCap, vSwell;      // the depth of water here that exists only in 
 #endif
 #endif
 varying vec3 vWake;
+#ifdef PC_WCUT
+// THE WATER'S CUTS (?wcut=1 with the oil look; the speed test's rows: core/bench.js): render/materials.js WCUT. uWCut is a
+// sum of bits. The cuts: 1 the lava's and the cloud sea's work left out where the liquid is neither (0 to the last bit
+// there); 2 calm water's foam and surf left out where the sea is under 2 cm and breaks nowhere (0 there to the last bit);
+// 4 the reflection's march in half its steps beyond 150 m, the eye 60 m up and more (the same answer where it meets
+// nothing, as from the air it does). Rows that only PRICE
+// a part, never a candidate: 8 the water one flat colour, 16 no reflection march, 32 no waves per pixel.
+uniform float uWCut;
+bool pcWCut(int b) { return (int(uWCut + 0.5) & b) != 0; }
+bool pcWHalf = false;
+#endif
 #define PC_PHYS_NO_WAKE
 ${WATER_GLSL}
 #if defined(PC_OIL) && defined(PC_WPAINT)
@@ -1378,6 +1541,11 @@ vec3 pcReflect(vec3 P, vec3 R) {
   vec2 uv = vec2(0.5);
   float conf = 0.0;
   for (int i = 0; i < 12; i++) {
+    #ifdef PC_WCUT
+    // (cut 4: far off, only the odd steps. The march's t is the same number at each, and a ray that meets nothing ends at
+    // the same last step, on the screen or off it, as the whole march does: a line leaves the screen once)
+    if (pcWHalf && (i & 1) == 0) { t *= 1.7; continue; }
+    #endif
     vec3 p = P + R * t;
     vec4 cp = projectionMatrix * vec4(p, 1.0);
     if (cp.w <= 0.0) break;
@@ -1407,6 +1575,10 @@ void main() {
   vDep -= (1.0 - uRunoff.x) * vCap;
   #endif
   if (vDep < 0.0 || vDepth < -0.38 + (texture(uNoise3D, vBody / 2.1).g - 0.5) * 0.14) discard;
+  #ifdef PC_WCUT
+  // (the row that prices the whole of the water's paint: one flat colour, nothing else worked out)
+  if (pcWCut(8)) { pcWrite(pcDensity(vLiq.rgb, 1.9), 0.7, normalize(normalMatrix * normalize(vBody)), -vView.z, 2.0); return; }
+  #endif
   vec3 up = normalize(vBody);
   vec3 Vd = normalize(vToCam);
   float dist = length(vView);
@@ -1426,7 +1598,13 @@ void main() {
   // this distance is dropped (waves smaller than a pixel would shimmer): far water goes flat
   // and is given its whitecaps as a few anchored dabs instead.
   vec2 along;
+  #ifdef PC_WCUT
+  // (the row that prices the waves worked out per pixel: the mesh's own waves and wakes only)
+  vec3 wv = vWake; along = vec2(1.0, 0.0);
+  if (!pcWCut(32)) wv = pcPhysWaterD(vBody, along) + vWake;
+  #else
   vec3 wv = pcPhysWaterD(vBody, along) + vWake;
+  #endif
   #ifdef PC_WWAKE
   // THE PLAYER'S OWN SMALL WAVES, PER PIXEL (the water group, lane W4, ?wakes=2; physics/water.js WAKES2, physics/splash.js):
   // a footfall's ring, a swimmer's strokes and bow wave, a low flight's furrow. Worked out here and not at the mesh's
@@ -1484,7 +1662,14 @@ void main() {
   // the painting, mirrored: soft vertical reflections broken by the ripples
   vec3 nV = normalize(normalMatrix * n);
   vec3 Rv = reflect(normalize(vView), nV);
+  #ifdef PC_WCUT
+  // (only with the eye 60 m and more above the water: from the air the march meets nothing anyway; from the ground a far
+  // bank's trees found one step later could step as the eye moves -- the look director's caution, 22:44)
+  pcWHalf = pcWCut(4) && dist > 150.0 && length(vBody + vToCam) - length(vBody) > 60.0;
+  vec3 hit = pcWCut(16) ? vec3(0.5, 0.5, 0.0) : pcReflect(vView, Rv);      // (16: the row that prices the march)
+  #else
   vec3 hit = pcReflect(vView, Rv);
+  #endif
   vec3 refl = texture(uPrevTex, hit.xy).rgb;
   // (a sea that is running is no mirror: it keeps its own wash and only takes a breath of the sky)
   float rough = smoothstep(0.08, 0.9, sea.x) * (1.0 - vLiqP.y) * (1.0 - vLiqP.x);
@@ -1493,6 +1678,11 @@ void main() {
   // (lava, acid, a sea of cloud) are mostly their own colour
   float mirror = vLiq.a;
   vec3 own = pcDensity(vLiq.rgb, 1.0 + (r3.g - 0.5) * 1.3 + (r1.r - 0.5) * 0.6 - hN * 0.55);   // pigment gathers in the troughs
+  #ifdef PC_WCUT
+  // (cut 1: where the liquid is neither lava nor a sea of cloud every line down to the cloud sea's hollows mixes in by a
+  // weight of 0: left out, four lookups and their arithmetic)
+  if (!pcWCut(1) || vLiqP.x + vLiqP.y > 0.0) {
+  #endif
   // lava: paper-bright where it runs hot, dark crust drifting on it
   vec4 r4 = texture(uNoise3D, vBody / 9.0 + drift * 0.4);
   // (scarlet by the banks where it cools, cadmium orange in the stream, paper-yellow only where it
@@ -1519,6 +1709,9 @@ void main() {
   own = mix(own, vec3(1.0), vLiqP.y * smoothstep(0.42, 0.66, r5.r * 0.7 + r3.b * 0.3));
   own = mix(own, own * uGlaze, vLiqP.y * (1.0 - smoothstep(0.30, 0.52, r5.g)) * 0.6);
   own = mix(own, own * uGlaze, vLiqP.y * (1.0 - smoothstep(-0.9, 0.1, hN)) * 0.5);      // the hollows of a rolling cloud sea
+  #ifdef PC_WCUT
+  }
+  #endif
   // rain stipples the surface: it mirrors less and takes the sky's value
   mirror *= (1.0 - 0.45 * uWx.w) * (1.0 - 0.6 * rough);
   c = mix(own, pcDensity(c * mix(vec3(1.0), vLiq.rgb, 0.35), 1.12 + (r3.g - 0.5) * 0.35 - hN * 0.40), mirror);
@@ -1534,7 +1727,14 @@ void main() {
   // a sea that is running is laid in broken strokes of unequal weight: dark in the hollows
   // between the sets, thin where the backs of the waves take the sky (the strokes are
   // anchored to the planet; seen across the water they lie flat, as strokes on a sea do)
+  #ifdef PC_WCUT
+  // (cut 2: CALM WATER, the sea here under 2 cm and breaking nowhere. Then rough is 0, and every white below -- the crests,
+  // the caps, the white horses, the surf, the swash, the far sea's strokes, the streaks -- is 0 to the last bit: left out)
+  bool calm = pcWCut(2) && sea.x <= 0.02 && sea.w <= 0.0;
+  float band = calm ? 0.0 : (texture(uNoise3D, vBody / 7.3 + 0.21).g - 0.5) * 1.5 + (r3.b - 0.5) * 0.9;
+  #else
   float band = (texture(uNoise3D, vBody / 7.3 + 0.21).g - 0.5) * 1.5 + (r3.b - 0.5) * 0.9;
+  #endif
   c = pcDensity(c, 1.0 + rough * (band * 0.9 - hN * 0.25));
 
   // the bed shows through where the water is shallow or seen from above
@@ -1576,6 +1776,20 @@ void main() {
   // the way the crests lie; whitecaps where it breaks, ragged; surf where it shoals at a shore
   float liq = (1.0 - vLiqP.y) * (1.0 - vLiqP.x);
   float deep = smoothstep(0.04, 0.3, vDep);
+  #ifdef PC_WCUT
+  // (the far sea's two screen widths are taken here, before the branch, where every pixel of a square works them out)
+  vec3 wcD3 = normalize(pcPhysWaterDir(sdir));
+  float wcFq = fwidth(dot(vBody, wcD3)), wcFa = fwidth(dot(vBody, normalize(cross(up, wcD3))));
+  float white = 0.0, farSea = 0.0;
+  if (!calm) {
+  #define PC_WDECL
+  #define PC_FWQ wcFq
+  #define PC_FWA wcFa
+  #else
+  #define PC_WDECL float
+  #define PC_FWQ fwidth(qd)
+  #define PC_FWA fwidth(dot(vBody, A3))
+  #endif
   vec4 r6 = texture(uNoise3D, vBody / 0.62 + drift * 3.0);
   float torn = r6.r * 0.55 + r2.g * 0.45;
   // (beyond the first twenty metres the torn foam is sized to the distance, in octaves that give way to one
@@ -1646,9 +1860,9 @@ void main() {
   // (a sea running high: deeper hollows, paler backs and more white horses, so a gale reads from the shore)
   float gale = smoothstep(0.6, 2.6, sea.x);
   float qd = dot(vBody, D3);
-  float lk = max(0.0, log2(max(13.0 * fwidth(qd), 1.0e-3) / 8.5) / 1.3785);
+  float lk = max(0.0, log2(max(13.0 * PC_FWQ, 1.0e-3) / 8.5) / 1.3785);
   // (far: where a pixel is wider than the brush can draw a wave in, a metre or two of sea)
-  float farSea = smoothstep(0.35, 1.6, fwidth(qd) + fwidth(dot(vBody, A3))) * smoothstep(0.03, 0.22, sea.x) * liq * deep;
+  PC_WDECL farSea = smoothstep(0.35, 1.6, PC_FWQ + PC_FWA) * smoothstep(0.03, 0.22, sea.x) * liq * deep;
   if (farSea > 0.01) {
     float k0 = floor(lk), kf = lk - k0, capTh2 = 0.68 - 0.45 * sea.w - 0.13 * gale;
     float sw = 0.0, wh = 0.0, hol = 0.0;
@@ -1675,7 +1889,7 @@ void main() {
     // white drew its few dashes at a quarter strength, and none read)
     farWhite = farSea * wh * smoothstep(0.008, 0.05, sea.w) * (0.35 + 0.65 * uDayness) * (1.0 - smoothstep(900.0, 2200.0, dist));
   }
-  float white = max(max(max(crest * 0.85, foam) * deep, surf * smoothstep(0.0, 0.03, vDep)) * liq, farWhite);
+  PC_WDECL white = max(max(max(crest * 0.85, foam) * deep, surf * smoothstep(0.0, 0.03, vDep)) * liq, farWhite);
   // (PHYSICS P26: the cap on white water is lifted and the sea's white share, sea.w, runs to 1; the coordinator's ruling:
   // paint whatever share comes as broken foam, streaks and spray, never a flat white area. To 0.15 the caps above are the
   // picture, as they were. Beyond it the crests' foam is blown into streaks along the wind, drawn out twelve to one and
@@ -1695,6 +1909,9 @@ void main() {
     float form = 0.42 + 0.58 * smoothstep(-0.5, 0.6, hN);
     white = max(white, wOver * max(streak * form, closeUp * 0.46 * form * (0.75 + 0.5 * (tornW - 0.5))));
   }
+  #ifdef PC_WCUT
+  }
+  #endif
   glint = max(glint, white);
   c = mix(c, vec3(1.0), glint);
   // (a sea running high keeps its body under the murk: in a gale the air is thick enough to
@@ -1716,6 +1933,7 @@ void main() {
     float wChop = 0.0;       // (how much the sea here is a narrow strait's short chop: lane W2, world/shore.js; 0 elsewhere)
     float wMid = 0.0;        // (how much the far still sea's mid strokes are laid a step off its body: lane W2; 0 elsewhere)
     float wLow = 0.0;        // (how low the eye looks across the water, 0 from the air .. 1 on foot: the new paint's own)
+    float aPx = 99.0;        // (how many pixels tall the lace's rows stand on the screen: the new paint's own, below)
     // (and the churn's own chart, below: it is turned to the current on a far lower floor than the dashes are,
     // because white water must MOVE even in an eddy, where the body of the water is rightly laid still)
     vec2 ach = wch, adx = wdx, ady = wdy;
@@ -1827,11 +2045,22 @@ void main() {
       // (a current's strokes in smaller cells, 8 m near the eye where v37's were 26, so a bend turns each cell's strokes
       // about a nearer middle and they do not bunch into bands: the look director's one way a stroke)
       gWCellMin = mix(8.0, 26.0, still);
+      #ifdef PC_WFLOW
+      // (a current's cells each lie the river's own way at their centre: render/waterflow.js)
+      { vec3 ab = abs(vBody); gWFace = ab.x >= ab.y && ab.x >= ab.z ? (vBody.x < 0.0 ? 1.0 : 0.0) : ab.y >= ab.z ? (vBody.y < 0.0 ? 3.0 : 2.0) : (vBody.z < 0.0 ? 5.0 : 4.0); }
+      gWFlowK = 1.0 - smoothstep(0.3, 0.7, still);
+      #endif
       pcWStrokes(wch, wdx, wdy, dS, v0 * (1.0 - still), wo4.x, aspW, woc3, wr1, wr2, wown);
       gWLens = 0.0; gWCellMin = 26.0;
+      #ifdef PC_WFLOW
+      gWFlowK = 0.0;
+      #endif
       // (the lace: along the current wherever there is one, at the water's own pace, on its own octaves)
       aDir = coh > 0.02 ? fc : kc; aSpd = coh > 0.02 ? v0 : 0.0;
       ao4 = pcStrokeOct4(dist * graze * 1.1, uOilPx.z * 0.40);
+      // (the lace's shorter side on the screen: its row's height, or its length, nine widths foreshortened as the current runs
+      // away from the eye -- F's riffle dots were lace strokes shortened to blobs of two or three pixels)
+      aPx = ao4.x * min(max(rowF, 0.05), 9.0 * lenF) / max(dist * uOilPx.x, 1e-6);
       aoc3 = vec3(ao4.w - ao4.z, wocR);
     } else
     #endif
@@ -2037,7 +2266,8 @@ void main() {
       // about two strokes in seven gold even at its middle, so it is separate gold strokes with the river's body between
       // them; and at a golden hour the light strokes hold back from the sky's cream (a step lighter than the body, warmed,
       // not the mirrored cream sky), so nothing else on the river reads as sand.
-      wspC = min(wspC, 0.28);
+      // (the river's at a golden hour only: the look director, 29 Nov, on the sea at 15.4 h, whose light it had taken)
+      wspC = mix(wspC, min(wspC, 0.28), smoothstep(0.05, 0.4, pcGold()) * (1.0 - step(0.75, vOpen)));
     }
     #endif
     w1 = wr1.y < wspC ? wsun : w1; w2 = wr2.y < wspC ? wsun : w2;
@@ -2104,7 +2334,12 @@ void main() {
       #endif
       {
       float ath = 1.0 - aer * 0.78;
-      c = mix(c, vec3(1.0), mix(step(ath, ar2.x), step(ath, ar1.x), aown) * (0.30 + 0.70 * aer));
+      // (THE LACE'S FLOOR, the new paint: where its rows stand under about three pixels tall the lace is laid as its own mean,
+      // the share of it that is white, not as single white pixels: the look director saw a riffle's line as a band of 2 px
+      // dots, which would sparkle in motion. v37's lace is as it was: aPx stays 99 without the new paint)
+      float lw = mix(step(ath, ar2.x), step(ath, ar1.x), aown);
+      lw = mix(aer * 0.78, lw, smoothstep(2.0, 4.0, aPx));
+      c = mix(c, vec3(1.0), lw * (0.30 + 0.70 * aer));
       }
     }
     #ifdef PC_RUNOFF
@@ -2151,6 +2386,15 @@ void main() {
 }
 `;
 
+// THE WATER'S CUTS (?wcut= with the oil look; the coordinator, 24 Nov 21:36: the owner's phone found the water the second
+// largest cost, 5.3 ms at the brook's bank and at least 4.2 ms from 400 m). Bits of one uniform, uWCut; the shader's own
+// account is at WATER_FRAG's PC_WCUT. The three CUTS, candidates for the default: lava (1), calm (2), march (4); ?wcut=1
+// turns all three on, any other number is its own sum of bits (so ?wcut=2 is the calm cut alone, ?wcut=8 the flat colour).
+// The three PRICING bits (flat, noMarch, noWaves) are the speed test's, never a candidate. Compiled in with the switch, or
+// for the speed test's water table (?bench=water) at whatever the switch says; without either, v37's program to the letter.
+export const WCUT = { cuts: 7, lava: 1, calm: 2, march: 4, flat: 8, noMarch: 16, noWaves: 32 };
+export const WCUT_U = { uWCut: { value: 0 } };
+
 export function makeWaterMaterial(bodyU, skyU) {
   const m = new THREE.ShaderMaterial({
     name: 'pc-water',
@@ -2176,7 +2420,20 @@ export function makeWaterMaterial(bodyU, skyU) {
   if (runoffOn()) { m.defines.PC_RUNOFF = 1; m.uniforms.uRunoff = RUNOFF_U.uRunoff; }
   // (the water's new paint, ?wpaint=2 with the oil look: compiled in behind one uniform the speed test can turn off;
   // without the switch the program is v37's, to the letter. render/waterchunk.js)
-  if (wpaintOn()) { m.defines.PC_WPAINT = 1; m.uniforms.uWPaint = WPAINT.uWPaint; m.uniforms.uWSea = WPAINT.uWSea; benchWPaint(); }
+  if (wpaintOn()) { m.defines.PC_WPAINT = 1; m.uniforms.uWPaint = WPAINT.uWPaint; m.uniforms.uWSea = WPAINT.uWSea; }
+  if (wpaintOn() && waterflowOn()) { m.defines.PC_WFLOW = 1; m.uniforms.uWFlowTex = WFLOW_U.uWFlowTex; m.uniforms.uWFlowO = WFLOW_U.uWFlowO; m.uniforms.uWFlowOn = WFLOW_U.uWFlowOn; }
+  // (the speed test's rows for the new paint, either way from how the run started: render/waterchunk.js benchWPaint)
+  // (the list holds a water material as long as it lives: one a world with water, made once with its ground; if one is ever
+  //  disposed it leaves the list)
+  if (MODE.oil) {
+    WATER_MATS.push(m); benchWPaint();
+    m.addEventListener('dispose', () => { const i = WATER_MATS.indexOf(m); if (i >= 0) WATER_MATS.splice(i, 1); });
+  }
+  // (the water's cuts: WCUT above)
+  if (MODE.oil && MODE.water && (MODE.water.wcut || MODE.water.benchw)) {
+    m.defines.PC_WCUT = 1; m.uniforms.uWCut = WCUT_U.uWCut;
+    WCUT_U.uWCut.value = MODE.water.wcut === 1 ? WCUT.cuts : Math.max(0, MODE.water.wcut | 0);
+  }
   m.userData.pcPainted = true;
   // (R1 W2.4: water drawn in this frame wants last frame's painting kept for the next: post.js finish)
   m.onBeforeRender = () => { PREV.water = true; };

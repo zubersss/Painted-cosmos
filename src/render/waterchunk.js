@@ -14,6 +14,8 @@ import { MODE } from '../data/mode.js';
 import { WATER_BENCH } from '../world/waterhooks.js';
 import { WAKES2 } from '../physics/water.js';
 import { SPLASHES } from '../physics/splash.js';
+import { WFLOW_U, registerWaterflow } from './waterflow.js';
+export { WFLOW_U };
 
 // The new paint is compiled in with the oil look when either water asks for it (read at use: MODE is set after this module
 // runs). Its level is a uniform, one for rivers and ponds (uWPaint, ?wpaint=: 1 the new strokes, the default) and one for
@@ -36,6 +38,14 @@ export function wakesOn() {
   if (MODE.oil && MODE.water && MODE.water.splash >= 1) SPLASHES.on = true;
   return on;
 }
+// THE RIVER'S WAY AT EACH STROKE CELL (render/waterflow.js; the look director's wedges): with the new paint, the oil look and
+// the flow tree's rivers, unless ?wflow=0. The texture is built by the water's frame; the paint reads it (PC_WFLOW).
+export function waterflowOn() {
+  const W = MODE.water;
+  const on = !!(MODE.oil && W && Math.max(W.wpaint, W.wsea || 0) >= 1 && W.rivers && W.wflow !== 0);
+  if (on) registerWaterflow();
+  return on;
+}
 export const WAKE_U = { uWWake: { value: WAKES2.buf }, uWWakeN: { get value() { return WAKES2.live; }, set value(v) { /* (physics owns it) */ } } };
 
 // THE WATER THAT COMES AND GOES WITH THE RAIN (?runoff=1, the water group's lead's contract): the world's wetness now, the
@@ -54,14 +64,29 @@ export const RUNOFF_U = { uRunoff: { get value() { if (_ws) { _ro[0] = _ws.wet; 
 // water material, so one write switches them all.
 export const WPAINT = { uWPaint: { value: 1 }, uWSea: { value: 0 } };
 
-// The speed test's rows for the new paint (WATER-DESIGN.md 6): at the bank and at the shore, v37's paint against the
-// new one, each against its own view's "as set" row. Registered once, and only when the new paint is compiled in.
+// The speed test's rows for the new paint (WATER-DESIGN.md 6; the coordinator, 24 Nov: the table that decides v39.6's
+// water paint): at the brook's bank, the sea shore and the landing's first view, each against its own view's "as set"
+// row, and each ASKING THE OTHER WAY FROM HOW THE RUN STARTED (as the trees' rows do). Started with the new paint
+// (?wpaint=1 or 2): the row lays v37's, by the uniform. Started with v37's (?wpaint=0, the default): the new paint is not
+// compiled in, so the row compiles it into every water material (WATER_MATS, from render/materials.js) and takes it out
+// again after; three.js keeps both programs, so only the first swap compiles, and the row is timed after the table's own
+// settling wait. Registered once, in the oil look.
+export const WATER_MATS = [];
 let benched = false;
+function compileWPaint(level) {
+  for (const m of WATER_MATS) {
+    if (level >= 1) { m.defines.PC_WPAINT = 1; m.uniforms.uWPaint = WPAINT.uWPaint; m.uniforms.uWSea = WPAINT.uWSea; } else delete m.defines.PC_WPAINT;
+    m.needsUpdate = true;
+  }
+  WPAINT.uWPaint.value = level >= 1 ? level : 0;
+}
 export function benchWPaint() {
-  if (benched || !wpaintOn()) return;
+  if (benched || !MODE.oil || !MODE.water) return;
   benched = true;
-  for (const view of ['bank', 'shore']) {
-    WATER_BENCH.push({ name: 'v37 water paint', view, on: () => { WPAINT.uWPaint.value = 0; WPAINT.uWSea.value = 0; }, off: () => { WPAINT.uWPaint.value = lv(MODE.water.wpaint); WPAINT.uWSea.value = lv(MODE.water.wsea || 0); } });
+  const start = lv(MODE.water.wpaint), startS = lv(MODE.water.wsea || 0);
+  for (const view of ['bank', 'shore', 'first']) {
+    if (Math.max(start, startS) >= 1) WATER_BENCH.push({ name: 'v37 water paint', view, on: () => { WPAINT.uWPaint.value = 0; WPAINT.uWSea.value = 0; }, off: () => { WPAINT.uWPaint.value = start; WPAINT.uWSea.value = startS; } });
+    else WATER_BENCH.push({ name: 'new water paint', view, on: () => compileWPaint(1), off: () => compileWPaint(0) });
   }
 }
 
@@ -84,6 +109,28 @@ float pcWHash(vec2 c) { return fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.
 // (the cells' edges waver a little, so no ruled grid shows even where two cells' strokes meet)
 vec2 pcWWob(vec2 ch, float C) { return 0.10 * vec2(sin(ch.y * (6.0 / C)), sin(ch.x * (4.9 / C))); }
 vec2 pcWCellOf(vec2 ch, float C) { return floor(ch / C + pcWWob(ch, C) + 0.5); }
+#ifdef PC_WFLOW
+// THE RIVER'S WAY AT A CELL'S CENTRE (render/waterflow.js: the flow texture in the chart round the eye). gWFlowK: the caller's
+// say how much the water here is a current (0 still: the texture is not read); gWFace: the cube face the pixel lies on.
+// False where the texture has no river there, on another face, or out of its span: the caller's own way stands.
+uniform sampler2D uWFlowTex;
+uniform vec4 uWFlowO;      // the texture's chart origin (m), its span (m), its face
+uniform float uWFlowOn;
+float gWFlowK = 0.0, gWFace = -1.0;
+bool pcWFlowAt(vec2 c, out vec2 d) {
+  d = vec2(1.0, 0.0);
+  if (gWFlowK < 0.5 || uWFlowOn < 0.5 || abs(gWFace - uWFlowO.w) > 0.1) return false;
+  vec2 uv = (c - uWFlowO.xy) / uWFlowO.z;
+  if (any(lessThan(uv, vec2(0.004))) || any(greaterThan(uv, vec2(0.996)))) return false;
+  vec4 t = textureLod(uWFlowTex, uv, 0.0);
+  if (t.a < 0.5) return false;
+  vec2 v = t.rg * (255.0 / 127.0) - (128.0 / 127.0);
+  float l = length(v);
+  if (l < 0.2) return false;
+  d = v / l;
+  return true;
+}
+#endif
 // POINTED ENDS (the look director, 24 Nov, on the sea's near chop: "the new dashes have square ends, so the near chop reads
 // as bricks or tiles; give the dash pointed or rounded ends -- the clip's dabs are pointed at both ends"). 0 square ends,
 // as before; 1 each stroke drawn in to a point over its last 1.3 widths at both ends, the water's body showing past the
@@ -108,6 +155,10 @@ float pcWCellC(float wL, float asp) { return max(gWCellMin, wL * max(66.0, 2.5 *
 // share of the way to the next octave).
 float pcWCand(vec2 ch, vec2 cell, float C, vec2 mC, vec2 d, vec2 n, vec2 tdx, vec2 tdy, vec2 wdx, vec2 wdy, float wL, float asp,
               float spd, vec3 oc, bool fine, out vec3 rnd, out vec3 rndN, out float own, out float pri, out float nOn) {
+  #ifdef PC_WFLOW
+  // (a current's cell lies the river's own way at its centre, one way for every stroke of it: the look director's wedges)
+  { vec2 dC; if (pcWFlowAt(cell * C, dC)) { d = dC; n = vec2(-dC.y, dC.x); tdx = vec2(dot(wdx, d), dot(wdx, n)); tdy = vec2(dot(wdy, d), dot(wdy, n)); } }
+  #endif
   float hf = pcWHash(cell + C * 0.0137);
   vec2 rel = ch - cell * C;
   // (each cell its own pace, a sixth either way, so two cells' strokes never march in step: v33's spread)
@@ -141,6 +192,15 @@ float pcWCand(vec2 ch, vec2 cell, float C, vec2 mC, vec2 d, vec2 n, vec2 tdx, ve
       if (xq < col + (pcHash3(vec2(col, row)).y - 0.5) * 0.6) col -= 1.0;
       else if (xq > col + 1.0 + (pcHash3(vec2(col + 1.0, row)).y - 0.5) * 0.6) col += 1.0;
       own = oL; rndN = pcHash3(vec2(col + (uv.x < 0.5 ? -1.0 : 1.0) + 0.37, row + 0.71));
+      // (and rather than the row's next stroke, the stroke of the row above or below on the pixel's side of the row's middle:
+      // a tip then runs into the neighbouring row's stroke, as overlapping pointed dabs do. With the row's next stroke, past
+      // A's tip the pixel showed B and past B's tip A, and the two wedges made a light X at every junction -- E-W2's
+      // diagnosis and numbers, the strait at 150 m: thin slivers 3.5 to 3.1 %, edges 26 to 24 %, the X mostly gone)
+      float rA = uv.y < 0.5 ? row - 1.0 : row + 1.0; vec3 hA = pcHash3(vec2(rA, 7.31));
+      float xA = (q.x + (q.y - rA - 0.5) * (hA.z - 0.5) * 2.6) / asp + hA.x * 17.0 + 0.5 * rA, cA2 = floor(xA);
+      if (xA < cA2 + (pcHash3(vec2(cA2, rA)).y - 0.5) * 0.6) cA2 -= 1.0;
+      else if (xA > cA2 + 1.0 + (pcHash3(vec2(cA2 + 1.0, rA)).y - 0.5) * 0.6) cA2 += 1.0;
+      rndN = pcHash3(vec2(cA2 + 0.37, rA + 0.71));
     }
   }
   pri = fract(rnd.x * 7.13 + rnd.z * 3.71);

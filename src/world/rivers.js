@@ -776,6 +776,38 @@ class RiverNet {
     this.ms.lakes = now() - t0;
   }
 
+  // ---- THE CURRENT AT A POINT, asked on its own ------------------------------------------------------------------
+  // (W3's paint, 29 Nov: the look director wants every stroke of a river to take ONE way -- "per stroke at its centre best,
+  //  per cell acceptable" -- where today the chart turns with the current pixel by pixel and a bend fans out in wedges. The
+  //  paint's cell is a function of the place (render/chunks.js pcGroundChart), so the mesher can find a vertex's cell
+  //  centre and ask the current THERE: the same answer on every patch and at every level, no seam at a patch's edge, and at
+  //  a meeting of waters the blended way the sample itself gives.) The unit way downstream of the river of the tree nearest
+  //  the unit direction (x, y, z), blended where two meet exactly as sample() blends it, in the body's own axes, laid in the
+  //  ground's tangent plane there: out.x, out.y, out.z; out.d the distance to that river's centre line (m), out.hw its half
+  //  width there (m). FALSE where no river of the tree is in the node (the twigs, the runnels and the far field are not
+  //  asked here: keep the vertex's own current). Uses the net's shared scratch (_hit, _bl): not from inside a sample.
+  currentAt(x, y, z, out) {
+    const o = this.o, R = this.R, g = this.D.g;
+    const node = g.idOf(x, y, z), i0 = this.off[node], i1 = this.off[node + 1];
+    if (!(i1 > i0)) return false;
+    const px = x * R, py = y * R, pz = z * R;
+    const h = this._nearest(px, py, pz, i0, i1, x, y, z);
+    if (h.i < 0) return false;
+    const si = h.i, st = h.t, a = si * 3, d = h.d;
+    const hw = this.sW[si * 2] + (this.sW[si * 2 + 1] - this.sW[si * 2]) * st;
+    let bx = this.sB[a] - this.sA[a], by = this.sB[a + 1] - this.sA[a + 1], bz = this.sB[a + 2] - this.sA[a + 2];
+    if (o.blend > 0 && d < hw + 3 * o.blend) {
+      const bl = this._blend(px, py, pz, i0, i1, d, o.blend, o.blendDir);
+      if (bl.n >= 2) { bx = bl.bx; by = bl.by; bz = bl.bz; }
+    }
+    const ul = Math.sqrt(x * x + y * y + z * z) || 1, ux = x / ul, uy = y / ul, uz = z / ul, r = bx * ux + by * uy + bz * uz;
+    bx -= ux * r; by -= uy * r; bz -= uz * r;
+    const bl2 = Math.sqrt(bx * bx + by * by + bz * bz);
+    if (!(bl2 > 1e-12)) return false;
+    out.x = bx / bl2; out.y = by / bl2; out.z = bz / bl2; out.d = d; out.hw = hw;
+    return true;
+  }
+
   // ---- the sample -------------------------------------------------------------------------------------------------
   sample(S, c) {
     const o = this.o, R = this.R, x = c.x, y = c.y, z = c.z, nA = S.nA.n3, nC = S.nC.n3;
