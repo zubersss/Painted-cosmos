@@ -254,7 +254,7 @@ export const OIL = {
   uLookZ: { value: new THREE.Vector4(110, 70, 0.22, 0.35) },
   // and x how pointed a stroke tip is (the power of its lens; under 1 rounds it to a scallop), y the sky's own brush strokes
   // from the air, gently (the clouds' rework 2 turned 0.45 of them off: dark blotches from 1 km)
-  uLookW: { value: new THREE.Vector4(1.6, 0.15, 0, 0) },
+  uLookW: { value: new THREE.Vector4(1.6, 0.15, 0.8, 0) },      // (z: the middle rings' colour lifted from grey at a golden hour, from the air)
 };
 
 // WHERE THE FIRE HAS BEEN, FOR THE GROUND'S OWN PAINT (the powers, fire; the paint itself is materials.js TERRAIN_FRAG).

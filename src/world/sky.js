@@ -860,6 +860,15 @@ void main() {
       vec3 rose = vec3(0.92, 0.76, 0.68);
       vec3 rosev = mix(rose, clamp(rose * (cl / 0.80), 0.0, 1.0), 0.55);
       cR = mix(cR, rosev, gold * smoothstep(0.55, 0.95, low) * (1.0 - smoothstep(1.5, 3.0, ring)) * 0.55);
+    #ifdef PC_SKYMILE
+      // (the sky from a mile: the middle rings, lilac to peach, glazed over the blue came out a dead grey from 1 km
+      // (0.58, 0.58, 0.63, S 0.08) and the peach weak (S 0.16). From the air at a golden hour their colour is lifted away
+      // from grey, uLookW.z, so the grey reads as a violet-grey and the peach as peach; the blue away from the sun and
+      // the pale gold by it are left as they were. The value is kept: a colour step, not a lighter or darker one.)
+      { float cm = smoothstep(0.5, 1.5, ring) * (1.0 - smoothstep(3.5, 4.5, ring)) * uLookW.z * kY * gold;
+        float lR = dot(cR, vec3(0.3, 0.5, 0.2));
+        cR = clamp(vec3(lR) + (cR - vec3(lR)) * (1.0 + cm), 0.0, 1.0); }
+    #endif
           col = mix(colW, cR, uSkyAir.w);
     }
     {
