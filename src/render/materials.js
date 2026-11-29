@@ -159,6 +159,7 @@ function addFire(m, marks) {
 // comparison. The world calls it once a frame beside the scorch (see this session's report for the one line).
 // (?fireglow=: how strongly a fire's light is laid at all. 1 as chosen; 0 takes it out of the picture altogether,
 //  which is how a before-and-after pair of stills is taken -- the same courtesy the scorch has in ?burn=.)
+const STALK_OLD = (() => { try { return new URLSearchParams(location.search).get('stalk') === '0'; } catch (e) { return false; } })();
 const _fireDial = (() => { try { const q = new URLSearchParams(location.search); return q.has('fireglow') && isFinite(+q.get('fireglow')) ? +q.get('fireglow') : 1; } catch (e) { return 1; } })();
 export const FIREGLOW = {
   uFireA: { value: new THREE.Vector4(0, 0, 0, 0) },      // xyz where the fire burns, in the body's own axes; w how far its light carries (m)
@@ -4396,8 +4397,8 @@ void main() {
     float prof = flick ? (t < 0.25 ? 0.40 : (t < 0.75 ? 1.0 : 0.0)) : (t < 0.25 ? 1.0 : (t < 0.75 ? iPar.y : 0.0));
     float wid = max(iPar.x * mix(0.42, 1.0, smoothstep(2.0, 7.5, di)), wPx * (flick ? 1.7 : 2.3)) * prof * (1.0 + 0.25 * vFlat);
     if (flick && t > 0.25 && t < 0.75) t = 0.34;
-    #ifdef PC_OIL
-    // (A FLOWER'S STALK, the flora lane, ?grass2=0 off; the look director on the denser green wood, 24 Nov: a stalk is a
+    #if defined(PC_OIL) && !defined(PC_STALK_OLD)
+    // (A FLOWER'S STALK, the flora lane, ?stalk=0 off (and with all of ?grass2=0); the look director on the denser green wood, 24 Nov: a stalk is a
     // long thin flick, and as a lancet its upper two thirds ran under a pixel and broke into a dotted chain, which crawls
     // in motion. A thin flick -- a stalk, under 16 mm; a blade is 20 mm or more -- keeps its width to nine tenths of its
     // height, a pixel and a half at the least; and where it would be under about half a real pixel wide it is let go,
@@ -4646,6 +4647,9 @@ export function makeNearMaterial(bodyU) {
     side: THREE.DoubleSide,
   });
   m.userData.pcPainted = true;
+  // (?stalk=0: a flower's stalk as before the flora lane's fix above, a lancet that can break into a dotted chain: v39.7's
+  //  one opt-out for it, the coordinator, 29 Nov, as every new default has its own)
+  if (STALK_OLD) { m.defines = m.defines || {}; m.defines.PC_STALK_OLD = 1; }
   // (the powers, fire: the near strokes -- the grass and the fallen leaves at the feet -- are lit by a fire beside
   //  them, as the ground under them is. They have no scorch of their own: what is burnt is the ground's to paint.)
   addFire(m, false);
