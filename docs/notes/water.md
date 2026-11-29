@@ -13,6 +13,18 @@ review before a step is called done, a short message to the coordinator (session
 The weather group lands the rain field (its section 9.3: `fields.rain` at 32 a face, mm/h, 2 Hz, `rainAt`,
 `rainBetween`, a GPU channel `pcRainAt`): use theirs for rain (the design's `uRainCells[8]` and `rainAt` are replaced).
 
+**STATE (29 Nov, 18:30), NEWEST FIRST.** design-water HEAD 3773788 (pushed). v39.7 (branch v397) carries d7d3fc0.
+- WAITING ON THE OWNER'S PHONE: ?bench=water, 34 rows (all run headless, none failed): the new paint against v37's at the
+  bank, the shore and the first view; ?wcut's three cuts (F PASSED ?wcut=1 as the default IF the phone shows a saving),
+  all three, and the pricing rows (flat colour, no march, no waves) at the bank and from 400 m; the far line from 1 km.
+  Then: flip ?wcut=1 to the default (mode.js W.wcut) if the rows show a saving; say what the pricing rows point at next.
+- 3773788: c.capOnly only with ?runoff (the puddles' leak into C's dry bed; not the v39.7 gate's 37 px, rendered);
+  rivers.js currentAt for W3's one way a stroke cell (W3 writes aFlowC behind wpaint >= 1; ruling sent 29 Nov);
+  ?fwgold=1 the far line's golden hour (built, compiles; needs a better still before F).
+- RUNOFF: C's dry bed is farview 8aba44c (not in this branch; tested on a scratch cherry-pick, the dry-against-storm view
+  rendering 29 Nov); W3's muddy colour still to come. Then ?runoff's default for the coordinator and F.
+- AFTER: the gold still for F; the banding on the confluence view when W3's one way a cell lands (F's later check).
+
 **STATE (24 Nov, 18:45), the short of it.** THE WATER IS LIVE in v39.3 (look-proto 87053ed; merged here 48f1809). Before that, v39.2 shipped WITHOUT the water (the coordinator pulled it at its gate for two
 faults, both now answered); the water goes into v39.3 with the weather. design-water HEAD 792d1f1 = v39.2 (look-proto c7d8d9e)
 merged in (df7c3ba: the ground sample 25 floats, the water's still at 23, the far view's snow at 24; W3's runoff cap and swell
