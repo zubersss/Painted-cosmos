@@ -250,8 +250,11 @@ export const OIL = {
   // bands from the air (6 on foot), z how far a band edge's stroke tips reach (in bands), w the golden hour's rings
   // from the air (5 on foot); uLookZ: x y the stroke tips a circle along the bands' and the rings' edges, z how far a
   // ring's tips reach, w the share of the old slow wander kept from the air
-  uLookY: { value: new THREE.Vector4(1, 7, 0.42, 6) },
-  uLookZ: { value: new THREE.Vector4(64, 40, 0.40, 0.35) },
+  uLookY: { value: new THREE.Vector4(1, 7, 0.22, 6) },
+  uLookZ: { value: new THREE.Vector4(110, 70, 0.22, 0.35) },
+  // and x how pointed a stroke tip is (the power of its lens; under 1 rounds it to a scallop), y the sky's own brush strokes
+  // from the air, gently (the clouds' rework 2 turned 0.45 of them off: dark blotches from 1 km)
+  uLookW: { value: new THREE.Vector4(1.6, 0.15, 0, 0) },
 };
 
 // WHERE THE FIRE HAS BEEN, FOR THE GROUND'S OWN PAINT (the powers, fire; the paint itself is materials.js TERRAIN_FRAG).

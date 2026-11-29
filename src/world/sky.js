@@ -78,6 +78,7 @@ uniform vec4 uLookN;        // w: the air from the air (L5; render/shared.js OIL
 uniform vec4 uLookG;        // x: the golden hour's sky painted by direction and in bands, z: the cloud shell's limb from above thins away (render/shared.js OIL.uLookG)
 uniform vec4 uLookY;        // THE SKY FROM A MILE (?skymile, compiled only when on: PC_SKYMILE): x how strongly (with uLookN.w), y the height bands from the air, z how far a band's stroke tips reach (in bands), w the golden hour's rings from the air (render/shared.js OIL.uLookY)
 uniform vec4 uLookZ;        // and x y the stroke tips a circle along the bands' and the rings' edges, z how far a ring's tips reach, w the share of the old slow wander kept (render/shared.js OIL.uLookZ)
+uniform vec4 uLookW;        // and x how pointed a stroke tip is (the lens's power), y the sky's own brush strokes from the air, gently (render/shared.js OIL.uLookW)
 #endif
 
 vec3 dens(vec3 c, float d) { return clamp(c - (c - c * c) * (d - 1.0), 0.0, 1.0); }
@@ -303,7 +304,7 @@ float pcSkyTips(float x, float s, float k, float amp) {
   float u = s * k + fract(sin(e * 12.9898 + 4.1) * 43758.5453) * k;
   float g = floor(u), f = u - g;
   float h = fract(sin((mod(g, k) + e * 31.7) * 78.233) * 43758.5453);
-  return x + amp * (h * 2.0 - 1.0) * pow(sin(3.14159265 * f), 0.7);
+  return x + amp * (h * 2.0 - 1.0) * pow(sin(3.14159265 * f), uLookW.x);      // (a power over 1 draws the tip to a point: a stroke's end, not a scallop)
 }
 #endif
 void main() {
@@ -388,7 +389,13 @@ void main() {
     // AND THE BRUSH'S OWN STROKES IN IT (the owner: the ice worlds' sky must be streaky and painted). Laid on the
     // bands and under everything else, so cloud, rings and the aurora still pass in front of them. Fading out close
     // to the horizon, where the air itself takes over, and gone under a closed sky, where there is cloud to look at.
+  #ifdef PC_SKYMILE
+    // (the sky from a mile: inside each band, the sky's own brush strokes from the air, GENTLY, uLookW.y. At 0.45 they read
+    // as dark blue blotches from 1 km in the clouds' rework 2; a fraction of that leaves a laid surface, not marks)
+    sky = pcSkyStrokes(sky, d, up, max(max(uSkyOil.w, uSkyFix.y), uLookW.y * kY) * (1.0 - oc) * smoothstep(-0.02, 0.10, e) * (1.0 - uAtmo.x), n2);
+  #else
     sky = pcSkyStrokes(sky, d, up, max(uSkyOil.w, uSkyFix.y) * (1.0 - oc) * smoothstep(-0.02, 0.10, e) * (1.0 - uAtmo.x), n2);
+  #endif
     // (A4: the high cloud, with the 3D clouds on: the map's high cover at the cirrus' height along the view, or the world's own)
     // (only once the 3D clouds have taken over, from the air: seen from the ground in the hybrid, rework 2, they read as
     // pale ghost shapes over the painted sky, not as mare's tails)
