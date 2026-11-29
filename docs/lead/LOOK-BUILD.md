@@ -531,3 +531,14 @@ the owner first. Not started.
   mile survey; W3's river first view (my hold lifted, the wedges next).
 - Open for me: nothing of my own; reviews as they come (E-W2 and W3's sea fixes, W3's wedges, B's ox-eye drifts and
   stone pair, C's far land pair, A2's near-eye shade).
+
+## State at 21:40, 29 Nov
+
+- THE SKY FROM A MILE, FINAL FOR THE OWNER (9d8bf4c, ?skymile=1, off, the sky program only; still to open:
+  build/skymile/skymile10_paleband_greenwood_1km_16.8_off_on_morelift.jpg). After the coordinator's read of step 7:
+  each band edge its own pitch and depth (a third barely broken) and each tip leaning (step 9: the peach behind the
+  mountain back, no single repeated row); then the pale band's lean to the blue-violet goes lilac away from the sun at
+  a golden hour from the air (step 10: the grey band LAVENDER, S 0.08 to 0.16; behind the mountain rose-peach, hue 19
+  to 353; no grey left; noon 0 px against step 9). COUNT: the sky 2,997 off, 3,240 on (+243). The coordinator: good
+  enough to put to the owner; it goes with the lit middle distance, as separate switches, after the ground question.
+- Both of my lanes are done and off. Open: reviews only.
