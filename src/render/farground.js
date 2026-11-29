@@ -937,13 +937,21 @@ vec3 pcFarWaterLay(vec3 c, float dist) {
   // order (render/materials.js WATER_FRAG, "THE GOLDEN HOUR IN THE WATER"): the sky's wash, strongest low down, and the glow
   // by the reflected ray's angle to the sun, before the three tenths of white. The line and the lake beside it turn gold
   // together. pcGold is the sky's own gold (sun height, day, weather, world dial); with ?goldsky=0 (uLookG.x 0) none.
+  // (THE LOOK DIRECTOR'S RULING, 29 Nov, on the first stills: the line and the lake turned together, but moving only in hue
+  //  the line drifted toward the wood's own warm hue and read less against it. So: HALF the warm shift, and only toward the
+  //  sun (side, by the way the eye looks against the sun: 0 looking away, where the line is exactly as it was); and toward
+  //  a low sun a step of VALUE (fwLift 0.08: the line's median +0.06 at 800 m), as the bright sky it mirrors there -- water toward a low sun is the
+  //  brightest thread on the land and reads by value when its hue is near the wood's. Under the lake's own light strokes.)
   vec3 skyc = mix(uSkyHorizon, uSkyZenith, clamp(re * 1.2, 0.0, 1.0));
+  float fwLift = 0.0;
   if (uLookG.x > 0.5 && uFarWaterGold > 0.5) {
     float gW = pcGold();
-    skyc = mix(skyc, vec3(0.92, 0.80, 0.58), gW * mix(0.80, 0.45, smoothstep(0.0, 0.7, re)));
     vec3 sunVw = normalize((viewMatrix * vec4(uSunDirW, 0.0)).xyz);
+    float side = smoothstep(-0.2, 0.7, dot(normalize(vView), sunVw));
+    skyc = mix(skyc, vec3(0.92, 0.80, 0.58), 0.5 * side * gW * mix(0.80, 0.45, smoothstep(0.0, 0.7, re)));
     vec3 RvW = reflect(normalize(vView), normalize(vUpV));
-    skyc = mix(skyc, vec3(0.93, 0.87, 0.72), pow(max(dot(RvW, sunVw), 0.0), 3.0) * 0.60 * uDayness * (1.0 - uWx.x));
+    skyc = mix(skyc, vec3(0.93, 0.87, 0.72), 0.5 * side * pow(max(dot(RvW, sunVw), 0.0), 3.0) * 0.60 * uDayness * (1.0 - uWx.x));
+    fwLift = 0.08 * side * gW;
   }
   skyc = mix(skyc, vec3(1.0), 0.30);
   #else
@@ -953,6 +961,9 @@ vec3 pcFarWaterLay(vec3 c, float dist) {
   // (and a step deeper and bluer: the water's own paint averages its light and dark strokes to this; with the sky's alone
   //  the line came out a step lighter and greyer than the lake beside it, SEEN 18:10: V 0.81 S 0.11 against V 0.71 S 0.17)
   mir *= vec3(0.74, 0.78, 0.82);
+  #ifdef PC_FWGOLD
+  mir = min(mir + fwLift, vec3(1.0));      // (the golden hour's step of value toward the sun: 0 elsewhere)
+  #endif
   vec3 bodyW = mix(mix(uHaze, vec3(1.0), 0.30), vec3(0.45, 0.62, 0.86), 0.5);
   float lw = dot(bodyW, vec3(0.299, 0.587, 0.114)), lc = dot(c, vec3(0.299, 0.587, 0.114));
   bodyW *= 0.70 * lc / max(lw, 1e-3);

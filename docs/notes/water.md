@@ -28,7 +28,8 @@ The weather group lands the rain field (its section 9.3: `fields.rain` at 32 a f
   +0.15 over the body, the rain rings), a broken edge (no ruled lines, no outline). THEN THIS SESSION: the same pair again
   (dry / storm, eye 2.5 m; the place in the section below) and one from about 10 m, on a v397-or-later checkout with its
   own lab.
-- THE GOLD on the far line: seen from 800 m toward a low sun (b88a90a), sent to F to rule. Waiting.
+- THE GOLD on the far line: F ruled soften, lighten, then default: MADE and SEEN (toward the sun the line +0.06 in value,
+  half the warm shift; away from it nothing moves), DEFAULT in the oil look, ?fwgold=0 the opt-out.
 - W3's FLOW TEXTURE (one way a stroke cell) is BUILT on water-paint (2b6e774, e4e37ce): render/waterflow.js, 128 x 12 m
   texels round the eye from currentAt, the five conditions met (from 400 m it changes 0 px: the river takes the pixel's own
   way up there anyway); its confluence A/B is with F. ?bench=water now runs a lane's rows for view '400' too (W3's 'river
@@ -467,6 +468,14 @@ showed NO water with the water branch (`docs/shots/painter/water-air/gate-high-a
   ab.jpg, with 3x crops): from 800 m, 465 px change by more than 24 levels, the line's pixels R +12 G +8 B -6 -- the line
   goes from a cool grey-lavender to a warm pale cream, nearer the lake beside it (itself a pale cream-grey at this hour),
   and with less contrast against the warm wood. From 300 m only 13 px (the line starts at 250 m). Sent to F to rule.
+- F's RULING (21:24): soften it and lighten it, then make it the default: half the warm shift; toward the sun only a step
+  of value (+0.06-0.08, under the lake's own light strokes); away from the sun the line as it was. MADE (pcFarWaterLay):
+  both warm mixes at half weight and times `side` (smoothstep(-0.2, 0.7) of the eye's way against the sun: 0 looking
+  away), and fwLift = 0.08 * side * pcGold() added to the mirror's colour (0.07 first: the line's median value +0.055).
+  SEEN (water-air/farwater-gold2-800m-toward-away.jpg, 17.3 h, sun 8.9 degrees up, weather frozen): toward the sun the
+  line's value p50 0.71 -> 0.77, p90 0.80 -> 0.84 (the lake's own light strokes p90 0.87), its warm gap R-B +6 where it was
+  +18; a lighter cream-grey thread that holds against the wood; looking away from the sun 1 px of 348192 over 12 levels.
+  DEFAULT in the oil look since (F's ruling), ?fwgold=0 the opt-out; sent to F with the stills.
   v39.3 (look-proto 87053ed, the water live) merged in (48f1809): C's flower drifts from the air (aBloom, ?bloomfar) beside the
   line's aFarW; with both on 14 of the 16 attributes. Its 3D clouds now cover much of the 1 km views: later A/Bs with &wx=fair.
 

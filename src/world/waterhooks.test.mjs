@@ -21,8 +21,10 @@ test('the switches: the watercolour game has none; the oil look has the reviewed
   //  paint's curtain fix passed the look director)
   const O = waterFromSearch('?look=oil');
   assert.equal(O.on, true);
-  for (const k of ['rivers', 'lakes', 'ponds', 'puddles', 'fjord', 'falls', 'farwater']) assert.equal(O[k], 1, k);
-  for (const k of ['swell', 'runoff', 'mount', 'splash', 'wpaint', 'fwgold', 'wcut']) assert.equal(O[k], 0, k);
+  for (const k of ['rivers', 'lakes', 'ponds', 'puddles', 'fjord', 'falls', 'farwater', 'fwgold']) assert.equal(O[k], 1, k);
+  for (const k of ['swell', 'runoff', 'mount', 'splash', 'wpaint', 'wcut']) assert.equal(O[k], 0, k);
+  assert.equal(waterFromSearch('?look=oil&fwgold=0').fwgold, 0, 'the far line\'s golden hour: ?fwgold=0 the opt-out');
+  waterFromSearch('?look=oil');
   assert.equal(O.bends, 1);
   // (all six turned off: the oil look's ground water as it was)
   const X = waterFromSearch('?look=oil&rivers=old&lakes=0&ponds=0&puddles=0&fjord=0&falls=0');
