@@ -258,12 +258,16 @@ build only where the look asks: 221040b).
   ?runoff, but the PUDDLES (?puddles=1, on by default) set c.cap too, so it was 1 at every puddle, and C's recipe
   (farview 8aba44c, in v39.7) acts on it: near a river its bed is damp earth, and on a far patch -- where the river's band
   is widened by the patch's footing, `this.foot` -- a puddle tens of metres from a river took the damp bed's colour for the
-  far blue line. FIXED: c.capOnly only with ?runoff=1 (merged into v397 as ad8ac026).
+  far blue line. FIXED: c.capOnly only with ?runoff=1 (merged into v397 as ad8ac026). IT WAS THE 37 PX: the coordinator's
+  re-render at the gate's own frame (936x372): v39.7 with the fix against v39.6, 0 px over 2 levels; v39.7 before against
+  after the fix, exactly the 37 px (max 63) at x 38-76, y 285-304 -- a small pool at the far left, a flat pale green in
+  v39.6 and light blue before the fix. v39.7 fully proved (every visible change has its own switch).
   A FLAWED RENDER, WITHDRAWN: I first reported "the leak is not the 37 px" from two renders that were BOTH served from
   this checkout (tools/lab.mjs serves the checkout ITS OWN SCRIPT lives in, not the folder it is started from: run a
   worktree's own `node tools/lab.mjs` from inside it). Corrected to the coordinator the same evening; the true A/B on a
   v397 checkout with its own lab is below when it lands. The same mistake spoiled my first "v39.7 runnel" stills (they
-  were design-water, which has no PC_RUNOFF paint: the runnel full and clear blue in the dry).
+  were design-water, which has no PC_RUNOFF paint: the runnel full and clear blue in the dry). (My 1024x480 renders
+  could not have shown it anyway: both were the same code.)
 - currentAt(x, y, z, out), world/rivers.js (for W3, who asked which: the averaged current of the patch's own vertices, or
   the river's own): the river of the tree's own way downstream at any place, blended where two meet exactly as sample()
   does, in the tangent plane. So the mesher can find each water vertex's stroke cell (the paint's cell is a function of
