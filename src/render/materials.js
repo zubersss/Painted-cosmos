@@ -1504,6 +1504,7 @@ varying vec2 vTurb;      // x the water's own speed (0: the mesher gave none), y
 uniform float uWPaint;   // the water's new paint (?wpaint=2): 1 on, 0 v37's (the speed test's row); render/waterchunk.js
 varying float vStill;    // how still the water is here, 0 a current .. 1 a pond, a lake, the sea (world/patchgen.js)
 uniform float uWSea;     // the same on the sea and the water at its level (0 v37's, the default; ?wsea=, else ?wpaint=)
+uniform float uWTurn;    // the most a stroke of the sea is turned from its row on the screen (tangent; ?wturn=, degrees): render/waterchunk.js
 varying float vOpen;     // 1 water at the sea's level (the sea, a fjord, a lagoon), 0 rivers, ponds, lakes (world/patchgen.js)
 varying vec3 vCamFwd;    // the eye's forward (body axes; the same over the frame): the sea's strokes foreshortened (lane W2)
 varying vec4 vShore;     // xy the way toward land times its nearness (about 128/255 none), z the narrowest crossing (1500 m a byte; the sea only; world/shore.js, lane W2)
@@ -2041,6 +2042,7 @@ void main() {
       float aspW = still > 0.5 ? mix(10.0, 3.0, wChop) / max(lenF, 0.34) : 6.0;
       // (pointed ends on the sea, the look director's note; ponds and rivers keep square ones until F asks for them there)
       gWLens = smoothstep(0.5, 0.75, vOpen) * step(0.5, still);
+      gWTurn = uWTurn;      // (and each turned a little, stroke by stroke: E-W2 for the look director, the sea laid in strokes, not hair)
       // (a current's strokes in smaller cells, 8 m near the eye where v37's were 26, so a bend turns each cell's strokes
       // about a nearer middle and they do not bunch into bands: the look director's one way a stroke)
       gWCellMin = mix(8.0, 26.0, still);
@@ -2050,7 +2052,7 @@ void main() {
       gWFlowK = 1.0 - smoothstep(0.3, 0.7, still);
       #endif
       pcWStrokes(wch, wdx, wdy, dS, v0 * (1.0 - still), wo4.x, aspW, woc3, wr1, wr2, wown);
-      gWLens = 0.0; gWCellMin = 26.0;
+      gWLens = 0.0; gWTurn = 0.0; gWCellMin = 26.0;
       #ifdef PC_WFLOW
       gWFlowK = 0.0;
       #endif
@@ -2408,7 +2410,7 @@ export function makeWaterMaterial(bodyU, skyU) {
   if (runoffOn()) { m.defines.PC_RUNOFF = 1; m.uniforms.uRunoff = RUNOFF_U.uRunoff; }
   // (the water's new paint, ?wpaint=2 with the oil look: compiled in behind one uniform the speed test can turn off;
   // without the switch the program is v37's, to the letter. render/waterchunk.js)
-  if (wpaintOn()) { m.defines.PC_WPAINT = 1; m.uniforms.uWPaint = WPAINT.uWPaint; m.uniforms.uWSea = WPAINT.uWSea; }
+  if (wpaintOn()) { m.defines.PC_WPAINT = 1; m.uniforms.uWPaint = WPAINT.uWPaint; m.uniforms.uWSea = WPAINT.uWSea; m.uniforms.uWTurn = WPAINT.uWTurn; }
   if (wpaintOn() && waterflowOn()) { m.defines.PC_WFLOW = 1; m.uniforms.uWFlowTex = WFLOW_U.uWFlowTex; m.uniforms.uWFlowO = WFLOW_U.uWFlowO; m.uniforms.uWFlowOn = WFLOW_U.uWFlowOn; }
   // (the speed test's rows for the new paint, either way from how the run started: render/waterchunk.js benchWPaint)
   // (the list holds a water material as long as it lives: one a world with water, made once with its ground; if one is ever
