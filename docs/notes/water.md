@@ -519,15 +519,30 @@ Branch `water-bodies` = lane 0 + look-proto v37.1 + `origin/design-water` (W1's 
   a large far triangle; (3) a flat pale band before a far shore at 150 m (suspected the same). The new sea is greyer and
   flatter than v37 (strait 150 m sd 0.119 against 0.150; it was 0.136 on 7bbbb2a; not attributed: W3's 74ce240, 2ead4a7,
   81988b5 asked). The default re-proven (wsea off against water-paint 2ead4a7: max 0 and 2/255).
-- **IN TEST (scratch wtX = da4a7d2 + uDbg, not committed):** 18 W3's tip X by the adjacent row; 19 a smooth hand-over
-  `smoothstep(0.3, 1.0, vOpen)` for so / kG / wChop / gWLens; 20 = 19 and the open sea always still (`still = max(still,
-  oS)`, suspected cause of the rings: the paint taking the sea for a current); 21 a map (r still, g vOpen, b shw).
+- **WHAT THE SCRATCH TESTS FOUND (29 Nov; my first readings of the three faults were wrong, corrected to F):**
+  - the rings and swirls: the open sea is still water everywhere (debug map); the cause is PHYSICS' sea map (pcPhysSeaDir:
+    the wind's way warped toward a shore with no limit), used by the paint as given. FIXED on water-sea 52d74eb: the paint
+    caps the crests' total turn at 0.61 rad from uPhysWaterDir on the sea (oS); physics untouched (F: in the paint only).
+  - the ruled line at the inlet: NOT my vOpen step (a smooth hand-over changed nothing): the water mesh's own end, a coarse
+    patch (level < 5, < 8 % water) with no water mesh; the same in v37, hidden by its level strokes. W3's (patchgen):
+    fixed on water-paint 19db0a7 (with wsea >= 1 such patches keep sea-level water), merged 891f785; to be seen.
+  - the pale band at 150 m: the far strokes, laid larger to keep rows a few px tall when seen low, were hundreds of px
+    long. FIXED 298e90b: no sea stroke longer on screen than 20x its height (rowF / lenF); also the far sea a third as long
+    from ~1.1 km (F's "combed" note). A full match of length to height made the near strait cobbles: not that.
+  - THE LOST LIGHT (dc029bd, `sea-light-off-one-at-a-time-strait150-coast150.jpg`): W3's 81988b5 (the gold cap AND its
+    wash and light-stroke changes: pcGold is not 0 at 15.4 h here) and my calm values; the overlap and bits fix are not it.
+    W3 kept the cap to the river (e4e37ce, merged 366ad45); the wash and light strokes asked of W3 (not yet). My calm values
+    now from 600 m to 1.5 km out on the sea only (298e90b; F: the 24 Nov ruling was against the checker from the air).
+  - W3's tip fix (the row above/below past a tip, my idea): water-paint e4e37ce. Strait 150 m slivers 3.5 -> 3.1 %, coast
+    4.6 -> 4.2 %. W3 next: never a point thinner than a pixel (the stepped corners), the per-stroke turn (?wturn).
 - MEASURES (scratch `w2/slv.py`, reproduces every earlier number): thin slivers = pixels 0.06 in value lighter or darker
   than both neighbours along x or along y; edges = pixels with a step over 0.06 to the next. Boxes at 960x540: the band
   (60,430,460,540) on the strait from 150 m, the coast (330,400,960,540). Value p5/p95/sd: `w2/vstat.py`.
-- NEXT: read the test; numbers to W3 (the X); if 19/20 pass, put them into water-sea's materials.js (my sea block), re-render
-  the 1 km row and the near crops, to F. After the branches meet (the coordinator's call): the pool's pcThinLayer to W3's
-  pcWStrokes, pcFallMilk and the FALL_ colours into waterchunk.js.
+- NEXT: the final sheet on water-sea 298e90b (+ W3's gold fix if it lands): six rows v37 (a wsea=0 load, the true default)
+  against new (wsea=1), the 1 km detail panel (tiles, coast, bay, the inlet line), value numbers, the default proof (water-sea
+  wsea=0 against water-paint's default); to F. ?wsea stays off until F passes it. Scratch script `w2/final.sh`. After the
+  branches meet (the coordinator's call): the pool's pcThinLayer to W3's pcWStrokes, pcFallMilk and the FALL_ colours into
+  waterchunk.js.
 - Camera places for the falls views: `fallsView(S)` and the scratch `fallcams.mjs` (sea60, sea150, air400, bank, E7).
 
 ## Stations and tools
