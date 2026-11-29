@@ -32,11 +32,11 @@
 // ?canopy=0 takes it out (world/farstand.js reads it): the ground's program is compiled without any of it and the
 // mesher packs nothing new, so the picture is the one before to the bit. Only in the oil look, only on CANOPY_WORLDS.
 import { SEASON, leafNow } from '../data/season.js';
-import { CANOPY, NEEDLE, CANOPY_WORLDS, GROUND_SEASON, ROCKFIELD, canopyOn, BLOOM_FAR, bloomFarOn, bloomPaletteOf } from '../world/farstand.js';
+import { CANOPY, NEEDLE, CANOPY_WORLDS, GROUND_SEASON, ROCKFIELD, canopyOn, bloomFar, bloomFarOn, bloomPaletteOf } from '../world/farstand.js';
 import { MODE } from '../data/mode.js';
 import { pig, dilute, mixc } from '../data/looks/common.js';
 
-export { CANOPY, canopyOn, GROUND_SEASON, ROCKFIELD, BLOOM_FAR };
+export { CANOPY, canopyOn, GROUND_SEASON, ROCKFIELD, bloomFar };
 // ?candab=: the canopy's own dabs against the ground's (0.5: its finer layer is half the ground's finest, its coarser
 // layer the ground's finest). From a few hundred metres up the ground's dab is as big as a whole crown, so the roof's
 // cap and shaded side could not be laid with it; a crown wants three or four strokes across.
@@ -77,10 +77,12 @@ vec2 gSunCh;              // the sun's way along the ground's chart at this pixe
 float gSunE;
 float gSdx, gSdy;         // the stand's screen derivatives, taken in main outside any branch
 vec3 gEye;                // the eye on the body (vBody - vRel: exact, both are the pixel's own)
-float gCan;               // out of pcCanopyAt: 1 this dab is painted by the canopy
+float gCan = 0.0;         // out of pcCanopyAt: 1 this dab is painted by the canopy (0 until it is first asked: the snow's
+                          // strokes call pcGroundAt, which reads it, and never ask)
 vec3 gCanC;               // its colour
 float gCanL;              // its level (pcLevel)
 float gCanLf;             // how far its colour may stray as a leaf's (pcDabTint)
+float gCanUp;             // the sky's facing it set (pcUp), kept across pcGroundAt, which sets its own first (materials.js)
 // the roof seen from this place at all: from above, from high enough, far enough (0 .. 1)
 float pcCanGate(vec3 P) {
   vec3 rel = P - gEye;
@@ -110,21 +112,6 @@ float pcCanFam(vec2 cell, float own) {
   float std = pcHash3(floor(cell / 4.0) + vec2(7.9, 63.1)).x;
   return fract(own * 5.17) < 0.6 ? std : own;
 }
-// one cell's crown: its centre on the chart (m), its radius (m), its height over its neighbours (m), whether it is
-// there, and its numbers
-void pcCanCell(vec2 cell, float keep, float needle, out vec2 C, out float r, out float h, out float has, out vec3 h2) {
-  vec3 h1 = pcHash3(cell + vec2(13.17, 71.31));
-  h2 = pcHash3(cell + vec2(57.71, 3.93));
-  float G = uCanK.x;
-  // (jittered by half a cell, so a crown is at most 0.75 of a cell from its cell's middle and the four nearest cells hold
-  // every crown that can reach a place; crowns 0.5 to 0.73 of a cell in radius pack a closed wood as a closed roof)
-  C = (cell + 0.5 + (h1.xy - 0.5) * 0.50) * G;
-  float nd = pcCanNeedle(cell, h2.x, needle);
-  h2.z = pcCanFam(cell, h2.z);
-  r = G * uCanK.y * (0.80 + 0.38 * h2.y) * mix(1.0, 0.72, nd);
-  h = h1.x * 2.5 + h2.y * 1.5 + nd * 2.0;
-  has = step(h1.z, keep) * (1.0 - 2.0 * nd);      // (+1 a broadleaf, -1 a needle tree, 0 none)
-}
 // A crown's own wash: the far tree's rule (materials.js PROP_VERT, the family run), from its number t and its depth k
 vec3 pcCanWash(float t, float hue, float k) {
   float cF = t < 0.4 ? t * 0.5 : (t < 0.8 ? 0.3 + (t - 0.4) * 0.75 : 0.75 + (t - 0.8) * 1.25);
@@ -135,9 +122,23 @@ vec3 pcCanWash(float t, float hue, float k) {
   vec3 lC = mix(uCanC, mix(pb, uCanC, 0.55) * vec3(0.92, 0.80, 0.84), uCanF.a);
   return mix(mix(lA, lB, hue), lC, k);
 }
+// Whether a crown beside the one on top casts its shadow on this place: a crown at Ck of radius rk and height hk, there if
+// sk is not 0, over a crown on top of height h (a taller crown's shadow falls toward the side away from the sun)
+bool pcCanShade(vec2 ch, vec2 Ck, float rk, float hk, float sk, float h, float cotS, float G) {
+  if (sk == 0.0 || hk <= h) return false;
+  vec2 e = ch + gSunCh * min((hk - h) * cotS, 0.7 * G) - Ck;
+  return dot(e, e) < rk * rk;
+}
 // THE CANOPY AT ONE DAB. P the dab's centre on the body, ch its centre on the chart (m), stand and needle there, floorC
 // the floor's own wash there, landX the land's light there (dot(n, sun) * 0.5 + 0.5), w the dab's cell (m), rnd its
-// numbers. Sets gCan, gCanC, gCanL, gCanLf.
+// numbers, own: a dab of the canopy's own layers (where a floor in the sun is not laid). Sets gCan, gCanC, gCanL, gCanLf
+// (and pcUp, the sky's facing, whenever the dab passes the gate).
+// (WRITTEN SMALL, 29 Nov, for the owner's phone, whose compiler refused the ground's program from the day this came in
+// (docs/lead/2026-11-28-ground-on-adreno.md): every number worked out by the same arithmetic as before, so the same
+// picture, with no local arrays and nothing handed back through out parameters (the four cells' crowns are kept in four-wide vectors; the floor's shadow is asked in the pass
+// that finds the crown on top; a crown's place on the family run is worked out for the crown on top alone), and called
+// from one place in materials.js for the canopy's own layers and the ground's dabs both, where it was written into the
+// program twice.)
 void pcCanopyAt(vec3 P, vec2 ch, float stand, float needle, vec3 floorC, float landX, float w, vec3 rnd, bool own) {
   gCan = 0.0;
   if (gCanOn < 0.5 || stand < 0.02) return;
@@ -185,30 +186,45 @@ void pcCanopyAt(vec3 P, vec2 ch, float stand, float needle, vec3 floorC, float l
     // (where the crowns are only a little larger than a dab they swell toward filling their cells: a dab that big stands
     // for a crown AND the gaps round it, so the floor shows only where the wood itself is open)
     float grow = mix(1.0, 1.45, pf);
-    // the four cells whose crowns can reach this place (a crown is at most 0.75 of a cell from its cell's middle)
+    // the four cells whose crowns can reach this place (a crown is at most 0.75 of a cell from its cell's middle), each
+    // kept in its own place of five four-wide vectors (x y z w the cells 0 1 2 3) for the neighbours' shadows below
     vec2 cb = floor(ch / G - 0.5);
-    vec2 Ck[4]; float rk[4]; float hk[4]; float sk[4]; vec3 nk[4];
+    vec4 kX = vec4(0.0), kY = vec4(0.0), kR = vec4(0.0), kH = vec4(0.0), kS = vec4(0.0);
+    // (the floor between crowns is in the shadow of a crown beside it if that crown covers the place a step toward the
+    // sun: asked of each crown in the same pass)
+    vec2 off = gSunCh * min(10.0 * cotS, 0.7 * G);
+    float shd = 0.0;
+    // the crown on top: its centre, radius, height, whether it is there, its cell and two of its numbers
     int top = -1; float topZ = -1e9;
+    vec2 C = vec2(0.0), cT = vec2(0.0); float r = 0.0, h = 0.0, s = 0.0, nY = 0.0, nZ = 0.0;
     for (int i = 0; i < 4; i++) {
       vec2 cell = cb + vec2(float(i - (i / 2) * 2), float(i / 2));
-      pcCanCell(cell, keep, needle, Ck[i], rk[i], hk[i], sk[i], nk[i]);
-      if (sk[i] == 0.0) continue;
-      vec2 d = ch - Ck[i];
-      float q = dot(d, d) / (rk[i] * rk[i] * grow * grow);
+      // one cell's crown: its centre on the chart (m), its radius (m), its height over its neighbours (m), whether it is
+      // there, and its numbers
+      vec3 h1 = pcHash3(cell + vec2(13.17, 71.31));
+      vec3 h2 = pcHash3(cell + vec2(57.71, 3.93));
+      // (jittered by half a cell, so a crown is at most 0.75 of a cell from its cell's middle and the four nearest cells
+      // hold every crown that can reach a place; crowns 0.5 to 0.73 of a cell in radius pack a closed wood as a closed roof)
+      vec2 Ci = (cell + 0.5 + (h1.xy - 0.5) * 0.50) * G;
+      float nd = pcCanNeedle(cell, h2.x, needle);
+      float ri = G * uCanK.y * (0.80 + 0.38 * h2.y) * mix(1.0, 0.72, nd);
+      float hi = h1.x * 2.5 + h2.y * 1.5 + nd * 2.0;
+      float si = step(h1.z, keep) * (1.0 - 2.0 * nd);      // (+1 a broadleaf, -1 a needle tree, 0 none)
+      bvec4 at = equal(ivec4(i), ivec4(0, 1, 2, 3));
+      kX = mix(kX, vec4(Ci.x), at); kY = mix(kY, vec4(Ci.y), at); kR = mix(kR, vec4(ri), at); kH = mix(kH, vec4(hi), at); kS = mix(kS, vec4(si), at);
+      if (si == 0.0) continue;
+      vec2 dF = ch + off - Ci;
+      if (dot(dF, dF) < ri * ri) shd = 1.0;
+      vec2 d = ch - Ci;
+      float q = dot(d, d) / (ri * ri * grow * grow);
       if (q >= 1.0) continue;
-      float z = hk[i] + rk[i] * 0.5 * sqrt(1.0 - q);      // (the crown's dome over the place: the highest is on top)
-      if (z > topZ) { topZ = z; top = i; }
+      float z = hi + ri * 0.5 * sqrt(1.0 - q);      // (the crown's dome over the place: the highest is on top)
+      // (its place on the family run is worked out below for the crown on top alone, from its cell and its own number)
+      if (z > topZ) { topZ = z; top = i; C = Ci; r = ri; h = hi; s = si; cT = cell; nY = h2.y; nZ = h2.z; }
     }
     if (top < 0) {
       // BETWEEN THE CROWNS: the floor, in the shadow of a crown beside it (the sun's side of this place) or under the
       // roof's shade where the wood is close, and in the sun only at an open stand's edge
-      float shd = 0.0;
-      vec2 off = gSunCh * min(10.0 * cotS, 0.7 * G);
-      for (int i = 0; i < 4; i++) {
-        if (sk[i] == 0.0) continue;
-        vec2 d = ch + off - Ck[i];
-        if (dot(d, d) < rk[i] * rk[i]) shd = 1.0;
-      }
       // (and under a close roof the light hardly reaches the floor at all, whatever the crowns beside it do)
       shd = max(shd, step(fract(rnd.y * 7.3), keep * keep * keep * keep * (1.0 - 0.5 * max(gSunE, 0.0))));
       // (in the shade of the roof the floor is laid in the crowns' own deepest wash over it -- an umber in autumn, a
@@ -221,10 +237,6 @@ void pcCanopyAt(vec3 P, vec2 ch, float stand, float needle, vec3 floorC, float l
       // were teal)
       pcUp = mix(1.0, 0.25, shd);
     } else {
-      vec2 C = Ck[0]; float r = rk[0], h = hk[0], s = sk[0]; vec3 n2 = nk[0];
-      if (top == 1) { C = Ck[1]; r = rk[1]; h = hk[1]; s = sk[1]; n2 = nk[1]; }
-      else if (top == 2) { C = Ck[2]; r = rk[2]; h = hk[2]; s = sk[2]; n2 = nk[2]; }
-      else if (top == 3) { C = Ck[3]; r = rk[3]; h = hk[3]; s = sk[3]; n2 = nk[3]; }
       vec2 d = (ch - C) / r;
       float along = dot(d, gSunCh);
       // the crown's own light: a lit cap toward the sun, the body, the shaded side away from it (seen from above with
@@ -236,21 +248,18 @@ void pcCanopyAt(vec3 P, vec2 ch, float stand, float needle, vec3 floorC, float l
       else if (along < mix(-0.20, -0.42, sunUp)) { xr = 0.42; reg = 4; }
       // (which way the piece of the crown faces the sky: its top fully, its flank half, chunks.js pcUp)
       pcUp = reg == 4 ? 0.55 : 0.90;
-      // and the shadow of a taller neighbour on it
-      for (int i = 0; i < 4; i++) {
-        if (i == top || sk[i] == 0.0 || hk[i] <= h) continue;
-        vec2 e = ch + gSunCh * min((hk[i] - h) * cotS, 0.7 * G) - Ck[i];
-        if (dot(e, e) < rk[i] * rk[i]) { xr = min(xr, 0.33); reg = 5; }
-      }
+      // and the shadow of a taller neighbour on it (the crown on top itself is never taller than h: it is h)
+      if (pcCanShade(ch, vec2(kX.x, kY.x), kR.x, kH.x, kS.x, h, cotS, G) || pcCanShade(ch, vec2(kX.y, kY.y), kR.y, kH.y, kS.y, h, cotS, G) ||
+          pcCanShade(ch, vec2(kX.z, kY.z), kR.z, kH.z, kS.z, h, cotS, G) || pcCanShade(ch, vec2(kX.w, kY.w), kR.w, kH.w, kS.w, h, cotS, G)) { xr = min(xr, 0.33); reg = 5; }
       x = mix(xr, mix(0.58, 0.70, sunUp), pf) + hill;
       ndl = s < 0.0;
       if (ndl) {
         // a needle tree: its own dark green, a step deeper toward its middle, its light a little lower
-        col = mix(uCanN, uCanN2, 0.25 + 0.5 * n2.y);
+        col = mix(uCanN, uCanN2, 0.25 + 0.5 * nY);
         x -= 0.04;
         lf = 0.3;
       } else {
-        col = pcCanWash(n2.z, pcCanFam(floor(C / G), fract(n2.y * 9.7)), xr < 0.5 ? 0.35 : 0.08);
+        col = pcCanWash(pcCanFam(cT, nZ), pcCanFam(floor(C / G), fract(nY * 9.7)), xr < 0.5 ? 0.35 : 0.08);
       }
     }
   }
@@ -274,7 +283,8 @@ void pcCanopyAt(vec3 P, vec2 ch, float stand, float needle, vec3 floorC, float l
       if (inF > 0.5) {
         vec2 fF = textureLod(uShAir, qF.xy * 0.5 + 0.5, 0.5).rg;
         float covF = fF.r * step(fF.g / max(fF.r, 1e-3) - 0.0006, qF.z);
-        if (covF > 0.40 + 0.26 * fract(rnd.y * 5.7)) gCanL = min(gCanL, pcLevel(0.33, 0.03));
+        // (one notch lighter than the neighbour's-shadow level, 0.40 for 0.33, the look director: so the sunlit glades stay bright at 16 h)
+        if (covF > 0.40 + 0.26 * fract(rnd.y * 5.7)) gCanL = min(gCanL, pcLevel(0.40, 0.03));
       }
     }
   #endif
@@ -288,43 +298,9 @@ void pcCanopyAt(vec3 P, vec2 ch, float stand, float needle, vec3 floorC, float l
     gCanL = 2.0;
   #endif
 }
-// THE CANOPY'S OWN LAYERS OF DABS (called in main before the ground's, inside the leaf-dab branch): two layers an octave
-// apart at PC_CAN_DAB and twice that of the ground's finest cell, laid from the top down exactly as the ground's are,
-// each dab a crown's piece (or a floor in the roof's shade) asked at its own centre; a dab on a floor in the sun is left
-// out and the ground's own dabs lay it. What a dab covers whole is finished: the ground's layers under it are not
-// worked out. Adds to main's acc and takes from its rem.
-void pcCanopyLayers(vec2 ch, vec2 dlx, vec2 dly, float o4x, float wpx, vec3 ocl, float rB, float rdx, float rdy, inout vec3 acc, inout float rem) {
-  if (gCanOn < 0.5 || vFarS <= 0.02 || (uOilL.y > 0.5 && uOilL.y < 1.5)) return;
-  // (A CANOPY DAB IS NEVER UNDER ABOUT 3 PIXELS: the look director, 24 Nov. The ground's finest dab is AIMED at the
-  // same width in pixels at every distance (materials.js dabPx, from the stroke size and the picture's lines only), so
-  // the canopy's is PC_CAN_DAB of it everywhere in a frame; on a phone at its smaller picture that came under three
-  // pixels, a grain. There the next octave up is taken, for the whole frame at once: no line where it changes.)
-  // (PC_CAN_FLOOR, ?canfloor=: the floor in pixels, 2.6; 0 none. MEASURED: the phone view of 480 lines aims the
-  // ground's finest dab at 4.0 px, so the canopy's was 2.0; at 720 lines it is 2.99, which is left as it was)
-  float canK = PC_CAN_DAB, aimPx = 0.50 * uOilS.w * uOilA.x * uOilPx.y / 720.0;
-  if (canK * aimPx < PC_CAN_FLOOR) canK *= 2.0;
-  if (canK * aimPx < PC_CAN_FLOOR) canK *= 2.0;
-  for (int LC = 0; LC < 2; LC++) {
-    if (rem < 0.004) break;
-    float wsC = (LC == 0 ? 1.0 : 2.0) * canK, wC = o4x * wsC;
-    vec3 rndC, rndC2; vec2 dsC, ctrC; float covC, has2C;
-    pcDabLayer(ch, dlx, dly, wC, uOilS.z, 4.0 * wpx * uOilS.w * wsC, ocl, LC == 0 ? vec2(0.35, 0.65) : vec2(0.0, 0.35), rndC, ctrC, dsC, covC, rndC2, has2C);
-    if (covC <= 0.0) continue;
-    vec2 dsCA = dsC * min(1.0, 24.0 / max(length(dsC), 1e-3));
-    vec3 PC = pcGroundUnchart(vBody, ctrC, uBodyR) * (rB + rdx * dsC.x + rdy * dsC.y);
-    vec3 nVC = normalize(vNV + gNvdx * dsCA.x + gNvdy * dsCA.y);
-    pcCanopyAt(PC, ctrC, clamp(vFarS + gSdx * dsCA.x + gSdy * dsCA.y, 0.0, 1.0), clamp(vPar.w + gPdx.w * dsCA.x + gPdy.w * dsCA.y, 0.0, 1.0),
-               clamp(vCol.rgb + gCdx.rgb * dsCA.x + gCdy.rgb * dsCA.y, 0.0, 1.0), dot(nVC, gSunV) * 0.5 + 0.5, wC, rndC, true);
-    #ifdef PC_FIRE
-      if (gCan > 0.5 && pcMarksAt(PC).x > 0.3) gCan = 0.0;      // (no crown stands where the fire has been)
-    #endif
-    if (gCan < 0.5) continue;
-    acc += rem * covC * pcTone(pcDabTint(gCanC, rndC, gCanLf), gCanL);
-    rem *= 1.0 - covC;
-    if (has2C > 0.5 && rem >= 0.004) { acc += rem * pcTone(pcDabTint(gCanC, rndC2, gCanLf), gCanL); rem = 0.0; }
-  }
-  gCan = 0.0;
-}
+// THE CANOPY'S OWN LAYERS OF DABS: two layers an octave apart at PC_CAN_DAB and twice that of the ground's finest cell,
+// laid from the top down as the ground's are, are the first two turns of the ground's own loop of layers in main
+// (materials.js TERRAIN_FRAG, canT), so that the one call of pcCanopyAt there serves them and the ground's dabs both.
 // The canopy's mean wash at a pixel, for the ground that shows BETWEEN the dabs (the lighter paint leaves more of it):
 // the crowns' mean colour over the share the roof covers here. rgb the wash, a that share.
 vec4 pcCanopyMean(float stand, float needle) {
@@ -419,15 +395,37 @@ float gRock = 0.0;        // how much this dab is a rock face (set in pcGroundAt
 float gCliff = 0.0;       // this dab is a cliff's rock (0 or 1: whole dabs), set with gRock
 float gGully = 0.0;       // how far into a gully the cliff dab lies: its light goes down (pcGroundAt)
 float gRockLw = 1.0;      // (main) the surface's metres per pixel here (lw): how many pixels a bed spans
-float gRockT = 0.0;       // the rock dab's temperature by its plane: +0.8 lit (warm) .. -1 turned away (cool), pcRockPlanes
+vec3 gRockTm = vec3(1.0); // the rock dab's paint leaned warm or cool by its plane, as a factor (pcRockPlanes, for pcRockTemp)
 float gRockP = 0.0;       // how much the light planes rule this dab: bedded rock only (a cliff, a mountain's face), never snow
-float gCliffU = 0.0;      // 1 while pcCliffC paints the ground BETWEEN the dabs, per pixel (main's bare branch)
 float gFaceOn = 0.0;      // (main) this pixel is steep enough that the upright charts may lay its dabs
 float gFaceD = 0.0;       // (main) the dab being painted lies on an upright chart
 #ifdef PC_ROCKDEBUG
 const float uRockDbg = PC_ROCKDEBUG;
 #endif
 vec2 gFaceP;              // (main) at the pixel: the facing (dot of the normal with up), and the strike's way (0 .. 8, pcStrikeWay)
+// WHAT EVERY ROCK DAB SHARES THIS FRAME, worked out once at the top of main (pcRockOnce): numbers of the uniforms
+// alone, which were worked out inside the functions below, and the compiler copies a function whole into every place it
+// is called (pcGroundAt three times, pcGroundPaint seven: pcRockPlanes four times, pcCliffC four). The same arithmetic in
+// one place, so the program carries it once (28 Nov, to slim the ground's program for the phone's compiler, which refused
+// it at its full size). Only numbers that save more than they hold: each is kept in a register through the whole pixel.
+float gRockLp;            // the full light as the shared pcLevel gives it now (pcRockPlanes)
+vec3 gRockWC;             // the warm lean's colour (pcRockPlanes, for pcRockTemp)
+vec3 gRockMC, gRockMM;    // the coast's mean rock and the mountains' (pcCliffC)
+void pcRockOnce() {
+  gRockLp = pcLevel(0.75, 0.02);
+  // (the warm lean, v2, the look director's numbers: the rock's OWN warm tone's hue (uRockM3, normalised; the sun's
+  // colour is near white at noon, so the first form leaned to almost nothing, rock S median 0.08 to 0.10 at noon,
+  // MEASURED) strengthened 2.2 times; the cool lean 1.25 blue, pcRockPlanes)
+  vec3 wC = uRockM3 / max(dot(uRockM3, vec3(0.3, 0.5, 0.2)), 1e-3);
+  gRockWC = vec3(1.0) + (wC - vec3(1.0)) * 2.2;
+  gRockMC = 0.5 * (mix(uRockC0, uRockC3, 0.28) + mix(uRockC1, uRockC2, 0.4));
+  gRockMM = 0.5 * (mix(uRockM0, uRockM3, 0.4) + mix(uRockM1, uRockM2, 0.3));
+}
+// how much a wash is the land's snow: light and nearly without hue, so a pale cream sand or meadow keeps its pigments
+// (pcGroundPaint, a dab's; main, the ground between the dabs: the one rule in one place)
+float pcSnowWhite(vec3 c) {
+  return smoothstep(0.80, 0.90, min(min(c.r, c.g), c.b)) * (1.0 - smoothstep(0.08, 0.16, max(max(c.r, c.g), c.b) - min(min(c.r, c.g), c.b)));
+}
 
 // L8, THE SLOPE CHART (the look director's line, 24 Nov). On a face the ground's chart is edge-on: it is laid on the
 // sphere seen from straight above, so a metre down a cliff is no distance on it, and every dab stretched into a
@@ -466,29 +464,38 @@ vec2 pcSlopeChart(vec3 pB, vec3 nB, vec3 upB, float cell) {
 // edge: each dab was cut into slivers down the face, SEEN in ?rockdebug=1. The smoothed facing itself does not jump; a
 // dab is cut only where a share passes its number inside it, which is in the bands between, and never on a sheer face.)
 vec2 gFaceK;
-// One layer of the ground's dabs on steep land: the upright charts of the strike's two nearest ways and the ground's
-// own, each dab kept by its own number against the shares. The arguments and out as pcDabLayer's (hB: the pixel's
-// height, rdx, rdy its screen derivatives); face out: 0 the ground's chart, 1 way j, 2 way j + 1. A chart whose share is
-// nothing here is not asked: on a face that runs one of the eight ways, one layer costs one look-up.
+// One layer of the ground's dabs (main's L loop): on steep land the upright charts of the strike's two nearest ways and
+// then the ground's own, each dab kept by its own number against the shares; elsewhere (gFaceOn 0) the ground's own chart
+// alone, exactly as pcDabLayer. The arguments and outs as pcDabLayer's (hB: the pixel's height, rdx, rdy its screen
+// derivatives); face out: 0 the ground's chart, 1 way j, 2 way j + 1. A chart whose share is nothing here is not asked:
+// on a face that runs one of the eight ways, one layer costs one look-up. A dab refused leaves cov 0 (main then reads
+// nothing else of it).
+// (ONE pcDabLayer, asked up to three times in turn: the compiler copies a function whole into every place it is called,
+// and this was three copies of it, two here and main's own for gentle land, with a return from inside the loop. The same
+// charts in the same order with the same numbers, so the same dabs: 28 Nov, to slim the ground's program for the phone's
+// compiler, which refused it.)
 void pcFaceLayer(vec2 ch, vec2 dlx, vec2 dly, float hB, float rdx, float rdy, float w, float asp, float lim,
                  vec3 ocl, vec2 ab, out vec3 rnd, out vec2 ctr, out vec2 ds, out float cov, out vec3 rnd2, out float has2,
                  out float face) {
-  cov = 0.0; face = 0.0; has2 = 0.0; rnd = vec3(0.5); rnd2 = vec3(0.5); ds = vec2(0.0); ctr = ch;
-  vec3 r, r2; vec2 c, d; float cv, h2;
+  cov = 0.0; face = 0.0;
   float j = floor(gFaceP.y);
-  for (int a = 0; a < 2; a++) {
-    float sh = gFaceK.x * (a == 0 ? 1.0 - gFaceK.y : gFaceK.y);
-    if (sh <= 0.0) continue;
-    vec2 ax = pcStrikeAxis(j + float(a));
-    pcDabLayer(vec2(dot(ch, ax), -hB), vec2(dot(dlx, ax), -rdx), vec2(dot(dly, ax), -rdy), w, asp, lim, ocl, ab, r, c, d, cv, r2, h2);
-    if (cv <= 0.0 || fract(r.z * 31.1 + r.x * 7.7) >= sh) continue;
-    rnd = r; ctr = c; ds = d; cov = cv; rnd2 = r2; has2 = h2; face = 1.0 + float(a);
-    return;
+  bool steep = gFaceOn > 0.5;
+  for (int a = steep ? 0 : 2; a < 3; a++) {
+    // (a 0 and 1: the upright charts of ways j and j + 1, each by its share sh; a 2: the ground's own chart)
+    vec2 c0 = ch, cx = dlx, cy = dly;
+    float sh = 1.0;
+    if (a < 2) {
+      sh = gFaceK.x * (a == 0 ? 1.0 - gFaceK.y : gFaceK.y);
+      if (sh <= 0.0) continue;
+      vec2 ax = pcStrikeAxis(j + float(a));
+      c0 = vec2(dot(ch, ax), -hB); cx = vec2(dot(dlx, ax), -rdx); cy = vec2(dot(dly, ax), -rdy);
+    } else if (steep && gFaceK.x >= 1.0) break;
+    pcDabLayer(c0, cx, cy, w, asp, lim, ocl, ab, rnd, ctr, ds, cov, rnd2, has2);
+    if (a < 2) {
+      if (!(cov <= 0.0 || fract(rnd.z * 31.1 + rnd.x * 7.7) >= sh)) { face = 1.0 + float(a); break; }
+    } else if (!steep || !(cov <= 0.0 || fract(rnd.z * 31.1 + rnd.x * 7.7) < gFaceK.x)) break;
+    cov = 0.0;
   }
-  if (gFaceK.x >= 1.0) return;
-  pcDabLayer(ch, dlx, dly, w, asp, lim, ocl, ab, r, c, d, cv, r2, h2);
-  if (cv <= 0.0 || fract(r.z * 31.1 + r.x * 7.7) < gFaceK.x) return;
-  rnd = r; ctr = c; ds = d; cov = cv; rnd2 = r2; has2 = h2;
 }
 // THE LIGHT OF A FACE. On the staircase wall the smoothed facing turns from column to column, and each column was lit
 // apart: stripes of light and shade down a cliff that is one plane (SEEN). A dab of an upright chart is lit as the
@@ -505,7 +512,10 @@ void pcFaceFrame(vec3 nP, vec3 upB, float upSm) {
   gFaceB2 = normalize(nV - gFaceUV * dot(nV, gFaceUV) + vec3(1e-6, 0.0, 0.0));
   gFaceG = pcGroundChartD(vBody, gFaceA2, uBodyR);
 }
-void pcFaceLight(vec2 ch, float face, vec3 upB) {
+// A dab of an upright chart (face 1 or 2, pcFaceLayer): its light, gFaceNV, as above; and, returned, its centre's place
+// on the body, EXACT from the chart (its v is the height there; its u is taken along the strike from the pixel's place
+// on the ground's chart), not carried by screen derivatives. (One function for both, the strike's axis taken once.)
+vec3 pcFaceDab(vec2 ch, vec2 ctr, float face, vec3 upB) {
   vec2 ax = pcStrikeAxis(floor(gFaceP.y) + face - 1.0);
   vec2 n2 = vec2(-ax.y, ax.x);
   n2 *= dot(n2, gFaceG) < 0.0 ? -4.0 : 4.0;
@@ -514,11 +524,6 @@ void pcFaceLight(vec2 ch, float face, vec3 upB) {
   float u = gFaceP.x, sn = sqrt(max(1.0 - u * u, 0.0));
   float c2 = dot(hD, gFaceA2), c3 = dot(hD, cross(upB, gFaceA2));
   gFaceNV = normalize(gFaceUV * u + (gFaceB2 * c2 + cross(gFaceUV, gFaceB2) * c3) * sn);
-}
-// A dab of an upright chart: its centre's place on the body, EXACT from the chart (its v is the height there; its u
-// is taken along the strike from the pixel's place on the ground's chart), not carried by screen derivatives.
-vec3 pcFaceCentre(vec2 ch, vec2 ctr, float face) {
-  vec2 ax = pcStrikeAxis(floor(gFaceP.y) + face - 1.0);
   return pcGroundUnchart(vBody, ch + ax * (ctr.x - dot(ch, ax)), uBodyR) * (uBodyR - ctr.y);
 }
 // THE CLIFF'S ROCK (the coordinator, 24 Nov: the coast's wall must read as rock with strata, a broken top, shade in its
@@ -527,7 +532,11 @@ vec3 pcFaceCentre(vec2 ch, vec2 ctr, float face) {
 // top; gullies down the face where a slow field across it runs high, where the beds are lost under scree and the light
 // goes (gGully); the last metres over the sea wet and dark. A touch of the place's own hue, so a coast and a range
 // differ. Nothing here varies down the face but the beds: the fields are asked at the place with its height taken out.
-vec3 pcCliffC(vec3 Bc, float hB, vec3 rnd, vec3 c, float w) {
+// between: true where it paints the ground BETWEEN the dabs, per pixel (main's bare branch), false for a dab.
+// (It was a global set around main's one call, gCliffU; as an argument written out at each call, the compiler can drop
+// the part a dab never uses from the three copies of this that pcRockWash brings (pcGroundAt is copied three times).
+// The same numbers: 28 Nov.)
+vec3 pcCliffC(vec3 Bc, float hB, vec3 rnd, vec3 c, float w, bool between) {
   vec3 hp = Bc * (uBodyR / max(length(Bc), 1.0));
   vec4 nG = textureLod(uNoise3D, hp / uRockB.y + 0.31, 0.0);
   vec4 nS = textureLod(uNoise3D, hp / (uRockB.y * 4.3) + 0.67, 0.0);
@@ -556,13 +565,11 @@ vec3 pcCliffC(vec3 Bc, float hB, vec3 rnd, vec3 c, float w) {
   vec3 lipC = mix(mix(uRockC0, uRockM0, kM), vec3(1.0), 0.4);
   if (f < 0.10) tone = tone * vec3(0.60, 0.60, 0.66);
   else if (f > 0.89) tone = mix(tone, lipC, 0.6);      // (the lit lip: the only near-white on a face)
-  vec3 meanC = 0.5 * (mix(uRockC0, uRockC3, 0.28) + mix(uRockC1, uRockC2, 0.4));
-  vec3 meanM = 0.5 * (mix(uRockM0, uRockM3, 0.4) + mix(uRockM1, uRockM2, 0.3));
   // (the ground between the dabs is asked per pixel, not per dab: there a bed under about 3 px tall, its seams and lips
   // a fraction of a pixel, came out as a dither of light and dark pixels, the speckle the look director saw on the far
   // faces at 1 km. So under the dabs the beds go WHOLLY to the mean by 3 px, the way a dab's beds go to it by 7.)
-  float kBf = mix(0.85 * kB, 1.0, gCliffU * (1.0 - smoothstep(3.0, 6.0, uRockB.x / max(w, 1e-4))));
-  tone = mix(tone, mix(meanC, meanM, kM), kBf);
+  float kBf = between ? mix(0.85 * kB, 1.0, 1.0 - smoothstep(3.0, 6.0, uRockB.x / max(w, 1e-4))) : 0.85 * kB;
+  tone = mix(tone, mix(gRockMC, gRockMM, kM), kBf);      // (the means: pcRockOnce)
   tone = mix(tone, pcDensity(mix(mix(uRockC1, uRockC2, 0.4), mix(uRockM1, uRockM2, 0.5), kM), 1.15), gGully * 0.75);
   float lc = max(dot(c, vec3(0.3, 0.5, 0.2)), 0.05);
   tone = clamp(tone * mix(vec3(1.0), clamp(c / lc, vec3(0.7), vec3(1.4)), 0.08), 0.0, 1.0);
@@ -599,8 +606,12 @@ vec3 pcRockWash(vec3 c, float up, vec3 Bc, float strata, float dist, vec3 rnd, f
   gRockP = max(gCliff, far * uRockK * (1.0 - sn) * smoothstep(0.35, 0.50, strata));
   gGully = 0.0;
   if (gRock <= 0.0) return c;
-  if (gCliff > 0.5) return pcCliffC(Bc, hB, rnd, c, gRockLw);
-  if (kMt > 0.0) return mix(c, pcCliffC(Bc, hB, rnd, c, gRockLw), gRock * mix(0.65, 1.0, kMt));      // (a mountain's far face: its family, not its wash)
+  // (the cliff's rock asked in ONE place for both: pcGroundAt, which holds this, is copied three times into the program,
+  // and pcCliffC is the rock's biggest piece; the same numbers either way, 28 Nov, for the phone's compiler)
+  if (gCliff > 0.5 || kMt > 0.0) {
+    vec3 cr = pcCliffC(Bc, hB, rnd, c, gRockLw, false);
+    return gCliff > 0.5 ? cr : mix(c, cr, gRock * mix(0.65, 1.0, kMt));      // (a mountain's far face: its family, not its wash)
+  }
   float l = dot(c, vec3(0.3, 0.5, 0.2));
   vec3 rk = mix(vec3(l), c, 0.5);
   if (strata > 0.004) {
@@ -635,29 +646,34 @@ float pcRockPlanes(float lvl, vec3 nV, float sunny) {
   // the eye was all one lit plane, flat grey, SEEN at 420 m at noon)
   // (the side plane less 1.8 and a TEMPERATURE split, the look director's two numbers before v39.3: the lit plane leans
   // to the sun's colour, the side and the away planes to the cool violet shade key, so the two sides read by hue as well
-  // as by value even with the sun behind the eye, gRockT for pcRockTemp)
+  // as by value even with the sun behind the eye: rT, +0.8 lit (warm) .. -1 turned away (cool), taken to pcRockTemp's
+  // factor here, gRockTm, once a dab rather than in each of the paint's copies)
   float s1 = smoothstep(-0.20, -0.10, b), s2 = smoothstep(0.50, 0.60, b);
-  float lp = max(pcLevel(0.75, 0.02) - mix(mix(2.4, 1.8, s1), 0.5, s2) - 0.5 * gGully * (1.0 - s2), 0.0);
-  gRockT = mix(mix(-1.0, -0.75, s1), 0.8, s2);
-  lp = mix(min(lp, 1.0), lp, sunny);
-  return mix(lvl, lp, gRockP);
-}
-// the rock dab's paint leaned warm or cool by its plane (pcRockPlanes' gRockT): toward the sun's own colour a little on
-// the lit plane, toward a cool violet on the shaded ones (the shade key's hue, as the references paint rock in shade)
-// (v2, the look director's numbers: the warm lean is the rock's OWN warm tone's hue (uRockM3, normalised; the sun's
-// colour is near white at noon, so the first form leaned to almost nothing, rock S median 0.08 to 0.10 at noon, MEASURED)
-// strengthened 2.2 times, and the cool lean 1.25 blue)
-vec3 pcRockTemp(vec3 k) {
-  if (gRockP <= 0.0) return k;
-  vec3 wC = uRockM3 / max(dot(uRockM3, vec3(0.3, 0.5, 0.2)), 1e-3);
-  wC = vec3(1.0) + (wC - vec3(1.0)) * 2.2;
+  // (THE NOON LIT PLANE IN TWO VALUES, the look director's ruling for v39.6: with the sun high and behind the eye every face
+  // in view is the lit plane, one value, and the mountain had no form; a painter lights the gentle tops that meet the sun
+  // squarely and keeps the steeper faces 0.6 of a level down, by the face's own dot with the sun at the dab. At a high sun
+  // only (kN), so a low sun keeps its planes as they were. Part of the rock faces, ?rockfield, on.)
+  float kN = smoothstep(0.55, 0.85, dot(gSunV, upV));      // (also the cool lean's noon key below)
+  float lp = max(gRockLp - mix(mix(2.4, 1.8, s1), 0.5, s2) - 0.5 * gGully * (1.0 - s2) - 0.6 * s2 * kN * (1.0 - smoothstep(0.76, 0.84, d)), 0.0);      // (gRockLp: pcLevel(0.75, 0.02), pcRockOnce)
+  float rT = mix(mix(-1.0, -0.75, s1), 0.8, s2);
   // (AT NOON the side and turned-away planes lean further to the cool violet, the look director after v39.4: with the sun
   // high their shade is shallow and the rock read as one grey, S median 0.07 at the noon views, MEASURED; 1.25 blue at a
   // low sun as before, up to the noon key with the sun overhead)
-  float kN = smoothstep(0.55, 0.85, dot(gSunV, normalize(vUpV)));
-  vec3 cool = mix(vec3(0.86, 0.84, 1.25), vec3(0.82, 0.80, 1.34), kN);
-  vec3 t = gRockT > 0.0 ? mix(vec3(1.0), wC, gRockT) : mix(vec3(1.0), cool, -gRockT);
-  return clamp(k * mix(vec3(1.0), t, gRockP), 0.0, 1.0);
+  vec3 cool = mix(vec3(0.86, 0.84, 1.25), vec3(0.82, 0.80, 1.34), kN);      // (kN: above, the same expression)
+  // (and at noon the lit plane's colour is the family's own grey-violet with the warm lean, not a near-neutral warm grey:
+  // rock S median 0.035 at 420 m noon, MEASURED, aimed at about 0.12 to 0.16 by the look director, never pastel)
+  // (the noon lit plane's COLOUR was tried, the family's violet times the warm lean (b7e43a1, ?noonlit): it reached S 0.11
+  // only by turning the rock lavender and losing the warm-lit, cool-shade split; the look director closed it: a front-lit
+  // grey mountain at noon is honest, and at 1 km the air is theirs. The two lit values above stay.)
+  gRockTm = mix(vec3(1.0), rT > 0.0 ? mix(vec3(1.0), gRockWC, rT) : mix(vec3(1.0), cool, -rT), gRockP);
+  lp = mix(min(lp, 1.0), lp, sunny);
+  return mix(lvl, lp, gRockP);
+}
+// the rock dab's paint leaned warm or cool by its plane (pcRockPlanes' gRockTm): toward the sun's own colour a little on
+// the lit plane, toward a cool violet on the shaded ones (the shade key's hue, as the references paint rock in shade;
+// the two colours: pcRockOnce and pcRockPlanes)
+vec3 pcRockTemp(vec3 k) {
+  return gRockP <= 0.0 ? k : clamp(k * gRockTm, 0.0, 1.0);
 }
 #endif`;
 
@@ -697,7 +713,10 @@ void pcBloomAt(vec2 dsA, vec3 rnd) {
   gBloom = 0.0;
   if (uBloomOn < 0.5) return;
   float k = clamp(vBloomK + gBkdx * dsA.x + gBkdy * dsA.y, 0.0, 1.0);
-  if (k <= 0.02 || fract(rnd.z * 23.17 + rnd.y * 5.31) >= 0.9 * k) return;
+  // (near the eye a third as many: at 10 m the drifts' strokes took 46 per cent of the ground and the meadow was a quilt of
+  // flower colour with little green, MEASURED by flora B; the look director wants about 10 to 15 per cent there. 0.3 of the
+  // cover under 60 m, rising to 0.9 by 250 m)
+  if (k <= 0.02 || fract(rnd.z * 23.17 + rnd.y * 5.31) >= mix(0.3, 0.9, smoothstep(60.0, 250.0, length(vView))) * k) return;
   // (far off a dab takes the SLOPE's kind, bloom.js o.fi2, not its drift's own: every dab its own kind made a confetti
   // from 420 m, SEEN by flora B; whole dabs cross over from 250 to 400 m, each by its own number)
   float farK = smoothstep(250.0, 400.0, length(vView));

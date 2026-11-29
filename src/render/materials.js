@@ -6,7 +6,7 @@ import * as THREE from 'three';
 // THE GROUND SEEN FROM THE AIR (group C, the far view): the canopy painted into the ground. Its shader text, its uniforms
 // and its switch (?canopy=) live in render/farground.js; the hooks in the ground's shaders are all inside #ifdef PC_CANOPY, which is set
 // only in the oil look with the switch on.
-import { CANOPY, CANOPY_DEBUG, CANOPY_FARSHADOW, CANOPY_DAB, CANOPY_FLOOR, CANOPY_VERT_DECL, CANOPY_VERT_MAIN, CANOPY_FRAG, canopyUniforms, GROUND_SEASON, SEASON_VERT, SEASON_VERT_MAIN, SEASON_FRAG, seasonUniforms, ROCKFIELD, ROCK_FRAG, rockUniforms, ROCK_DEBUG, BLOOM_FAR, BLOOM_VERT_DECL, BLOOM_VERT_MAIN, BLOOM_FRAG, bloomUniforms, FARWATER_VERT_DECL, FARWATER_VERT_MAIN, FARWATER_FRAG, FARWATER_U } from './farground.js';
+import { CANOPY, CANOPY_DEBUG, CANOPY_FARSHADOW, CANOPY_DAB, CANOPY_FLOOR, CANOPY_VERT_DECL, CANOPY_VERT_MAIN, CANOPY_FRAG, canopyUniforms, GROUND_SEASON, SEASON_VERT, SEASON_VERT_MAIN, SEASON_FRAG, seasonUniforms, ROCKFIELD, ROCK_FRAG, rockUniforms, ROCK_DEBUG, bloomFar, BLOOM_VERT_DECL, BLOOM_VERT_MAIN, BLOOM_FRAG, bloomUniforms, FARWATER_VERT_DECL, FARWATER_VERT_MAIN, FARWATER_FRAG, FARWATER_U, CANOPY_BENCH } from './farground.js';
 import { G, PHYS, PHYSW, PREV, OIL, LOOK, BURNPAINT, register, ensureGlobals, makeBodyUniforms } from './shared.js';
 import { MODE } from '../data/mode.js';
 import { FLORA_GLSL } from '../physics/flora.glsl.js';
@@ -298,6 +298,11 @@ ${BLOOM_VERT_MAIN}
 
 const TERRAIN_FRAG = /* glsl */`
 ${FRAG_PARS}
+// (?groundfail=<part>: breaks this program on purpose while that part is compiled in, so the ground's guard can be SEEN
+//  to work on a machine whose driver takes everything: GROUND_GUARD below)
+#if (defined(PC_GFAIL_FARWATER) && defined(PC_FARWATER)) || (defined(PC_GFAIL_ROCK) && defined(PC_ROCKF)) || (defined(PC_GFAIL_SEASON) && defined(PC_SEASONG)) || (defined(PC_GFAIL_CANOPY) && defined(PC_CANOPY)) || defined(PC_GFAIL_ALL)
+  #error the ground guard's test: this program is broken on purpose
+#endif
 varying vec3 vBody;
 varying vec3 vAnch;
 varying vec3 vNV;
@@ -446,7 +451,7 @@ void pcGroundAt(vec2 ds, float w, vec3 rnd, out vec3 c, out float lvl, out float
   vec4 parC = vPar + gPdx * dsA.x + gPdy * dsA.y;
   vec3 nVc = normalize(vNV + gNvdx * dsA.x + gNvdy * dsA.y), nLc = normalize(vNL + gNldx * dsA.x + gNldy * dsA.y);
   #ifdef PC_ROCKF
-    if (gFaceD > 0.5) nVc = gFaceNV;        // (a dab of an upright chart is lit as a plane along the strike, render/farground.js pcFaceLight)
+    if (gFaceD > 0.5) nVc = gFaceNV;        // (a dab of an upright chart is lit as a plane along the strike, render/farground.js pcFaceDab)
   #endif
   c = mix(col2C, colC.rgb, gMid);                  // (far away the forest floor is its canopy)
   // (the lighter paint looks up no noise for a dab: its hue and weight vary by the dab's own numbers alone, pcGroundPaint)
@@ -505,9 +510,10 @@ void pcGroundAt(vec2 ds, float w, vec3 rnd, out vec3 c, out float lvl, out float
     lvl -= sqrt(gMark.z) * 0.95 + gMark.y * 0.35;
   #endif
   #ifdef PC_CANOPY
-    // (the far view: is this dab a crown of the wood's roof seen from above, render/farground.js; asked at the dab's own
-    // centre with the stand and the needle share carried there, the floor's own wash and the land's own light)
-    pcCanopyAt(Bc, gCtrCh, clamp(vFarS + gSdx * dsA.x + gSdy * dsA.y, 0.0, 1.0), clamp(parC.w, 0.0, 1.0), colC.rgb, x, w, rnd, false);
+    // (the far view: whether this dab is a crown of the wood's roof seen from above was asked in main just before this,
+    // by the one call of render/farground.js pcCanopyAt there, with these same numbers worked out the same way; the sky's
+    // facing it set then, which the line that sets this dab's own above has written over, is put back)
+    if (gCan > 0.5) pcUp = gCanUp;
     #ifdef PC_FIRE
       if (gMark.x > 0.3) gCan = 0.0;      // (no crown stands where the fire has been)
     #endif
@@ -538,12 +544,10 @@ vec3 pcGroundPaint(vec3 c, vec3 leaf, float fk, vec3 rnd, float snowC, float lvl
     if (uRockDbg > 1.5 && uRockDbg < 3.5) { float uq = dot(normalize(vNL), normalize(vBody)); vec3 nF = normalize(cross(gBdx, gBdy)); float uf = abs(dot(nF, normalize(vBody))); float q = uRockDbg > 2.5 ? uf : uq; return q < 0.3 ? vec3(0.5, 0.0, 0.0) : q < 0.5 ? vec3(1.0, 0.1, 0.1) : q < 0.64 ? vec3(1.0, 0.6, 0.1) : q < 0.8 ? vec3(1.0, 1.0, 0.2) : q < 0.86 ? vec3(0.2, 0.9, 0.2) : vec3(0.3); }
     if (gFaceOn > 0.5) return (gFaceD > 0.5 ? (gCliff > 0.5 ? vec3(1.0, 0.15, 0.1) : vec3(1.0, 0.7, 0.1)) : (gCliff > 0.5 ? vec3(0.1, 0.25, 1.0) : vec3(0.1, 0.9, 1.0))) * (0.55 + 0.45 * rnd.x);
   #endif
-  #ifdef PC_CANOPY
-    // (a dab of the painted canopy: the crown's own wash in the crown's own light, one flat colour, render/farground.js)
-    if (gCan > 0.5) return pcTone(pcDabTint(gCanC, rnd, gCanLf), gCanL);
-  #endif
+  // (a dab of the painted canopy: the crown's own wash in the crown's own light, one flat colour, render/farground.js;
+  // laid below with the flowers', ONE TINT AND ONE TONE)
   #ifdef PC_BLOOMF
-    if (gBloom > 0.5) return pcTone(pcDabTint(gBloomC, rnd, 0.2), lvl);      // (a flower of a drift, whole, in its own light: render/farground.js)
+    float lvB = lvl;      // (a flower of a drift, whole, in its own light: render/farground.js; laid below, ONE TINT AND ONE TONE)
   #endif
   float f = step(1.0 - fk, fract(rnd.z * 13.7));
   // (bare ground and grass, where no leaf has fallen: a dab is the ground's colour or one of its two neighbouring
@@ -559,29 +563,47 @@ vec3 pcGroundPaint(vec3 c, vec3 leaf, float fk, vec3 rnd, float snowC, float lvl
     // the pastel confetti on the lit snowy ridges, SEEN by the look director at the alpine meadow from 420 m. The snow keeps
     // its light and its shade, in bigger patches by the land's own snow.)
     // (snow: light and nearly without hue, so a pale cream sand or meadow keeps its pigments)
-    float snW = smoothstep(0.80, 0.90, min(min(c.r, c.g), c.b)) * (1.0 - smoothstep(0.08, 0.16, max(max(c.r, c.g), c.b) - min(min(c.r, c.g), c.b)));
+    float snW = pcSnowWhite(c);      // (render/farground.js)
     cg = mix(cg, c, max(max(0.5 * gRock, gCliff), snW));      // (a cliff's dab keeps its bed's tone: no stray pigment)
     lvl -= (1.0 - f) * step(0.58, fract(rnd.x * 11.1)) * 0.9 * step(1.5, lvl) * (1.0 - gRock) * (1.0 - snW);
     // (but each snow dab keeps a value step of its own, a little lighter or darker by its number, no hue: laid as one flat
     // paint the brightest lit snow ran as a smooth ramp, a fifth of its steps 0.005 to 0.03 of lightness, faintly a glow;
     // the look director by R3.7: light in steps with clean edges, white laid in flat touches)
     lvl += (floor(fract(rnd.x * 7.3) * 3.0) - 1.0) * 0.22 * snW;
-    vec3 k = pcDabTint(mix(cg, leaf, f), mix(rnd, vec3(0.5), max(0.5 * gRock, snW)), f);
+    vec3 dC = mix(cg, leaf, f), dR = mix(rnd, vec3(0.5), max(0.5 * gRock, snW));
   #else
   lvl -= (1.0 - f) * step(0.58, fract(rnd.x * 11.1)) * 0.9 * step(1.5, lvl);
-  vec3 k = pcDabTint(mix(cg, leaf, f), rnd, f);
+  vec3 dC = mix(cg, leaf, f), dR = rnd;
   #endif
-  k = mix(pcWetWash(k, 1.0 - snowC), mix(vec3(0.94, 0.955, 1.0), vec3(0.86, 0.90, 1.0), rnd.x * 0.6), snowC);
-  #ifdef PC_ROCKF
-    // (the land's snow laid in two flat paints, white or a pale blue by the dab's number: the wash under it drifts a little
-    // from point to point, and dab to dab that drift was the smooth ramp the look director measured on the lit snow)
-    k = mix(k, step(0.6, fract(rnd.x * 3.7)) > 0.5 ? vec3(0.88, 0.91, 1.0) : vec3(0.95, 0.96, 1.0), snW);
-    k = mix(pcRockTemp(k), k, snowC);       // (a rock face warm in its lit plane, cool violet in its shade: render/farground.js)
+  float dL = f;
+  // (ONE TINT AND ONE TONE: a flower's dab of a drift takes this tint and this tone with its own colour, number and level,
+  // and nothing else of the ground's. Written as its own early return it was a second copy of both at each of the three
+  // places the ground's paint is written into the program: 2,342 of the drifts' 2,389 instructions, MEASURED with
+  // tools/shadercount on r2; the owner's phone refused the ground at 19.2k. The same arithmetic, the same picture.)
+  #ifdef PC_BLOOMF
+    bool flw = gBloom > 0.5;
+    if (flw) { dC = gBloomC; dR = rnd; dL = 0.2; lvl = lvB; }
+  #else
+    bool flw = false;
   #endif
+  #ifdef PC_CANOPY
+    if (gCan > 0.5) { dC = gCanC; dR = rnd; dL = gCanLf; lvl = gCanL; flw = true; }      // (the crown's, first as it was: no flower stands under a crown)
+  #endif
+  vec3 k = pcDabTint(dC, dR, dL);
+  if (!flw) {
+    k = mix(pcWetWash(k, 1.0 - snowC), mix(vec3(0.94, 0.955, 1.0), vec3(0.86, 0.90, 1.0), rnd.x * 0.6), snowC);
+    #ifdef PC_ROCKF
+      // (the land's snow laid in two flat paints, white or a pale blue by the dab's number: the wash under it drifts a little
+      // from point to point, and dab to dab that drift was the smooth ramp the look director measured on the lit snow)
+      k = mix(k, step(0.6, fract(rnd.x * 3.7)) > 0.5 ? vec3(0.88, 0.91, 1.0) : vec3(0.95, 0.96, 1.0), snW);
+      k = mix(pcRockTemp(k), k, snowC);       // (a rock face warm in its lit plane, cool violet in its shade: render/farground.js)
+    #endif
+  }
   // (GRASS in the shade is a deep green, its own colour laid heavier with half the cool key over it, as a leaf's shade
   // is; under the key whole a shaded meadow was a violet-brown floor: the owner's references of 2026-11-16 have the
   // shade on grass blue-green. Only where the stroke's wash is green; earth, litter, rock and snow shade as they did.)
   vec3 tn = pcTone(k, lvl);
+  if (flw) return tn;
   float grn = smoothstep(0.02, 0.10, k.g - max(k.r, k.b)) * (1.0 - snowC);
   if (grn > 0.0) tn = mix(tn, mix(pcShadeLeaf(k), tn, smoothstep(1.2, 2.0, lvl)), grn);
   #ifdef PC_FIRE
@@ -727,6 +749,9 @@ void main() {
   #ifdef PC_BLOOMF
     gBkdx = dFdx(vBloomK); gBkdy = dFdy(vBloomK);
   #endif
+  #ifdef PC_ROCKF
+    pcRockOnce();       // (what every rock dab shares this frame, worked out once: render/farground.js)
+  #endif
   float wpx = uOilA.x * uOilPx.y / 720.0;
   vec3 c, leaf; float lvl, snowC, canopy;
   vec3 acc;
@@ -858,22 +883,57 @@ void main() {
   // left to the ground's own colour)
   if (uOilL.y > 0.5 && uOilL.y < 1.5) rem = 0.0;
   #ifdef PC_CANOPY
-    // (the far view: the wood's roof first, in its own smaller dabs; what it covers whole is finished, render/farground.js)
-    pcCanopyLayers(ch, dlx, dly, o4.x, wpx, ocl, rB, rdx, rdy, acc, rem);
-  #endif
+    // (THE FAR VIEW: the wood's roof is laid FIRST, in its own smaller dabs, by two more turns of this same loop -- T 0
+    // and 1, the ground's layers 0 and 1 at canK of their size -- each dab a crown's piece (or a floor in the roof's
+    // shade) asked at its own centre, from the top down as the ground's are; a dab on a floor in the sun is left out and
+    // the ground's own dabs lay it. What a dab covers whole is finished: the ground's three layers under it, T 2 to 4,
+    // are not worked out. render/farground.js. It is one loop, and not the roof's own loop before this one, so that
+    // pcCanopyAt is written into the program once: twice, it was the biggest part of the ground's program that the
+    // owner's phone refused, docs/lead/2026-11-28-ground-on-adreno.md.)
+    // (A CANOPY DAB IS NEVER UNDER ABOUT 3 PIXELS: the look director, 24 Nov. The ground's finest dab is AIMED at the
+    // same width in pixels at every distance (dabPx above), so the canopy's is PC_CAN_DAB of it everywhere in a frame;
+    // on a phone at its smaller picture that came under three pixels, a grain. There the next octave up is taken, for
+    // the whole frame at once: no line where it changes. PC_CAN_FLOOR, ?canfloor=: the floor in pixels, 2.6; 0 none.
+    // MEASURED: the phone view of 480 lines aims the ground's finest dab at 4.0 px, so the canopy's was 2.0; at 720
+    // lines it is 2.99, which is left as it was)
+    float canK = PC_CAN_DAB;
+    if (canK * dabPx < PC_CAN_FLOOR) canK *= 2.0;
+    if (canK * dabPx < PC_CAN_FLOOR) canK *= 2.0;
+    bool canL = !(gCanOn < 0.5 || vFarS <= 0.02);
+  for (int T = 0; T < 5; T++) {
+    bool canT = T < 2;
+    int L = canT ? T : T - 2;
+  #else
   for (int L = 0; L < 3; L++) {
+  #endif
     if (rem < 0.004) break;
+    #ifdef PC_CANOPY
+      if (canT && !canL) continue;
+    #endif
     if (L == 2 && uOilL.x > 0.5) break;
     float ws = L == 0 ? 1.0 : L == 1 ? 2.0 : 4.0, w = o4.x * ws;
+    #ifdef PC_CANOPY
+      if (canT) { ws *= canK; w = o4.x * ws; }
+    #endif
     vec3 rnd, rnd2; vec2 ds, ctr; float cov, has2;
     #ifdef PC_ROCKF
-      float faceD = 0.0;
-      if (gFaceOn > 0.5) pcFaceLayer(ch, dlx, dly, rB - uBodyR, rdx, rdy, w, uOilS.z, 4.0 * wpx * uOilS.w * ws, ocl,
-                                     L == 0 ? vec2(0.35, 0.65) : L == 1 ? vec2(0.0, 0.35) : vec2(1.0, -1.0), rnd, ctr, ds, cov, rnd2, has2, faceD);
-      else
-    #endif
+      // (on gentle land pcFaceLayer is pcDabLayer itself: one copy of it in the program for both, render/farground.js)
+      // (and the canopy's own two turns are never laid on an upright chart -- the roof is seen from above -- so for them
+      //  pcFaceLayer, which asks gFaceOn, is told the land is gentle: the merge of the two slimmings, 29 Nov)
+      float faceD;
+      #ifdef PC_CANOPY
+        float faceOn0 = gFaceOn;
+        if (canT) gFaceOn = 0.0;
+      #endif
+      pcFaceLayer(ch, dlx, dly, rB - uBodyR, rdx, rdy, w, uOilS.z, 4.0 * wpx * uOilS.w * ws, ocl,
+                  L == 0 ? vec2(0.35, 0.65) : L == 1 ? vec2(0.0, 0.35) : vec2(1.0, -1.0), rnd, ctr, ds, cov, rnd2, has2, faceD);
+      #ifdef PC_CANOPY
+        gFaceOn = faceOn0;
+      #endif
+    #else
     pcDabLayer(ch, dlx, dly, w, uOilS.z, 4.0 * wpx * uOilS.w * ws, ocl,
                L == 0 ? vec2(0.35, 0.65) : L == 1 ? vec2(0.0, 0.35) : vec2(1.0, -1.0), rnd, ctr, ds, cov, rnd2, has2);
+    #endif
     if (cov <= 0.0) continue;
     gCtrB = pcGroundUnchart(vBody, ctr, uBodyR) * (rB + rdx * ds.x + rdy * ds.y);
     #ifdef PC_CANOPY
@@ -883,12 +943,46 @@ void main() {
       gFaceD = faceD;
       // (a dab of an upright chart: its centre's place from its own chart, and its place on the ground's chart)
       if (faceD > 0.5) {
-        gCtrB = pcFaceCentre(ch, ctr, faceD);
-        pcFaceLight(ch, faceD, upB);
+        gCtrB = pcFaceDab(ch, ctr, faceD, upB);
         #ifdef PC_CANOPY
           gCtrCh = ch + dlx * ds.x + dly * ds.y;
         #endif
       }
+    #endif
+    #ifdef PC_CANOPY
+      // (THE FAR VIEW: is this dab a crown of the wood's roof seen from above, render/farground.js pcCanopyAt; asked at
+      // the dab's own centre with the stand and the needle share carried there, the floor's own wash and the land's own
+      // light, each worked out exactly as pcGroundAt works it out for itself -- the roof's own dabs (canT) the same way,
+      // never on an upright chart. A dab of the roof's own layers that is no crown or shaded floor ends here.)
+      vec2 dsK = ds * min(1.0, 24.0 / max(length(ds), 1e-3));
+      #ifdef PC_ROCKF
+        if (gFaceD > 0.5) dsK = vec2(0.0);
+      #endif
+      vec3 nVK = normalize(vNV + gNvdx * dsK.x + gNvdy * dsK.y);
+      #ifdef PC_ROCKF
+        if (gFaceD > 0.5) nVK = gFaceNV;
+      #endif
+      pcCanopyAt(!canT && gCtrB.x > 1e20 ? vBody + gBdx * ds.x + gBdy * ds.y : gCtrB, gCtrCh, clamp(vFarS + gSdx * dsK.x + gSdy * dsK.y, 0.0, 1.0),
+                 clamp((vPar + gPdx * dsK.x + gPdy * dsK.y).w, 0.0, 1.0), clamp(vCol + gCdx * dsK.x + gCdy * dsK.y, 0.0, 1.0).rgb,
+                 dot(nVK, gSunV) * 0.5 + 0.5, w, rnd, canT);
+      gCanUp = pcUp;
+      if (canT) {
+        #ifdef PC_FIRE
+          if (gCan > 0.5 && pcMarksAt(gCtrB).x > 0.3) gCan = 0.0;      // (no crown stands where the fire has been)
+        #endif
+        if (gCan < 0.5) continue;
+        #ifdef PC_ROCKDEBUG
+          // (?rockdebug=: the paint below lays its flat colours before a canopy dab, so the roof's own are laid here)
+          acc += rem * cov * pcTone(pcDabTint(gCanC, rnd, gCanLf), gCanL);
+          rem *= 1.0 - cov;
+          if (has2 > 0.5 && rem >= 0.004) { acc += rem * pcTone(pcDabTint(gCanC, rnd2, gCanLf), gCanL); rem = 0.0; }
+          continue;
+        #endif
+      }
+      // (a dab of the roof's own layers has no ground of its own to work out: the paint below lays a canopy dab first of
+      // all, pcGroundPaint, in its own colour and light, and reads nothing else; so it goes straight there, and the paint
+      // is written into the program once for the roof's dabs and the ground's both)
+      if (!canT)
     #endif
     pcGroundAt(ds, w, rnd, c, lvl, snowC, leaf, canopy);
     // (under trees the floor is nearly all fallen leaves, with the earth dark between: the clip's. A world may keep
@@ -934,9 +1028,7 @@ void main() {
       // (on a cliff the ground between the dabs is the cliff's rock at the pixel's own place, render/farground.js)
       float clP = smoothstep(0.66, 0.50, gFaceP.x) * smoothstep(0.05, 0.20, 1.0 - vCol.a) * gFaceOn;
       if (clP > 0.0) {
-        gCliffU = 1.0;
-        bareC = mix(bareC, pcCliffC(vBody, rB - uBodyR, vec3(0.5), bareC, lw), clP);
-        gCliffU = 0.0;
+        bareC = mix(bareC, pcCliffC(vBody, rB - uBodyR, vec3(0.5), bareC, lw, true), clP);
         lvl0 = mix(lvl0, min(lvl0, 0.9), gGully * clP);
         // (and it takes the dabs' own light planes and their warm and cool lean, at the pixel's facing: in plain daylight
         // it was lighter and bluer than the planes around it, so every gap between the dabs on a far face read as a pale
@@ -947,7 +1039,7 @@ void main() {
     #ifdef PC_ROCKF
       // (and between the dabs the land's snow is the snow's own white, not the wash's smooth drift: from 420 m a fifth of the
       // bright snow is these gaps, and their drift from point to point read as an airbrushed glow, R3.7)
-      { float snB = smoothstep(0.80, 0.90, min(min(bareC.r, bareC.g), bareC.b)) * (1.0 - smoothstep(0.08, 0.16, max(max(bareC.r, bareC.g), bareC.b) - min(min(bareC.r, bareC.g), bareC.b)));
+      { float snB = pcSnowWhite(bareC);
         bareC = mix(bareC, vec3(0.95, 0.96, 1.0), snB); }
     #endif
     vec3 bare = pcTone(bareC, lvl0);
@@ -1168,6 +1260,70 @@ void main() {
 #endif
 `;
 
+// THE GUARD ON THE GROUND'S PROGRAM (the coordinator, 28 Nov). The owner's phone (Adreno 740) drew NO GROUND at all on
+// v39.5: the grass, the trees and the water stood over the sky's haze, and its own speed test priced the ground's paint
+// at nothing from the air (v38: 8.9 ms). Every desktop and software GPU drew it, and by count the program fits a phone's
+// limits: so the phone's driver refuses something in the ground's program, which since v38 has grown by the painted
+// canopy, the year's colours, the rock faces and the far water line -- and, unlike the trees' and the weather's new
+// programs, it had no guard. Here it is: after each frame the painter asks whether a ground program failed to link
+// (three's own diagnostics, as TREE_GUARD); if one did, the NEWEST part still compiled in is taken out of every ground
+// material and the program is built again, until one links: the far water line, the rock faces, the far flower
+// drifts, the year's colours, the painted canopy, in that order. A ground without its newest part is a lesser picture;
+// no ground is none. It is asked afresh at every start (a refused program costs a moment each time; nothing is kept
+// between visits), and the console (and ?glerr=1, on the page itself) says which part went and the driver's own words.
+// ?groundfail=farwater|rock|season|canopy|all breaks the program on purpose while that part is in.
+export const GROUND_GUARD = { mats: new Set(), dropped: [], why: '', gaveUp: false, seen: new WeakSet() };
+const GROUND_PARTS = ['PC_BLOOMF', 'PC_FARWATER', 'PC_ROCKF', 'PC_SEASONG', 'PC_CANOPY'];      // (newest first: in v39.6 the far flower drifts are the newest part)
+const GROUND_FAIL = (() => {
+  try { const q = new URLSearchParams(location.search).get('groundfail'); return ({ farwater: 'PC_GFAIL_FARWATER', rock: 'PC_GFAIL_ROCK', season: 'PC_GFAIL_SEASON', canopy: 'PC_GFAIL_CANOPY', all: 'PC_GFAIL_ALL' })[q] || ''; } catch (e) { return ''; }
+})();
+if (typeof window !== 'undefined') window.__pcGroundGuard = GROUND_GUARD;
+function groundDrop(m) {
+  if (!m.defines) return;
+  for (const k of GROUND_GUARD.dropped) if (k in m.defines) { delete m.defines[k]; m.needsUpdate = true; }
+  if (GROUND_GUARD.dropped.includes('PC_CANOPY')) CANOPY_BENCH.off = true;      // (the script's side of the canopy: farground.js)
+}
+export function groundGuardCheck(renderer) {
+  const GG = GROUND_GUARD;
+  if (GG.gaveUp || !GG.mats.size || !renderer || !renderer.properties) return;
+  for (const m of GG.mats) {
+    const progs = renderer.properties.get(m).programs;
+    if (!progs) continue;
+    for (const p of progs.values()) {
+      const d = p && p.diagnostics;
+      if (!d || d.runnable !== false || GG.seen.has(p)) continue;
+      GG.seen.add(p);
+      const log = [d.programLog, d.fragmentShader && d.fragmentShader.log, d.vertexShader && d.vertexShader.log].filter(Boolean).join('\n');
+      const first = (log.split('\n').find((l) => l.trim()) || 'the driver gave no log').trim().slice(0, 240);
+      const next = GROUND_PARTS.find((k) => !GG.dropped.includes(k) && [...GG.mats].some((x) => x.defines && k in x.defines));
+      if (!next) {
+        GG.gaveUp = true; GG.why = first;
+        console.warn('[ground] the ground\'s program cannot be used on this device even with every newer part taken out: ' + first);
+        return;
+      }
+      GG.dropped.push(next); GG.why = first;
+      for (const x of GG.mats) groundDrop(x);
+      console.warn('[ground] the ground\'s program did not link on this device (' + first + '). Built again without ' + next + ' (taken out so far: ' + GG.dropped.join(', ') + ').');
+      return;
+    }
+  }
+}
+
+// THE GUARD AHEAD OF THE FIRST BUILD (28 Nov). On Qualcomm's own GLES compiler -- an Adreno chip under Android, the owner's
+// phone -- the two parts that doubled the ground's program since v38 (the rock faces and the painted canopy; about 9.5k
+// instructions at v38, 19.2k now, about 11.8k without these two) start out, taken out the very way the guard above takes them
+// out after a refusal, so the phone neither waits through refused builds nor depends on its driver saying so. Any other
+// chip returns at the first line: nothing of the program changes there. ?canopy= or ?rockfield= named in the address
+// keeps the guard's own way on this chip too (for the phone's tests).
+export function groundGuardAhead(gpuName) {
+  const ua = (typeof navigator !== 'undefined' && navigator.userAgent) || '';
+  if (!/Adreno/i.test(gpuName || '') || !(/OpenGL ES/i.test(gpuName) || /Android/i.test(ua))) return;
+  try { const q = new URLSearchParams(location.search); if (q.has('canopy') || q.has('rockfield')) return; } catch (e) { /* no address */ }
+  for (const k of ['PC_BLOOMF', 'PC_ROCKF', 'PC_CANOPY']) if (!GROUND_GUARD.dropped.includes(k)) GROUND_GUARD.dropped.push(k);      // (v39.6: the far flower drifts too, FV6, on by default here)
+  GROUND_GUARD.why = 'left out ahead on this chip: ' + String(gpuName).slice(0, 60);
+  for (const m of GROUND_GUARD.mats) groundDrop(m);
+}
+
 export function makeTerrainMaterial(bodyU) {
   const m = new THREE.ShaderMaterial({
     name: 'pc-terrain',
@@ -1189,7 +1345,7 @@ export function makeTerrainMaterial(bodyU) {
   if (LOOK.oil && GROUND_SEASON) { m.defines = m.defines || {}; m.defines.PC_SEASONG = 1; Object.assign(m.uniforms, seasonUniforms()); }
   // (the far view, FV4: rock faces, strata and snow that read from afar; compiled in only with the oil look and ?rockfield=)
   // (the far view, FV6(b): the flower drifts from the air, with flora B; compiled in only with the oil look and ?bloomfar=1)
-  if (LOOK.oil && BLOOM_FAR) { m.defines = m.defines || {}; m.defines.PC_BLOOMF = 1; Object.assign(m.uniforms, bloomUniforms()); }
+  if (LOOK.oil && bloomFar()) { m.defines = m.defines || {}; m.defines.PC_BLOOMF = 1; Object.assign(m.uniforms, bloomUniforms()); }
   if (LOOK.oil && ROCKFIELD) { m.defines = m.defines || {}; m.defines.PC_ROCKF = 1; Object.assign(m.uniforms, rockUniforms()); if (ROCK_DEBUG) m.defines.PC_ROCKDEBUG = _gf(ROCK_DEBUG); }
   // (the far view's water line: compiled in only with the oil look and ?farwater=1; world/patchgen.js packs aFarW then)
   if (LOOK.oil && MODE.water && (MODE.water.farwater || MODE.water.benchw)) {
@@ -1200,6 +1356,13 @@ export function makeTerrainMaterial(bodyU) {
   }
   // (the powers, fire: the ground goes black where the fire passed. Only with ?powers=1 and ?look=oil; see addFire.)
   addFire(m, true);
+  // (the ground's guard, above: what this device's driver refused is left out from the start)
+  if (LOOK.oil) {
+    if (GROUND_FAIL) { m.defines = m.defines || {}; m.defines[GROUND_FAIL] = 1; }
+    GROUND_GUARD.mats.add(m);
+    groundDrop(m);
+    m.addEventListener('dispose', () => GROUND_GUARD.mats.delete(m));
+  }
   return register(m, 'terrain');
 }
 

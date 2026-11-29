@@ -326,6 +326,7 @@ export function attachBench(pc) {
     ];
     // ---- THE TENTH FORM'S HANDLES (see the top of this file) ----------------------------------------------------
     const tallMats = () => mats(/^pc-prop-tall/);
+    const ORDER_OLD = /[?&]treeorder=0\b/.test(location.search || '');      // (flora.js TREES_AFTER_GROUND turned off)
     const tallMeshes = (fn) => pc.scene.traverse((o) => { if (o.isMesh && o.material && /^pc-prop-tall/.test(mname(o))) fn(o); });
     const nearPart = (v) => () => { const f = flora(); if (f) f.benchNear = v; };
     // (no wind in the near trees' vertex shader: their own uPhysOn is 0 while the rest of the world's stays as it is.
@@ -373,14 +374,18 @@ export function attachBench(pc) {
     const shw0 = (() => { const f = flora(); return f ? !!f.shadowWhole : true; })();
     const gust0 = (() => { const f = flora(); const u = f && f.mats && f.mats.imp && f.mats.imp.uniforms.uImpGust; return !!u; })();
     const cm0 = (() => { const f = flora(); return f ? !!f.crownMass : true; })();
-    const fsh0 = (() => { const f = flora(); return f ? !!f.farShadow : false; })();      // (the far crowns' shadows on the ground as the run starts: farShadow)      // (the far crowns as masses as the run starts: crownMass)      // (the far crowns take the gust bands: impGust)      // (the shadow pass's whole-draw setting as the run starts: shWhole)
+    const fsh0 = (() => { const f = flora(); return f ? !!f.farShadow : false; })();
+    const mpx0 = (() => { const f = flora(); return f && f.impMinPx != null ? f.impMinPx : 0; })();      // (the smallest far crown drawn as the run starts: impMinPx)      // (the far crowns' shadows on the ground as the run starts: farShadow)      // (the far crowns as masses as the run starts: crownMass)      // (the far crowns take the gust bands: impGust)      // (the shadow pass's whole-draw setting as the run starts: shWhole)
     const T0 = {
       leaves: ['near trees: leaves only', nearPart('leaves'), nearPart(null)],
       wood: ['near trees: wood only', nearPart('wood'), nearPart(null)],
       bark: ['near bark one flat colour', () => B({ flat: 7 }), () => B({ flat: 0 })],
       wind: ['near trees: no wind in shader', () => noWind(true), () => noWind(false)],
       side: ['near trees one-sided', () => oneSide(true), () => oneSide(false)],
-      order: ['near trees after the ground', () => tallMeshes((o) => { o.renderOrder = 6; }), () => tallMeshes((o) => { o.renderOrder = 0; })],
+      // (24 Nov: the near trees are drawn after the ground BY DEFAULT now, flora.js TREES_AFTER_GROUND, after this row read
+      //  -0.8 ms on the owner's phone; so the row asks the other way round, unless the address put the old order back)
+      order: ORDER_OLD ? ['near trees after the ground', () => tallMeshes((o) => { o.renderOrder = 6; }), () => tallMeshes((o) => { o.renderOrder = 0; })]
+        : ['near trees before the ground (as before)', () => tallMeshes((o) => { o.renderOrder = 0; }), () => tallMeshes((o) => { o.renderOrder = 6; })],
       a2c: ['plants without alpha-to-cov', () => a2c(false), () => a2c(true)],
       blob: ['far trees as crossed cards', () => farForm('blob'), () => farForm(form0)],
       // (T1: the far trees as painted impostors, two triangles a tree, swapped in the same minute; render/impostor.js.
@@ -407,6 +412,12 @@ export function attachBench(pc) {
       // (the far crowns' shadows on the ground from the air, ?farshadow=1: the shadow square grown to the impostors' reach and
       //  every far impostor in view drawn into it; the row asks the other way from how the run started; flora.setFarShadow)
       farShadow: [fsh0 ? 'far crowns: no shadows on the ground' : 'far crowns cast shadows on the ground', () => { const f = flora(); if (f && f.setFarShadow) f.setFarShadow(!fsh0); }, () => { const f = flora(); if (f && f.setFarShadow) f.setFarShadow(fsh0); }],
+      // (the far trees in leaf under 4 px left to the canopy painted into the ground, ?impminpx=4; the row asks the other
+      //  way from how the run started: flora.setImpMinPx)
+      impMinPx: [mpx0 > 0 ? 'every far tree drawn, however small' : 'far trees in leaf under 4 px left to the canopy', () => { const f = flora(); if (f && f.setImpMinPx) f.setImpMinPx(mpx0 > 0 ? 0 : 4); }, () => { const f = flora(); if (f && f.setImpMinPx) f.setImpMinPx(mpx0); }],
+      // (the two together, the look director's request: the far shadows draw every impostor in view into the map, so fewer
+      //  impostors may make them cheaper; asked only when the run starts with both off)
+      farShMinPx: ['far crowns cast shadows, trees in leaf under 4 px left to the canopy', () => { const f = flora(); if (f && f.setFarShadow) f.setFarShadow(true); if (f && f.setImpMinPx) f.setImpMinPx(4); }, () => { const f = flora(); if (f && f.setFarShadow) f.setFarShadow(fsh0); if (f && f.setImpMinPx) f.setImpMinPx(mpx0); }],
       impGust: ['far crowns: no gust bands', () => { const f = flora(); if (f && f.setImpGust) f.setImpGust(false); }, () => { const f = flora(); if (f && f.setImpGust) f.setImpGust(true); }],
       shWhole: [shw0 ? 'split trees by part in shadow pass' : 'split trees whole in shadow pass',
         () => { const f = flora(); if (f && f.setShadowWhole) f.setShadowWhole(!shw0); }, () => { const f = flora(); if (f && f.setShadowWhole) f.setShadowWhole(shw0); }],
@@ -639,7 +650,7 @@ export function attachBench(pc) {
       //  on cards (?trees2=cards). Each against the "as set" row above, built afresh while the test runs.)
       ...T2ROWS,
       ['no trees', () => show(/^pc-prop-(tall|far)/, false), () => show(/^pc-prop-(tall|far)/, true)],
-      ['no small plants', () => show(/^pc-prop-(?!tall|far)/, false), () => show(/^pc-prop-(?!tall|far)/, true)],
+      ['no small plants', () => show(/^pc-prop-(?!tall|far|under2)/, false), () => show(/^pc-prop-(?!tall|far|under2)/, true)],
       // (the flora lane) what the near grass costs (all of it: GRASS's first row), and its finest ring alone. Its material's own `visible` is
       // the switch: the ring's update moves its mesh, never this.
       ['near grass: the blades only (the fine ring and the carpet)', () => nearRings((r) => { r.material.visible = r.cfg.name === 'fine' || !!r.cfg.carpet; }),
@@ -756,7 +767,7 @@ export function attachBench(pc) {
       [AS, null, null],
       T0.mid45, T0.hand, T0.pack,
       ...airAt(150, 30, [T0.noFar, T0.blob, T0.imp, T0.farFlat, T0.a2c, T0.farStill, T0.farShadow, ...(gust0 ? [T0.impGust] : [])]),
-      ...airAt(400, 45, [T0.noFar, T0.blob, T0.imp, T0.noSh, T0.crownMass, T0.farShadow]),
+      ...airAt(400, 45, [T0.noFar, T0.blob, T0.imp, T0.noSh, T0.crownMass, T0.farShadow, T0.impMinPx, ...(!fsh0 && !(mpx0 > 0) ? [T0.farShMinPx] : [])]),
       onFoot,
       [AS + ', last', null, null],
     ];
@@ -788,11 +799,30 @@ export function attachBench(pc) {
     // ?bench=foot: the frame on foot at the landing without the trees' questions (the owner's 33 ms, 24 Nov). With the
     // two short programs and the impostors as the default trees the frame is expected near 22 ms (derived, never
     // measured), so these rows are asked off the cap, where they can be read: each against the "as set" row before it.
+    const UNDER0 = (() => { try { return new URLSearchParams(location.search).get('under') === '1'; } catch (e) { return false; } })();
+    const U2C0 = (() => { const f = flora(); return !!(f && f.u2cells); })();
+    const standing = async () => { const t0 = performance.now(); while (performance.now() - t0 < 30000) { const f = flora(); if (!f || f.busy === 0) return; await wait(250); } };
+    // (the flora lane's denser near ground, world/nearground.js ?dense: asked the other way from how the run started; every
+    //  ring is built again from the other numbers, so the row waits for its marks to be laid before it is timed)
+    const nearG = () => pc.world && pc.world._near;
+    const DENSE0 = (() => { const n = nearG(); return !!(n && n.dense); })();
+    const nearLaid = async () => { const t0 = performance.now(); while (performance.now() - t0 < 20000) { const n = nearG(); if (!n || n.busy === 0) return; await wait(250); } };
+    const denseRow = [DENSE0 ? 'near grass as before 24 Nov (not dense)' : 'near grass and flowers denser',
+      async () => { const n = nearG(); if (n && n.setDense) { n.setDense(!DENSE0); await nearLaid(); } },
+      async () => { const n = nearG(); if (n && n.setDense) { n.setDense(DENSE0); await nearLaid(); } }];
     const footSteps = [
       [AS, null, null],
       ...GRASS,
+      denseRow,
       [AS, null, null],
-      ['no small plants', () => show(/^pc-prop-(?!tall|far)/, false), () => show(/^pc-prop-(?!tall|far)/, true)],
+      ['no small plants', () => show(/^pc-prop-(?!tall|far|under2)/, false), () => show(/^pc-prop-(?!tall|far|under2)/, true)],
+      // (the flora lane's undergrowth with a body, package O, world/underkit.js: in a speed test the kits are always placed,
+      //  shown only if the run started with ?under=1, and this row asks the other way; 'no small plants' leaves them alone)
+      [UNDER0 ? 'no undergrowth' : 'with the undergrowth', () => show(/^pc-prop-under2/, !UNDER0), () => show(/^pc-prop-under2/, UNDER0)],
+      // (the outer undergrowth cells from their own placement cells, the flora lane's ?u2cells: the row asks the other way
+      //  from how the run started; flora.setU2Cells lets every outer cell go and asks for it again, so each switch waits
+      //  for the plants to be standing before the row is timed)
+      [U2C0 ? 'outer undergrowth as before 24 Nov' : 'outer undergrowth from its own cells', async () => { const f = flora(); if (f && f.setU2Cells) { f.setU2Cells(!U2C0); await standing(); } }, async () => { const f = flora(); if (f && f.setU2Cells) { f.setU2Cells(U2C0); await standing(); } }],
       ['no ground drawn', () => ground(false), () => ground(true)],
       ['ground one flat colour', () => B({ flat: 1 }), () => B({ flat: 0 })],
       [AS, null, null],
