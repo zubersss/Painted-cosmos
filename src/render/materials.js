@@ -1593,6 +1593,7 @@ void main() {
   // mesher's (world/patchgen.js: water standing at the sea's level); where a river comes down to it the change is
   // broken by the 17 m noise, so it is never a ruled line across the mouth.
   float wpL = vOpen > 0.25 + 0.5 * r3.b ? uWSea : uWPaint;
+  float oS = step(0.75, vOpen);      // (the sea's own: only where every pixel takes the sea's level; lane W2)
   #endif
   // PHYSICS' sea at this point: height, slope, crests, foam. What the brush cannot hold at
   // this distance is dropped (waves smaller than a pixel would shimmer): far water goes flat
@@ -1973,6 +1974,20 @@ void main() {
         //  look director on the first stills, where the strokes curled into current lines and whirlpools)
         float ang = clamp(atan(sA, cA), -0.61, 0.61) * shw * smoothstep(-0.95, -0.6, cA);
         D3w = D3w * cos(ang) + cross(up, D3w) * sin(ang);
+      }
+      // NO WHIRLPOOLS (the look director's ruling, 29 Nov: "a strokes' way that turns gently round a headland is fine; a ring
+      // is not"): on the sea the crests are never turned more than about 35 degrees from the wind's own way, whatever turned
+      // them. PHYSICS' sea map round the player bends the waves toward a shore with no limit (refraction, which its waves
+      // need), and from 1 km its bend laid the strokes in rings round a bay and in swirls along a coast (E-W2's 1 km sheet).
+      // The cap is the paint's own, on the sea only (oS); the map is left as it is.
+      {
+        vec3 D0 = pcPhysWaterDir(uPhysWaterDir); D0 -= up * dot(D0, up);
+        if (dot(D0, D0) > 1e-12 && oS > 0.0) {
+          D0 = normalize(D0);
+          float a0 = atan(dot(cross(D0, D3w), up), dot(D0, D3w));
+          a0 = mix(a0, clamp(a0, -0.61, 0.61), oS);
+          D3w = D0 * cos(a0) + cross(up, D0) * sin(a0);
+        }
       }
       // FORESHORTENED, AS A PAINTER LAYS THE SEA (the look director, on the strait seen end-on: the crests ran at the
       // vanishing point and read as planks of a floor). The crest is turned toward the eye's sideways axis on the water by
