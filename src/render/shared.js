@@ -247,8 +247,11 @@ export const OIL = {
   // the air's ceiling at noon, y toward a golden-hour sun; z w the air's own share where this starts and where it is whole
   uLookM: { value: new THREE.Vector4(0.25, 0.50, 0.25, 0.55) },
   // THE SKY FROM A MILE (world/sky.js, with ?skymile): x how strongly (times uLookN.w: from the air only), y the height
-  // bands from the air (6 on foot), z their wander in bands (1.7 on foot), w the golden hour's rings from the air (5)
-  uLookY: { value: new THREE.Vector4(1, 12, 0.9, 9) },
+  // bands from the air (6 on foot), z how far a band edge's stroke tips reach (in bands), w the golden hour's rings
+  // from the air (5 on foot); uLookZ: x y the stroke tips a circle along the bands' and the rings' edges, z how far a
+  // ring's tips reach, w the share of the old slow wander kept from the air
+  uLookY: { value: new THREE.Vector4(1, 7, 0.42, 6) },
+  uLookZ: { value: new THREE.Vector4(64, 40, 0.40, 0.35) },
 };
 
 // WHERE THE FIRE HAS BEEN, FOR THE GROUND'S OWN PAINT (the powers, fire; the paint itself is materials.js TERRAIN_FRAG).

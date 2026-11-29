@@ -76,7 +76,8 @@ uniform vec4 uRainbow;      // (world/clouds.js) x 1 where a rainbow may stand, 
 uniform vec4 uSkyFix;
 uniform vec4 uLookN;        // w: the air from the air (L5; render/shared.js OIL.uLookN, set by world/index.js)
 uniform vec4 uLookG;        // x: the golden hour's sky painted by direction and in bands, z: the cloud shell's limb from above thins away (render/shared.js OIL.uLookG)
-uniform vec4 uLookY;        // THE SKY FROM A MILE (?skymile, compiled only when on: PC_SKYMILE): x how strongly (with uLookN.w), y the height bands from the air, z their wander in bands, w the golden hour's rings from the air (render/shared.js OIL.uLookY)
+uniform vec4 uLookY;        // THE SKY FROM A MILE (?skymile, compiled only when on: PC_SKYMILE): x how strongly (with uLookN.w), y the height bands from the air, z how far a band's stroke tips reach (in bands), w the golden hour's rings from the air (render/shared.js OIL.uLookY)
+uniform vec4 uLookZ;        // and x y the stroke tips a circle along the bands' and the rings' edges, z how far a ring's tips reach, w the share of the old slow wander kept (render/shared.js OIL.uLookZ)
 #endif
 
 vec3 dens(vec3 c, float d) { return clamp(c - (c - c * c) * (d - 1.0), 0.0, 1.0); }
@@ -290,6 +291,21 @@ vec3 pcAuroraLight(float az, float e, float e0, float hgt, float fold, float wob
 }
 #endif
 
+#ifdef PC_SKYMILE
+// THE SKY FROM A MILE: a step's edge broken into the tips of brush strokes. x counts the steps (the edges stand at
+// n + 0.5, as the bands and rings quantise), s runs along the edge in turns of a circle (0 to 1), k is how many strokes
+// a circle holds (whole), amp how far a tip reaches, in steps (under 0.5, so no tip ever crosses a band's middle, where
+// one edge's pattern hands over to the next). Along each edge a chain of lens-shaped tips, each poking into the step
+// above or below by its own amount, full in its middle and drawn to nothing at both ends: the edge stays one unbroken
+// line a pixel wide, and reads as strokes laid side by side, not as a ruled line or a blob.
+float pcSkyTips(float x, float s, float k, float amp) {
+  float e = floor(x);
+  float u = s * k + fract(sin(e * 12.9898 + 4.1) * 43758.5453) * k;
+  float g = floor(u), f = u - g;
+  float h = fract(sin((mod(g, k) + e * 31.7) * 78.233) * 43758.5453);
+  return x + amp * (h * 2.0 - 1.0) * pow(sin(3.14159265 * f), 0.7);
+}
+#endif
 void main() {
   vec3 d = normalize(vDirL);
   vec3 up = normalize(uCamL);
@@ -344,12 +360,19 @@ void main() {
     // THE SKY FROM A MILE (C's mile survey, farview ea4260b: from 1 km the sky is half the picture and it was three or
     // four flat tones in huge hard-edged shapes). From the air the height bands are spread over the whole upper sky
     // (the air's top above), and their wander (1.7 of a band, by a slow noise) turned six bands into blobs the size of
-    // a third of the sky. From the air (uLookN.w) the bands come in more and finer steps (uLookY.y) and wander less
-    // (uLookY.z of a band), so the sky reads as a graded sky laid in steps. Every step is still one flat colour with an
-    // edge a pixel wide: nothing is softened. ?skymile=0 (not compiled) is the sky as it was.
+    // a third of the sky. Every step is still one flat colour with an edge a pixel wide: nothing is softened.
+    // ?skymile=0 (not compiled) is the sky as it was.
+    // SEEN 29 Nov (build/skymile/skymile1_*): finer, steadier bands alone made a sky of ruled stripes, a venetian blind,
+    // worse with more of them. A painter breaks a band's edge into the tips of the strokes it is laid with. So from the
+    // air the bands keep about their number, keep a share of their slow wander (uLookZ.w) so they are not level circles,
+    // and each edge is broken into stroke tips along the azimuth (pcSkyTips: uLookZ.x a circle, reaching uLookY.z of a
+    // band), faded where the azimuth closes up overhead so no tip gets smaller than a brush.
     float kY = uLookY.x * uLookN.w;
-    float nB = mix(6.0, uLookY.y, kY), aB = mix(1.0, uLookY.z / 1.7, kY);
-    float tb = t * nB + ((n1.r - 0.5) * 1.7 + (n2.g - 0.5) * 0.35) * aB;
+    float nB = mix(6.0, uLookY.y, kY);
+    float tb = t * nB + ((n1.r - 0.5) * 1.7 + (n2.g - 0.5) * 0.35) * mix(1.0, uLookZ.w, kY);
+    vec3 taY = normalize(cross(up, vec3(0.31, 0.74, 0.59))), tbY = cross(up, taY);
+    float hzY = sqrt(max(1.0 - eR * eR, 0.0));
+    if (kY > 0.001) tb = pcSkyTips(tb, atan(dot(d, taY), dot(d, tbY)) * 0.15915494 + 0.5, floor(uLookZ.x), uLookY.z * kY * smoothstep(0.25, 0.55, hzY));
     float tbi = floor(tb), fwb = max(fwidth(tb), 1e-4);
     float tq = clamp((tbi + smoothstep(0.5 - fwb, 0.5 + fwb, tb - tbi)) / nB, 0.0, 1.0);
   #else
@@ -799,11 +822,14 @@ void main() {
       // deeper. Each ring is laid as a glaze that keeps the value of what is under it -- the sky's height bands, the
       // clouds -- so the steps and shapes under it still read; strongest low in the sky, lighter overhead.)
     #ifdef PC_SKYMILE
-      // (the sky from a mile: from the air the rings come in more and finer steps, uLookY.w, wandering a little less, so
-      // the gold goes to the blue through peach and lilac in small steps and not in three great flat shapes. The ring's
-      // colour below is read on the same 0 to 5 scale.)
+      // (the sky from a mile: from the air the rings may come in more steps, uLookY.w, read on the same 0 to 5 colour
+      // scale below, so the gold goes to the blue through peach and lilac in smaller steps and not in three great shapes)
       float nR = mix(5.0, uLookY.w, kY);
-      float gT = smoothstep(-0.55, 0.97, sd) * nR + ((n1.g - 0.5) * 0.9 + (n2.r - 0.5) * 0.35) * mix(1.0, 0.65, kY);
+      float gT = smoothstep(-0.55, 0.97, sd) * nR + ((n1.g - 0.5) * 0.9 + (n2.r - 0.5) * 0.35) * mix(1.0, uLookZ.w, kY);
+      // (and each ring's edge broken into stroke tips, along the angle round the sun; faded close to the sun, where that
+      // angle closes up)
+      vec3 saY = normalize(cross(uSunDirL, abs(dot(uSunDirL, up)) < 0.95 ? up : taY)), sbY = cross(uSunDirL, saY);      // (never parallel: the sun near the zenith takes the level axis)
+      if (kY > 0.001) gT = pcSkyTips(gT, atan(dot(d, saY), dot(d, sbY)) * 0.15915494 + 0.5, floor(uLookZ.y), uLookZ.z * kY * (1.0 - smoothstep(0.90, 0.98, sd)));
       float gTi = clamp(floor(gT), 0.0, nR - 1.0), fwg = max(fwidth(gT), 1e-4);
       float ring = clamp(gTi + smoothstep(0.5 - fwg, 0.5 + fwg, gT - gTi), 0.0, nR) * 5.0 / nR;      // 0 away from the sun .. 5 by it
     #else
