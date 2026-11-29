@@ -592,6 +592,9 @@ carry it, PROVED 0 px against their own earlier stills. EVERYTHING ELSE WAITS ON
   (the far flower drifts PC_BLOOMF cost 2,389, more than the slimmed canopy 1,847 or rock 2,250); v39.7 18,455. The
   phone builds 11.5k (the guard ahead leaves out canopy, rock and drifts). Lane C asked (29 Nov) to slim PC_BLOOMF
   exactly, from v396, proved 0 px, with counts. Every lane's ground change is to be counted from now on.
+- SLIM-BLOOM (C, branch slim-bloom a72584ae on v396): the drifts 2,389 -> 438 and the crown dab trimmed; v39.6 whole
+  18,351 -> 15,784, under v39.5.4. Gate: on foot, high river, alpine noon 0 px against v39.6; the 200 m wood pair
+  rendering (scratch gatebloomw.sh). When 0: fast-forward v396 to it, carry into v397, re-prove v397 (on foot, HR).
 - THE LIVE FAULT: on the owner's phone (Adreno 740) v39.5 draws NO GROUND (two screenshots, docs/shots/owner/). Read
   from the phone's own v39.5 tables: 'no ground drawn' and 'ground one flat colour' cost +0.4 ms from the air where
   v38 read -39 and -8.9: the ground's program does not run there, at any tier. No desktop or software GPU shows it;
