@@ -326,7 +326,35 @@ water cells), so a coarse patch with a sliver of sea beside a finer one ended th
 the new paint (`?wsea` >= 1) a patch holding water at the sea's level now keeps its water mesh (the default, the sea on
 v37's, is unchanged: the line hid under v37's level strokes). Tested (waterpaint.test: a level-4 patch with 1 of 81
 samples sea has no water under the old rule, has it with ?wsea=1); NOT yet seen at E-W2's inlet (asked E-W2 to render
-it). Still open: E-W2's ask for a per-stroke turn (about 10 degrees, from rnd.y, about each stroke's centre) on the sea.
+it).
+**THE SEA'S STROKES EACH TURNED A LITTLE, AND THE TIPS' STEPPED CORNERS (29 Nov, night; E-W2 for F: "the open sea laid
+in strokes, not hair"; F: "the few stepped corners left must not crawl").** The sea only (the pointed strokes, `gWLens`),
+so only with `?wsea` >= 1; `?wturn=` degrees, 10 by default, 0 none (a uniform, uWTurn: on and off in one page). In
+waterchunk.js pcWCand: (1) each pointed stroke is sheared about its own middle by its own number, up to the turn ON THE
+SCREEN (the screen's degrees turned into the row's by spx.y / spx.x). (2) The row beside's stroke (on the pixel's side
+of the row's middle) is drawn OVER this row's where its turn carries it past its own row's edge and its number is the
+higher; where lower it lies under and this stroke's gaps show its colour, as before. (3) Where a turn leaves the row's
+middle bare, the rows above and below are blended across it over a pixel. (4) A point that lies on its row's middle is
+never drawn thinner than a pixel (the step between the rows above and below sat under the last 1.3 px of each point,
+thinner than a pixel: E-W2's diagnosis of F's stepped corners); a point turned off the middle fades out as thin as it is.
+(2) and (3) are kept apart (globals gWF*) and used by pcWStrokes only where no other cell's stroke lies over the pixel:
+where one does pcWStrokes shows that stroke past this one, and the two side by side made dots. THE LIMIT, plainly: only a
+pixel's own row and the one beside are asked, so a stroke may reach at most half a row past its edge at its full body;
+the turn is held under that, about half a row over half the stroke's length ON THE SCREEN: the full 10 degrees for
+strokes about 6 times as long as wide, about 4 at 15 times, about 1 at 40 times and more (today's far sea, where the
+strokes are hairs). So E-W2's shorter far strokes (aspW about a third at 1 km) are what lets the turn show far off; a
+larger turn there needs a third row asked (more cost). MEASURED (C20 = 20 m over the bay, S150 = 150 m; water crops;
+dots = clusters of 1-3 px off the 5x5 median, a 10,000 px): last commit 32.7 / 32.6, turn off 34.8 / 35.0 (the pixel
+floor at points), turn on 33.2 / 34.3; mean value 0.672 / 0.648 against 0.673 / 0.648 (no light lost); edge share
+35.4 -> 36.6 (C20) and 35.6 -> 36.9 (S150): slanted strokes step across pixel rows. SEEN: `s15-turn-C20-ab.jpg` and
+`s15-turn-S150-ab.jpg` (on above, off below, 2x crops): the strokes lie at small, varied angles, more laid than combed at
+20 m; at 150 m the change is small (long strokes). The scattered single dark or light pixels in the crops are in the
+committed paint too (they change colour with the turn, not number): not from this, not yet traced. COST (the water alone
+at sea, ?wsea=1, 150 m, phone settings, software frames of 936x372, 6 each): the last commit's water 446 ms, this 511 to
+526 ms, so about 15 % more for the water at sea; the turn itself nothing (on 673 / off 678 ms in one page). The extra is
+the row beside asked at every pixel of a pointed stroke (the last commit asked it only past a tip). Only where the sea is
+on the new paint (?wsea >= 1): the default (the sea on v37's) is unchanged, PROVEN: the landing's bank 0 pixels, the
+coast from 150 m 117 pixels by at most 2/255 (noise of the run), against the last commit.
 **ONE WAY A STROKE CELL: THE RIVER'S OWN (29 Nov; F's wedges, E's ruling).** F lifted the hold on the first view (81988b5)
 and put the wedges first: in the game's first view the middle reach's strokes fanned out in sectors. CAUSE: each cell
 turned its rows about its middle by the PIXEL's current, so where a river bends a cell's rows bunched into fans. E ruled:
