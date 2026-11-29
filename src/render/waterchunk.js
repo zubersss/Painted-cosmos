@@ -192,6 +192,15 @@ float pcWCand(vec2 ch, vec2 cell, float C, vec2 mC, vec2 d, vec2 n, vec2 tdx, ve
       if (xq < col + (pcHash3(vec2(col, row)).y - 0.5) * 0.6) col -= 1.0;
       else if (xq > col + 1.0 + (pcHash3(vec2(col + 1.0, row)).y - 0.5) * 0.6) col += 1.0;
       own = oL; rndN = pcHash3(vec2(col + (uv.x < 0.5 ? -1.0 : 1.0) + 0.37, row + 0.71));
+      // (and rather than the row's next stroke, the stroke of the row above or below on the pixel's side of the row's middle:
+      // a tip then runs into the neighbouring row's stroke, as overlapping pointed dabs do. With the row's next stroke, past
+      // A's tip the pixel showed B and past B's tip A, and the two wedges made a light X at every junction -- E-W2's
+      // diagnosis and numbers, the strait at 150 m: thin slivers 3.5 to 3.1 %, edges 26 to 24 %, the X mostly gone)
+      float rA = uv.y < 0.5 ? row - 1.0 : row + 1.0; vec3 hA = pcHash3(vec2(rA, 7.31));
+      float xA = (q.x + (q.y - rA - 0.5) * (hA.z - 0.5) * 2.6) / asp + hA.x * 17.0 + 0.5 * rA, cA2 = floor(xA);
+      if (xA < cA2 + (pcHash3(vec2(cA2, rA)).y - 0.5) * 0.6) cA2 -= 1.0;
+      else if (xA > cA2 + 1.0 + (pcHash3(vec2(cA2 + 1.0, rA)).y - 0.5) * 0.6) cA2 += 1.0;
+      rndN = pcHash3(vec2(cA2 + 0.37, rA + 0.71));
     }
   }
   pri = fract(rnd.x * 7.13 + rnd.z * 3.71);

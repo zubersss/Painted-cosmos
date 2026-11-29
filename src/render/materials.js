@@ -2254,7 +2254,8 @@ void main() {
       // about two strokes in seven gold even at its middle, so it is separate gold strokes with the river's body between
       // them; and at a golden hour the light strokes hold back from the sky's cream (a step lighter than the body, warmed,
       // not the mirrored cream sky), so nothing else on the river reads as sand.
-      wspC = min(wspC, 0.28);
+      // (the river's at a golden hour only: the look director, 29 Nov, on the sea at 15.4 h, whose light it had taken)
+      wspC = mix(wspC, min(wspC, 0.28), smoothstep(0.05, 0.4, pcGold()) * (1.0 - step(0.75, vOpen)));
     }
     #endif
     w1 = wr1.y < wspC ? wsun : w1; w2 = wr2.y < wspC ? wsun : w2;

@@ -21,10 +21,10 @@
 // into a back buffer (the build is a few thousand river queries a frame at most), then swapped in whole.
 import * as THREE from 'three';
 import { MODE } from '../data/mode.js';
-import { WATER_PARTS } from '../world/waterhooks.js';
+import { WATER_PARTS, WATER_BENCH } from '../world/waterhooks.js';
 import { getSurface } from '../world/surface.js';
 
-export const WFLOW = { N: 128, T: 12, rowsPerFrame: 16, near: 12 };   // texels a side, metres a texel, rows built a frame, m past a river's half width
+export const WFLOW = { N: 128, T: 12, rowsPerFrame: 16, near: 12, hold: false };   // texels a side, metres a texel, rows built a frame, m past a river's half width; hold: the speed test's row has it off
 
 const _data = new Uint8Array(WFLOW.N * WFLOW.N * 4), _back = new Uint8Array(WFLOW.N * WFLOW.N * 4);
 const _tex = new THREE.DataTexture(_data, WFLOW.N, WFLOW.N, THREE.RGBAFormat, THREE.UnsignedByteType);
@@ -109,11 +109,22 @@ export const WFLOW_PART = {
         _data.set(_back); _tex.needsUpdate = true;
         B.face = B.nFace; B.ox = B.nOx; B.oy = B.nOy; B.body = B.nBody; B.built = true; B.row = -1;
         WFLOW_U.uWFlowO.value.set(B.ox, B.oy, span, B.face);
-        WFLOW_U.uWFlowOn.value = 1;
+        WFLOW_U.uWFlowOn.value = WFLOW.hold ? 0 : 1;
       }
     }
     if (B.body !== ctx.bodyId) WFLOW_U.uWFlowOn.value = 0;
   },
 };
 // (registered by the paint when a water material is made with the switch: render/waterchunk.js waterflowOn)
-export function registerWaterflow() { if (!WATER_PARTS.includes(WFLOW_PART)) WATER_PARTS.push(WFLOW_PART); }
+export function registerWaterflow() {
+  if (WATER_PARTS.includes(WFLOW_PART)) return;
+  WATER_PARTS.push(WFLOW_PART);
+  // (the speed test's rows, ?bench=water: the river's strokes the pixel's own way, the other way from how the run started --
+  //  the texture is built only with the switch, so the row turns it off. At the bank and the landing's first view; '400' for
+  //  the 400 m view where the speed test lays its own rows there)
+  for (const view of ['bank', 'first', '400']) {
+    WATER_BENCH.push({ name: "river strokes the pixel's own way", view,
+      on: () => { WFLOW.hold = true; WFLOW_U.uWFlowOn.value = 0; },
+      off: () => { WFLOW.hold = false; WFLOW_U.uWFlowOn.value = B.built ? 1 : 0; } });
+  }
+}

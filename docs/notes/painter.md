@@ -311,6 +311,19 @@ Stills (default against `?wpaint=0`): `s11-trees-ab.jpg` (cam=trees: v39.5's riv
 `s11-B10-ab.jpg` (10 m over the landing, B's view as near as I could set it), `s11-F1-ab.jpg` (on foot at the landing's
 river), `s11-HI-ab.jpg` (the river from 150 m), `s11-S150-ab.jpg` (the sea from 150 m: v37 in both, by design),
 `s11-game-first-view-ab.jpg`.
+**29 Nov, later.** (1) E's conditions on the flow texture: the origin is snapped to its own 12 m grid (a rebuild never moves
+a texel), built beside the old and swapped whole, 16 rows a frame; a short sum in a blend falls back to the pixel's own way;
+across a cube face's edge the pixel's own way (the eye rarely stands near one). FROM 400 m it changes NOTHING (0 pixels
+between on and off, `s14-400m-wflow-ab.jpg`): from up there the river takes the pixel's own way as before (most reaches
+count as still water from the air, and the far cells are larger than the texture serves), so no ring shows where the
+texture ends, and no gain either. Speed-test rows "river strokes the pixel's own way" at the bank, the first view and
+'400' (the 400 m view lays only the cut rows today: E to wire extra rows there). (2) THE TIP X on the sea (E-W2's
+adjacent-row idea and numbers, strait 150 m: slivers 3.5 -> 3.1 %, edges 26 -> 24 %): past a pointed tip, the stroke of the
+row above or below on the pixel's side, so tips run into the neighbouring row's strokes (`s14-tip-adjacent-row.jpg`, near
+chop at 20 m, 2x). (3) F's ruling: the 0.28 cap on the sun's path acts on the river at a golden hour only (not the sea at
+15.4 h, whose light it took). (4) NOTED for this lane: the ruled line at an inlet E-W2 found is patchgen's water section
+dropping a coarse patch's water (level < 5 and under 8 % water cells): to keep sea-level water there; and E-W2's ask for a
+per-stroke turn (about 10 degrees, from rnd.y, about each stroke's centre) on the sea.
 **ONE WAY A STROKE CELL: THE RIVER'S OWN (29 Nov; F's wedges, E's ruling).** F lifted the hold on the first view (81988b5)
 and put the wedges first: in the game's first view the middle reach's strokes fanned out in sectors. CAUSE: each cell
 turned its rows about its middle by the PIXEL's current, so where a river bends a cell's rows bunched into fans. E ruled:
