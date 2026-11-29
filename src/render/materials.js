@@ -6,7 +6,7 @@ import * as THREE from 'three';
 // THE GROUND SEEN FROM THE AIR (group C, the far view): the canopy painted into the ground. Its shader text, its uniforms
 // and its switch (?canopy=) live in render/farground.js; the hooks in the ground's shaders are all inside #ifdef PC_CANOPY, which is set
 // only in the oil look with the switch on.
-import { CANOPY, CANOPY_DEBUG, CANOPY_FARSHADOW, CANOPY_DAB, CANOPY_FLOOR, CANOPY_VERT_DECL, CANOPY_VERT_MAIN, CANOPY_FRAG, canopyUniforms, GROUND_SEASON, SEASON_VERT, SEASON_VERT_MAIN, SEASON_FRAG, seasonUniforms, ROCKFIELD, ROCK_FRAG, rockUniforms, ROCK_DEBUG, bloomFar, BLOOM_VERT_DECL, BLOOM_VERT_MAIN, BLOOM_FRAG, bloomUniforms, FARWATER_VERT_DECL, FARWATER_VERT_MAIN, FARWATER_FRAG, CANOPY_BENCH } from './farground.js';
+import { CANOPY, CANOPY_DEBUG, CANOPY_FARSHADOW, FAR_CALM, CANOPY_DAB, CANOPY_FLOOR, CANOPY_VERT_DECL, CANOPY_VERT_MAIN, CANOPY_FRAG, canopyUniforms, GROUND_SEASON, SEASON_VERT, SEASON_VERT_MAIN, SEASON_FRAG, seasonUniforms, ROCKFIELD, ROCK_FRAG, rockUniforms, ROCK_DEBUG, bloomFar, BLOOM_VERT_DECL, BLOOM_VERT_MAIN, BLOOM_FRAG, bloomUniforms, FARWATER_VERT_DECL, FARWATER_VERT_MAIN, FARWATER_FRAG, CANOPY_BENCH } from './farground.js';
 import { G, PHYS, PHYSW, PREV, OIL, LOOK, BURNPAINT, register, ensureGlobals, makeBodyUniforms } from './shared.js';
 import { MODE } from '../data/mode.js';
 import { FLORA_GLSL } from '../physics/flora.glsl.js';
@@ -551,12 +551,30 @@ vec3 pcGroundPaint(vec3 c, vec3 leaf, float fk, vec3 rnd, float snowC, float lvl
   #ifdef PC_BLOOMF
     if (gBloom > 0.5) return pcTone(pcDabTint(gBloomC, rnd, 0.2), lvl);      // (a flower of a drift, whole, in its own light: render/farground.js)
   #endif
+  #ifdef PC_FARCALM
+    // (THE FAR LAND CALM, ?farcalm=1, the far view: from about 500 m, mostly gone by 1.5 km, a dab's own variation -- its
+    // neighbouring pigment, its warm and cool stray and density, its step deeper, a fallen leaf's colour -- fades, so the
+    // land's own patches of colour carry the far view. From a mile the land beyond the woods was a pale mosaic of strokes
+    // each its own colour, with no larger shapes, SEEN in the mile survey. A smaller value step stays: never a smooth wash.)
+    // (Written so that with the switch off the program is exactly the one without it, not one instruction more: the
+    // phone's compiler counts every one, docs/notes/painter.md)
+    float fcK = smoothstep(500.0, 1500.0, length(vView));
+    fk *= 1.0 - fcK;
+  #endif
   float f = step(1.0 - fk, fract(rnd.z * 13.7));
   // (bare ground and grass, where no leaf has fallen: a dab is the ground's colour or one of its two neighbouring
   // pigments, and a share of the dabs are laid a step deeper; lit grass all of one colour was a flat lemon patch,
   // in a clearing and from the air: the stills after overhauls 3 to 5)
   float gq = fract(rnd.y * 23.3);
   vec3 cg = gq > 0.72 ? c * uHueA : gq < 0.24 ? c * uHueB : c;
+  #ifdef PC_FARCALM
+    cg = mix(cg, c, fcK);                           // (no neighbouring pigment, far)
+    vec3 rnD = mix(rnd, vec3(0.5), 0.85 * fcK);     // (the warm and cool stray and density, calmed)
+    float fcS = 1.0 - 0.6 * fcK;                    // (the step deeper, smaller)
+  #else
+    #define rnD rnd
+    #define fcS 1.0
+  #endif
   #ifdef PC_ROCKF
     // (the far view, FV4: on a rock face no dab is laid a step darker by its own number, and its pigment and stray
     // are halved, so the face reads in lit and shaded planes by its own facing, render/farground.js)
@@ -567,15 +585,15 @@ vec3 pcGroundPaint(vec3 c, vec3 leaf, float fk, vec3 rnd, float snowC, float lvl
     // (snow: light and nearly without hue, so a pale cream sand or meadow keeps its pigments)
     float snW = pcSnowWhite(c);      // (render/farground.js)
     cg = mix(cg, c, max(max(0.5 * gRock, gCliff), snW));      // (a cliff's dab keeps its bed's tone: no stray pigment)
-    lvl -= (1.0 - f) * step(0.58, fract(rnd.x * 11.1)) * 0.9 * step(1.5, lvl) * (1.0 - gRock) * (1.0 - snW);
+    lvl -= (1.0 - f) * step(0.58, fract(rnd.x * 11.1)) * 0.9 * step(1.5, lvl) * (1.0 - gRock) * (1.0 - snW) * fcS;
     // (but each snow dab keeps a value step of its own, a little lighter or darker by its number, no hue: laid as one flat
     // paint the brightest lit snow ran as a smooth ramp, a fifth of its steps 0.005 to 0.03 of lightness, faintly a glow;
     // the look director by R3.7: light in steps with clean edges, white laid in flat touches)
     lvl += (floor(fract(rnd.x * 7.3) * 3.0) - 1.0) * 0.22 * snW;
-    vec3 k = pcDabTint(mix(cg, leaf, f), mix(rnd, vec3(0.5), max(0.5 * gRock, snW)), f);
+    vec3 k = pcDabTint(mix(cg, leaf, f), mix(rnD, vec3(0.5), max(0.5 * gRock, snW)), f);
   #else
-  lvl -= (1.0 - f) * step(0.58, fract(rnd.x * 11.1)) * 0.9 * step(1.5, lvl);
-  vec3 k = pcDabTint(mix(cg, leaf, f), rnd, f);
+  lvl -= (1.0 - f) * step(0.58, fract(rnd.x * 11.1)) * 0.9 * step(1.5, lvl) * fcS;
+  vec3 k = pcDabTint(mix(cg, leaf, f), rnD, f);
   #endif
   k = mix(pcWetWash(k, 1.0 - snowC), mix(vec3(0.94, 0.955, 1.0), vec3(0.86, 0.90, 1.0), rnd.x * 0.6), snowC);
   #ifdef PC_ROCKF
@@ -1329,6 +1347,8 @@ export function makeTerrainMaterial(bodyU) {
   if (LOOK.oil && GROUND_SEASON) { m.defines = m.defines || {}; m.defines.PC_SEASONG = 1; Object.assign(m.uniforms, seasonUniforms()); }
   // (the far view, FV4: rock faces, strata and snow that read from afar; compiled in only with the oil look and ?rockfield=)
   // (the far view, FV6(b): the flower drifts from the air, with flora B; compiled in only with the oil look and ?bloomfar=1)
+  // (the far view: the far land calm, ?farcalm=1, render/farground.js FAR_CALM; pcGroundPaint's PC_FARCALM)
+  if (LOOK.oil && FAR_CALM) { m.defines = m.defines || {}; m.defines.PC_FARCALM = 1; }
   if (LOOK.oil && bloomFar()) { m.defines = m.defines || {}; m.defines.PC_BLOOMF = 1; Object.assign(m.uniforms, bloomUniforms()); }
   if (LOOK.oil && ROCKFIELD) { m.defines = m.defines || {}; m.defines.PC_ROCKF = 1; Object.assign(m.uniforms, rockUniforms()); if (ROCK_DEBUG) m.defines.PC_ROCKDEBUG = _gf(ROCK_DEBUG); }
   // (the far view's water line: compiled in only with the oil look and ?farwater=1; world/patchgen.js packs aFarW then)

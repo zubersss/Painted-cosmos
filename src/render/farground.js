@@ -48,6 +48,9 @@ export const CANOPY_FLOOR = (() => { try { const q = new URLSearchParams(locatio
 export const CANOPY_DEBUG = (() => { try { return new URLSearchParams(location.search).get('candebug') === '1'; } catch (e) { return false; } })();
 // ?farshadow=1 (A1's far crowns' shadows, render/shadow.js FAR_SHADOW on trees-far; the same rule read here): the canopy's
 // dabs read the shadow map too (PC_FAR_SHADOW in pcCanopyAt). Off by default.
+// ?farcalm=1 (the mile survey's worst finding, the far view; OFF by default): the ground's strokes lose their own variation
+// with distance, so the far land reads in its own patches of colour (materials.js pcGroundPaint, PC_FARCALM)
+export const FAR_CALM = (() => { try { return new URLSearchParams(location.search).get('farcalm') === '1'; } catch (e) { return false; } })();
 export const CANOPY_FARSHADOW = (() => { try { const v = new URLSearchParams(location.search).get('farshadow'); return v === '1' || v === 'true'; } catch (e) { return false; } })();
 
 // THE VERTEX SHADER'S PART: the stand rides in the far wash's spare byte (patchgen.js), morphed as everything else is.
