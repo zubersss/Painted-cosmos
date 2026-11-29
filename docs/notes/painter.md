@@ -13,6 +13,24 @@ sky to a mile: look director), FV2-T and FV7 (the far trees and the air speed te
 `src/render/materials.js`, `src/world/terrain.js`, `src/world/patchgen.js`, `src/world/surface.js` (recipes and far
 colour only). NOT chunks.js, post.js, shared.js, world/index.js (look director), NOT flora.js, florakit.js (trees groups).
 
+**STATE (29 Nov, evening): THE GROUND'S SIZE COMES FIRST.** The owner's Adreno phone refused the ground's program at
+19.2k instructions (r2 docs/lead/2026-11-28-ground-on-adreno.md); look-proto v39.5.4 slimmed the canopy and the rock
+(15.9k). farview has v39.5.4 merged (5948130, proved: seven views 0 px or at most 2/255). EVERY SHADER CHANGE IS NOW
+COUNTED as well as seen: the coordinator's tools/shadercount on r2 (dump.mjs takes the exact pc-terrain text from a
+page, count.sh gives the whole program and the program without each of the guard's parts; do not commit it here). A
+switch that is off must leave the program the same to the instruction (write the off case so: see PC_FARCALM).
+- SLIM-BLOOM (the coordinator's order, branch slim-bloom from v396, pushed; the coordinator takes both commits):
+  740befc the far flower drifts' dab goes through pcGroundPaint's one tint and one tone (its own early return was a
+  second copy of both at each of pcGroundPaint's three inlined places: 2,342 of the drifts' 2,389), a72584a the
+  canopy's dab the same. v39.6's whole program 18,338 -> 15,771 by my dump (the drifts 2,389 -> 438); the phone's base
+  11,544 unchanged. Proof against v39.6 in the coordinator's gate frames: running (st/prove2 in my scratchpad).
+- THE FAR LAND CALM, ?farcalm=1, OFF (c590f93): from 500 m to 1.5 km a ground dab's own variation fades (stray pigment,
+  warm and cool stray, a fallen leaf's colour; the step deeper kept at 0.4). Off: the same program; on: +47 (+56 on
+  the guarded phone program). BUILT, the pairs half rendered (the off half); the on half next, then to F.
+- Drafted, not applied: F's lime floor between the trees (surface.js forest recipe, ?standfloor=1, off): inside a
+  stand the light grass share cut to a third and a share of the wood's moss; glades as they are.
+- Waiting: the boulders with B (PROP_FRAG is shared paint; the coordinator's leave).
+
 **STATE (25 Nov, after midnight): THE MILE SURVEY** (the coordinator's item 2; sheets in docs/shots/painter/farview/
 mile_survey/, farview 31c3577 = look-proto v39.5 + glades, real far trees, weather frozen; each sheet: 1 km noon, 1 km
 16.8, 1.6 km noon, 1.6 km 16.8). The camera's own tilt (cam=high, -28.6 deg) looks above the horizon from a mile on this
