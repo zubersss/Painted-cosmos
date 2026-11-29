@@ -301,10 +301,16 @@ vec3 pcAuroraLight(float az, float e, float e0, float hgt, float fold, float wob
 // line a pixel wide, and reads as strokes laid side by side, not as a ruled line or a blob.
 float pcSkyTips(float x, float s, float k, float amp) {
   float e = floor(x);
-  float u = s * k + fract(sin(e * 12.9898 + 4.1) * 43758.5453) * k;
+  // (each edge its own pitch, from half to one and a half of k, and its own depth, about a third of the edges barely
+  // broken: the coordinator on step 7, every band ending in the same row of tips read as stacked ridgelines)
+  float he = fract(sin(e * 12.9898 + 4.1) * 43758.5453), hf = fract(he * 7.13 + 0.37), hg = fract(he * 3.71 + 0.11);
+  float ke = max(floor(k * mix(0.5, 1.5, hf)), 3.0);
+  float ae = amp * (hg < 0.33 ? 0.18 : mix(0.6, 1.4, (hg - 0.33) / 0.67));
+  float u = s * ke + he * ke;
   float g = floor(u), f = u - g;
-  float h = fract(sin((mod(g, k) + e * 31.7) * 78.233) * 43758.5453);
-  return x + amp * (h * 2.0 - 1.0) * pow(sin(3.14159265 * f), uLookW.x);      // (a power over 1 draws the tip to a point: a stroke's end, not a scallop)
+  float h = fract(sin((mod(g, ke) + e * 31.7) * 78.233) * 43758.5453), h2 = fract(h * 5.37 + 0.21);
+  // (and each tip leans one way or the other: its point off the middle, so a row of them is not a saw)
+  return x + ae * (h * 2.0 - 1.0) * pow(sin(3.14159265 * pow(f, mix(0.65, 1.5, h2))), uLookW.x);
 }
 #endif
 void main() {
@@ -862,7 +868,7 @@ void main() {
       // (the sky from a mile: SEEN 29 Nov, the dead grey away from the sun (0.58, 0.58, 0.63, S 0.08) is this warm band laid
       // over the blue: rose and blue are complementary and mix to grey. From the air, away from the sun, the band goes a
       // lilac-rose instead, which over the blue makes a lavender: the cool lilac low sky this rings design asks for there)
-      rose = mix(rose, vec3(0.82, 0.71, 0.90), kY * (1.0 - smoothstep(0.3, 1.1, ring)) * (1.0 - smoothstep(0.80, 0.95, low)));      // (only away from the sun, and only up where it lies over the blue: just above the horizon the band stays warm peach. SEEN: laid over the whole band it took the peach behind the mountain to mauve)
+      rose = mix(rose, vec3(0.82, 0.71, 0.90), kY * (1.0 - smoothstep(0.3, 1.1, ring)) * smoothstep(0.02, 0.12, col.b - col.r));      // (only away from the sun, and only where the sky under it is BLUE, which is where rose went grey: over the pale low sky the band stays peach. SEEN: by height alone it took the peach behind the mountain to mauve; the coordinator: keep that peach, lavender only where blue meets rose)
     #endif
       vec3 rosev = mix(rose, clamp(rose * (cl / 0.80), 0.0, 1.0), 0.55);
       cR = mix(cR, rosev, gold * smoothstep(0.55, 0.95, low) * (1.0 - smoothstep(1.5, 3.0, ring)) * 0.55);
