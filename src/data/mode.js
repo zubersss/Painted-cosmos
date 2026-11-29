@@ -56,7 +56,7 @@ export const MODE = { oil: false, powers: false, calm: false, beasts: 0, water: 
 // the player's (`wakes`, `splash`) are the paint lane's (above).
 // (the object as it stands before waterFromSearch is asked -- a test, a module read on its own -- is the game with no water
 //  part; the game and the gallery ask waterFromSearch before anything is made, and with ?look=oil it sets the defaults)
-MODE.water = { on: false, rivers: 0, lakes: 0, ponds: 0, puddles: 0, swell: 0, falls: 0, fjord: 0, wpaint: 1, wsea: 0, wakes: 1, splash: 0, runoff: 0, bends: 1, mount: 0, farwater: 0, wcut: 0, benchw: 0 };
+MODE.water = { on: false, rivers: 0, lakes: 0, ponds: 0, puddles: 0, swell: 0, falls: 0, fjord: 0, wpaint: 1, wsea: 0, wakes: 1, splash: 0, runoff: 0, bends: 1, mount: 0, farwater: 0, fwgold: 0, wcut: 0, benchw: 0 };
 export function waterFromSearch(search) {
   const W = MODE.water;
   let q;
@@ -75,6 +75,9 @@ export function waterFromSearch(search) {
   //  that from 1 km up a river narrower than the ground's vertices lie apart still reads; a paint switch, it changes no
   //  ground. On by default in the oil look since the look director passed it, 24 Nov 18:22; ?farwater=0 the opt-out)
   W.farwater = n('farwater', d);
+  // (the golden hour in the far water line, ?fwgold=1: the line takes the water's own gold toward a low sun, so the line and
+  //  the lake beside it turn gold together; render/farground.js. Off until the look director has seen it)
+  W.fwgold = n('fwgold', 0);
   // (THE WATER'S CUTS, ?wcut=1 with the oil look (the coordinator, 24 Nov 21:36: the owner's phone found the water the second
   //  largest cost, 5.3 ms at the brook's bank and at least 4.2 ms from 400 m): the water program's work cut where it shows
   //  nothing or nearly nothing -- render/materials.js WCUT. 0, the default: v37's water program to the letter)

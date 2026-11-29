@@ -74,6 +74,36 @@ test('a sample on a river: the water there, a current running downstream, a leve
   assert.ok(o.fu * du + o.fv * dv > 0, 'the current runs downstream');
 });
 
+test('currentAt (for the paint\'s one way a cell): the same way the sample gives, inside the rivers of the tree, and at the meeting by the landing', () => {
+  const o = makeSample(S.nB), out = {};
+  let n = 0, agree = 0, worst = 1, ring = 0;
+  // points across the middles of the rivers' segments, and a ring round the landing where two meet
+  const pts = [];
+  for (let s = 0; s < net.nSeg; s += 7) { const a = s * 3; for (const t of [0.25, 0.5, 0.75]) pts.push([0, 1, 2].map((i) => net.sA[a + i] + (net.sB[a + i] - net.sA[a + i]) * t)); }
+  for (let k = 0; k < 400; k++) { const an = k * 2.399, r = 2 + (k % 40) * 1.5; const k3 = r / S.R; pts.push([spawn.x + Math.cos(an) * k3, spawn.y + Math.sin(an) * k3, spawn.z + Math.cos(an * 1.3) * k3]); }      // (spawn is a unit direction)
+  for (const p of pts) {
+    const l = Math.hypot(...p), x = p[0] / l, y = p[1] / l, z = p[2] / l;
+    S.sample(x, y, z, o, true);
+    if (!(Math.abs(o.rsd) < o.rhw) || (o.fu === 0 && o.fv === 0)) continue;      // (inside a river of the tree, with a current)
+    if (!net.currentAt(x, y, z, out)) continue;
+    let ux, uy, uz; if (Math.abs(y) < 0.9) { ux = -z; uy = 0; uz = x; } else { ux = 0; uy = z; uz = -y; }
+    const ul = Math.hypot(ux, uy, uz); ux /= ul; uy /= ul; uz /= ul;
+    const vx = y * uz - z * uy, vy = z * ux - x * uz, vz = x * uy - y * ux;
+    const cu = out.x * ux + out.y * uy + out.z * uz, cv = out.x * vx + out.y * vy + out.z * vz;
+    const dot = cu * o.fu + cv * o.fv;
+    n++; if (dot > 0.9999) agree++; worst = Math.min(worst, dot); if (pts.indexOf(p) >= pts.length - 400) ring++;
+  }
+  if (process.env.PC_VERBOSE) console.log('currentAt: ' + agree + ' of ' + n + ' agree, worst cos ' + worst.toFixed(4) + ', ring ' + ring);
+  assert.ok(n > 200, 'river points asked: ' + n);
+  assert.ok(agree >= n * 0.97, 'the same way as the sample at ' + agree + ' of ' + n + ' (worst cos ' + worst.toFixed(4) + ')');
+  // a unit vector in the tangent plane, and false far from every river of the tree
+  const l0 = Math.hypot(spawn.x, spawn.y, spawn.z);
+  if (net.currentAt(spawn.x / l0, spawn.y / l0, spawn.z / l0, out)) {
+    assert.ok(Math.abs(Math.hypot(out.x, out.y, out.z) - 1) < 1e-9);
+    assert.ok(Math.abs(out.x * spawn.x / l0 + out.y * spawn.y / l0 + out.z * spawn.z / l0) < 1e-9);
+  }
+});
+
 test('the landing stays dry, with a brook by it', () => {
   const o = makeSample(S.nB);
   S.sample(spawn.x, spawn.y, spawn.z, o, true);

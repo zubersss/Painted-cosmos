@@ -1336,6 +1336,8 @@ export function makeTerrainMaterial(bodyU) {
   if (LOOK.oil && MODE.water && (MODE.water.farwater || MODE.water.benchw)) {
     m.defines = m.defines || {}; m.defines.PC_FARWATER = 1; m.uniforms.uFarWaterOn = FARWATER_U.uFarWaterOn;
     FARWATER_U.uFarWaterOn.value = MODE.water.farwater ? 1 : 0;      // (?bench=water with ?farwater=0: compiled in, laid off)
+    // (and the golden hour in the line, ?fwgold=1: render/farground.js pcFarWaterLay)
+    if (MODE.water.fwgold) { m.defines.PC_FWGOLD = 1; m.uniforms.uFarWaterGold = FARWATER_U.uFarWaterGold; }
   }
   // (the powers, fire: the ground goes black where the fire passed. Only with ?powers=1 and ?look=oil; see addFire.)
   addFire(m, true);
@@ -1517,7 +1519,8 @@ varying vec3 vWake;
 // THE WATER'S CUTS (?wcut=1 with the oil look; the speed test's rows: core/bench.js): render/materials.js WCUT. uWCut is a
 // sum of bits. The cuts: 1 the lava's and the cloud sea's work left out where the liquid is neither (0 to the last bit
 // there); 2 calm water's foam and surf left out where the sea is under 2 cm and breaks nowhere (0 there to the last bit);
-// 4 the reflection's march in half its steps beyond 150 m (the same answer where it meets nothing). Rows that only PRICE
+// 4 the reflection's march in half its steps beyond 150 m, the eye 60 m up and more (the same answer where it meets
+// nothing, as from the air it does). Rows that only PRICE
 // a part, never a candidate: 8 the water one flat colour, 16 no reflection march, 32 no waves per pixel.
 uniform float uWCut;
 bool pcWCut(int b) { return (int(uWCut + 0.5) & b) != 0; }
@@ -1661,7 +1664,9 @@ void main() {
   vec3 nV = normalize(normalMatrix * n);
   vec3 Rv = reflect(normalize(vView), nV);
   #ifdef PC_WCUT
-  pcWHalf = pcWCut(4) && dist > 150.0;
+  // (only with the eye 60 m and more above the water: from the air the march meets nothing anyway; from the ground a far
+  // bank's trees found one step later could step as the eye moves -- the look director's caution, 22:44)
+  pcWHalf = pcWCut(4) && dist > 150.0 && length(vBody + vToCam) - length(vBody) > 60.0;
   vec3 hit = pcWCut(16) ? vec3(0.5, 0.5, 0.0) : pcReflect(vView, Rv);      // (16: the row that prices the march)
   #else
   vec3 hit = pcReflect(vView, Rv);
@@ -2388,7 +2393,12 @@ export function makeWaterMaterial(bodyU, skyU) {
   // without the switch the program is v37's, to the letter. render/waterchunk.js)
   if (wpaintOn()) { m.defines.PC_WPAINT = 1; m.uniforms.uWPaint = WPAINT.uWPaint; m.uniforms.uWSea = WPAINT.uWSea; }
   // (the speed test's rows for the new paint, either way from how the run started: render/waterchunk.js benchWPaint)
-  if (MODE.oil) { WATER_MATS.push(m); benchWPaint(); }
+  // (the list holds a water material as long as it lives: one a world with water, made once with its ground; if one is ever
+  //  disposed it leaves the list)
+  if (MODE.oil) {
+    WATER_MATS.push(m); benchWPaint();
+    m.addEventListener('dispose', () => { const i = WATER_MATS.indexOf(m); if (i >= 0) WATER_MATS.splice(i, 1); });
+  }
   // (the water's cuts: WCUT above)
   if (MODE.oil && MODE.water && (MODE.water.wcut || MODE.water.benchw)) {
     m.defines.PC_WCUT = 1; m.uniforms.uWCut = WCUT_U.uWCut;
