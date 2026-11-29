@@ -13,6 +13,18 @@ review before a step is called done, a short message to the coordinator (session
 The weather group lands the rain field (its section 9.3: `fields.rain` at 32 a face, mm/h, 2 Hz, `rainAt`,
 `rainBetween`, a GPU channel `pcRainAt`): use theirs for rain (the design's `uRainCells[8]` and `rainAt` are replaced).
 
+**STATE (29 Nov, 18:30), NEWEST FIRST.** design-water HEAD 3773788 (pushed). v39.7 (branch v397) carries d7d3fc0.
+- WAITING ON THE OWNER'S PHONE: ?bench=water, 34 rows (all run headless, none failed): the new paint against v37's at the
+  bank, the shore and the first view; ?wcut's three cuts (F PASSED ?wcut=1 as the default IF the phone shows a saving),
+  all three, and the pricing rows (flat colour, no march, no waves) at the bank and from 400 m; the far line from 1 km.
+  Then: flip ?wcut=1 to the default (mode.js W.wcut) if the rows show a saving; say what the pricing rows point at next.
+- 3773788: c.capOnly only with ?runoff (the puddles' leak into C's dry bed; not the v39.7 gate's 37 px, rendered);
+  rivers.js currentAt for W3's one way a stroke cell (W3 writes aFlowC behind wpaint >= 1; ruling sent 29 Nov);
+  ?fwgold=1 the far line's golden hour (built, compiles; needs a better still before F).
+- RUNOFF: C's dry bed is farview 8aba44c (not in this branch; tested on a scratch cherry-pick, the dry-against-storm view
+  rendering 29 Nov); W3's muddy colour still to come. Then ?runoff's default for the coordinator and F.
+- AFTER: the gold still for F; the banding on the confluence view when W3's one way a cell lands (F's later check).
+
 **STATE (24 Nov, 18:45), the short of it.** THE WATER IS LIVE in v39.3 (look-proto 87053ed; merged here 48f1809). Before that, v39.2 shipped WITHOUT the water (the coordinator pulled it at its gate for two
 faults, both now answered); the water goes into v39.3 with the weather. design-water HEAD 792d1f1 = v39.2 (look-proto c7d8d9e)
 merged in (df7c3ba: the ground sample 25 floats, the water's still at 23, the far view's snow at 24; W3's runoff cap and swell
@@ -246,12 +258,16 @@ build only where the look asks: 221040b).
   ?runoff, but the PUDDLES (?puddles=1, on by default) set c.cap too, so it was 1 at every puddle, and C's recipe
   (farview 8aba44c, in v39.7) acts on it: near a river its bed is damp earth, and on a far patch -- where the river's band
   is widened by the patch's footing, `this.foot` -- a puddle tens of metres from a river took the damp bed's colour for the
-  far blue line. FIXED: c.capOnly only with ?runoff=1. RENDERED, the gate's own frame (1024x480) on v397 as merged and on
-  v397 with the gate, two loads: 371 px differ, none by more than 4 levels (two loads' noise): THE LEAK IS NOT THE 37 PX in
-  this frame (no puddle there lies within a far patch's band of a river). Since the water's data (surface, rivers, hydro:
-  only C's recipe and the glades changed, the glades off in the gate) and both programs are unchanged by default, water
-  pixels there can change only by what lies over them: the far crowns (trees-far's impostors and the dynres anchor) are
-  my reading, NOT proven; a bisect is two loads a pair.
+  far blue line. FIXED: c.capOnly only with ?runoff=1 (merged into v397 as ad8ac026). IT WAS THE 37 PX: the coordinator's
+  re-render at the gate's own frame (936x372): v39.7 with the fix against v39.6, 0 px over 2 levels; v39.7 before against
+  after the fix, exactly the 37 px (max 63) at x 38-76, y 285-304 -- a small pool at the far left, a flat pale green in
+  v39.6 and light blue before the fix. v39.7 fully proved (every visible change has its own switch).
+  A FLAWED RENDER, WITHDRAWN: I first reported "the leak is not the 37 px" from two renders that were BOTH served from
+  this checkout (tools/lab.mjs serves the checkout ITS OWN SCRIPT lives in, not the folder it is started from: run a
+  worktree's own `node tools/lab.mjs` from inside it). Corrected to the coordinator the same evening; the true A/B on a
+  v397 checkout with its own lab is below when it lands. The same mistake spoiled my first "v39.7 runnel" stills (they
+  were design-water, which has no PC_RUNOFF paint: the runnel full and clear blue in the dry). (My 1024x480 renders
+  could not have shown it anyway: both were the same code.)
 - currentAt(x, y, z, out), world/rivers.js (for W3, who asked which: the averaged current of the patch's own vertices, or
   the river's own): the river of the tree's own way downstream at any place, blended where two meet exactly as sample()
   does, in the tangent plane. So the mesher can find each water vertex's stroke cell (the paint's cell is a function of
@@ -745,6 +761,10 @@ Branch `water-bodies` = lane 0 + look-proto v37.1 + `origin/design-water` (W1's 
 - Camera places for the falls views: `fallsView(S)` and the scratch `fallcams.mjs` (sea60, sea150, air400, bank, E7).
 
 ## Stations and tools
+
+- THE LAB SERVES ITS OWN CHECKOUT: `node /abs/path/tools/lab.mjs serve` serves the tree that lab.mjs is in, whatever the
+  current folder. To render another branch, make a worktree and run THAT worktree's `node tools/lab.mjs` from inside it
+  (29 Nov: four renders were spoiled this way before it was seen).
 
 The stations E0..E12 are in the design's appendix B; the camera helper for the gallery in appendix A (`window.__off`,
 `window.__goto`, put into the page with `tools/lab.mjs eval`). On this machine the gallery loads in about 30 s and a frame
