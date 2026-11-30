@@ -687,6 +687,24 @@ Branch `water-bodies` = lane 0 + look-proto v37.1 + `origin/design-water` (W1's 
   PC_WPAINT: 4,591), so the new sea on the phone is the new paint's base (7,826) and the sea (9,022): about DOUBLE the
   water program the phone runs now. The coordinator puts the two side-by-side stills to the owner with F's ?midlight and
   ?skymile once the table is in, and sends the answer here.
+- **THE SEA MAP READ ONCE? (E's ask, 30 Nov; measurement only, no game code changed):** every water pixel reads
+  PHYSICS' sea map (uPhysSeaMap, src/physics/water.js) through pcPhysSeaTap (4 texelFetch): pcPhysSeaP = inner + outer
+  level (8), pcPhysSeaWarp (4); pcPhysWaterRunup and pcPhysWaterD each call both (12 each), pcPhysSeaLocal pcPhysSeaP
+  (8), pcPhysSeaDir pcPhysSeaWarp (4): 36 a pixel with both levels (24 with the inner alone), ALL at the same place
+  (every caller in main passes vBody). MEASURED with r2's shadercount (dump of a6d6b55, phone-settings gallery page) and
+  a copy of count.sh keeping the optimised SPIR-V: spirv-opt -O does NOT share them, 36 OpImageFetch on uPhysSeaMap after
+  inlining in every program (4 before inlining: the one helper). A VARIANT BY HAND in the dumped text only (the map read
+  once at the top of main into five globals: the warp, its Jt, the numbers and their two derivatives; the four functions
+  take them; equal by construction, NOT rendered): 12 fetches, and instructions
+  | program | as shipped | reads shared | saved |
+  | --- | --- | --- | --- |
+  | v37's water, what the phone runs (?wpaint=0) | 4,591 | 4,250 | 341 (7.4 %) |
+  | the default on this branch (new paint on rivers) | 7,826 | 7,485 | 341 |
+  | with ?wsea=1 | 9,022 | 8,681 | 341 |
+  Whether the phone's own compiler shares them is not known; in the text the reads sit behind different branches (the
+  run-up's early return, each function's own test of the map), so a compiler can merge them only by hoisting. A saving
+  for PHYSICS to weigh (their file): e.g. a once-a-pixel `pcPhysSeaAt(g)` whose results the four take. Scratch:
+  `scount/share.py` (the five replacements), `scount/cnt2.sh`. Sent to E and F, copy the coordinator.
 - NEXT: the owner's answer via the coordinator; the owner's foot table and side-by-side choice; then the motion check on the owner's
   device. Later (the coordinator's call): the pool's pcThinLayer to W3's pcWStrokes, pcFallMilk and FALL_ into
   waterchunk.js. (sent; F said it passes ?wsea if c7 shows what the knobs showed). After the pass: ?wsea proposed
