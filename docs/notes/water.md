@@ -28,6 +28,13 @@ The weather group lands the rain field (its section 9.3: `fields.rain` at 32 a f
   +0.15 over the body, the rain rings), a broken edge (no ruled lines, no outline). THEN THIS SESSION: the same pair again
   (dry / storm, eye 2.5 m; the place in the section below) and one from about 10 m, on a v397-or-later checkout with its
   own lab.
+- THE RUNNEL'S RULED EDGE (W3, 30 Nov: a flat-bottomed strip, the water more than 10 cm deep to a straight wall, so the
+  paint has no band to break): fixed IN THE CARVE (rivers.js, ?runoff=1 only), as the water lead chose over tapering the
+  depth in the mesher (the ground and the water then tell the same story, dry or wet): runnelWaver 0.8 (the width +-30 %
+  along it over some 7 m), runnelBank 0.35 (the bank meets the water at 1.5 x 0.35 where it was 3.0 / 2), runnel 3.5 (was 2,
+  so the widths hold). MEASURED over 120 runnels: widths p10 0.8, p50 1.9, p90 2.6 m (were 1.1, 1.8, 2.2); the water's last
+  0.10 m of depth to its edge over p50 0.16 m, p90 0.44 (were 0.10, 0.30). runoff.test.mjs holds p50 >= 0.12. NOT SEEN yet:
+  W3 renders the storm runnel with it after merging design-water.
 - THE GOLD on the far line: F ruled soften, lighten, then default: MADE and SEEN (toward the sun the line +0.06 in value,
   half the warm shift; away from it nothing moves), DEFAULT in the oil look, ?fwgold=0 the opt-out.
 - C's ?meres=1 (the misty wetland's pools as fewer, larger meres, 29 Nov): AGREED, C makes it (surface.js _generic is C's).
