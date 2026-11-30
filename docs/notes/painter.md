@@ -47,8 +47,9 @@ v39.5.4 merged (5948130). The owner's Adreno phone refused the ground at 19.2k (
   instructions, 0 off. F works on the same loop (?sunonce, branch look-director-speed, inside chunks.js pcSunAtSoft);
   both of us added bench rows after 'the lighter paint': keep both in a merge.
 - THE MERES: the water lead says ?meres=1 is fine for the water (the strokes on wide water and the meres' paleness near the
-  horizon are the water paint's, W3's); the look director: the bank reads as marsh again. Step (C), the fields (drafted
-  in my scratchpad as marshfields.py, ?marshfields=1), waits behind the speed work.
+  horizon are the water paint's, W3's); the look director: the bank reads as marsh again. Step (C), the fields, is BUILT
+  on farview behind ?marshfields=1 (off; surface.js _generic, no shader cost; proved in Node, meres.test.mjs) and NOT
+  YET SEEN: its pairs (with ?meres=1, bank and 1 km) wait behind the speed work.
 - Waiting: the boulders with B (PROP_FRAG is shared paint; the coordinator's leave).
 
 **STATE (25 Nov, after midnight): THE MILE SURVEY** (the coordinator's item 2; sheets in docs/shots/painter/farview/
