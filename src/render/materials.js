@@ -2166,7 +2166,12 @@ void main() {
       // (and again, the look director on the game's first view: even so the near reach was one pale cream area that read as
       // sand. The wash is kept nearly whole and the sun's lobe as narrow as v37's; the path is made a path below, a capped
       // share of gold strokes with the river's warm slate between them)
-      wBodyK *= 1.0 - 0.12 * gW;
+      // (the river's only: on the sea, open water at its level, 81988b5's reasons do not hold and it took the sea's light
+      // at 15.4 h -- E-W2 measured the strait's p95 0.82 with it, 0.87 without; F's ruling, 29 Nov: the river's at a golden
+      // hour, not the sea. The sea keeps what it had before: less of the wash and the sun's lobe widened at a golden hour)
+      float oSg = step(0.75, vOpen);
+      wBodyK *= 1.0 - mix(0.12, 0.30, oSg) * gW;
+      wSunE = mix(wSunE, 24.0, gW * oSg);
     }
     #endif
     c = mix(c, pcDensity(vLiq.rgb, wBodyD) * vec3(0.80, 0.95, 1.06), wBodyK * (1.0 - vLiqP.x) * (1.0 - vLiqP.y));
@@ -2272,7 +2277,7 @@ void main() {
     #endif
     float wau = uAuroraK * (1.0 - uDayness);
     #ifdef PC_WPAINT
-    if (wpL > 0.5) clight = mix(clight, mix(c, clight, 0.5), pcGold() * liq);      // (the light strokes at a golden hour: below)
+    if (wpL > 0.5) clight = mix(clight, mix(c, clight, 0.5), pcGold() * liq * (1.0 - step(0.75, vOpen)));      // (the light strokes at a golden hour, on the river: below)
     #endif
     vec3 w1 = wr1.x > wThL ? clight : (wr1.x < wThD ? cdeep : c), w2 = wr2.x > wThL ? clight : (wr2.x < wThD ? cdeep : c);
     #ifdef PC_WPAINT
