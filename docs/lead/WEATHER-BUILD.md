@@ -706,8 +706,13 @@ A separate session builds W1 CLOUDS once the look director's sky ceiling (touch 
     reads swapped; the twins read nothing; pcPhysSeaRead reads once.
   - In the browser, on made-up sea data over a 300 m square, originals and twins side by side: they compile cleanly,
     and the largest difference over 4,096 pixels is exactly 0 (wave heights -0.77 to +0.88 m, run-up -0.12 to +0.74 m).
-- **Not done (the water lead's side):** the water material calling it behind a switch, the speed-test row, the still.
-  pcPhysWaterLong (8 more reads, used for far water) has no twin yet.
+- **The coordinator chose this version** (30 Nov; E-W2's struct version on water-read1 was stopped). Added the fifth twin,
+  `pcPhysWaterLongR()` (the long train alone, for far water), built from the same template as pcPhysWaterLong. In the
+  browser all five pairs are exact (0 over 4,096 pixels; the long train -0.63 to +0.62 m there).
+- **For E, without taking design-weather:** `docs/shots/physics/weather-build/T_seaonce_water_js.patch.txt` holds
+  water.js and seaonce.test.mjs against look-proto 5d1a3718 (v39.5.6). It applies cleanly there and its test passes
+  there. The generated text without the block is byte-identical to v39.5.6's.
+  - E wires it: PC_SEA_ONCE on by default, ?seaonce=0 the way back, a speed-test row.
 - **Suites:** physics 452, world and looks 150, unit 328.
 
 ## NEXT
