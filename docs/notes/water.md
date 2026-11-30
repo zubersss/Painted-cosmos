@@ -63,7 +63,8 @@ settled frames of one build differ), the shore 3 px at 1 level. THE SAME CHANGE,
 WITHOUT PHYSICS (the form that repeats across loads), v39.5.6's lab against water-seaonce's: the high-river frame 0 px
 differ at all; the shore view 43 px at 1-2 levels, 0 over 2/255 (the drawn water on the read-once program, checked).
 PROVED. Sheet: water-cuts/seaonce-proof-v3956.jpg (top the high-river frame, bottom the shore; left v39.5.6, right
-water-seaonce). Head for the coordinator: water-seaonce 1b305b4.
+water-seaonce). Head for the coordinator: water-seaonce 1b305b4. LIVE as v39.5.7 (30 Nov 18:14, pull request #53,
+b7d8ffe; the coordinator's gate: high river and on foot 0 px against v39.5.6). The owner's foot table will price it.
 
 **30 Nov 02:00, THE PHONE (the coordinator):** the whole slimmed ground links and draws on v39.5.4 but frames are
 "horribly slow" (the owner): the controller at its floor, tier 0 scale 0.85. The coordinator asked for ?bench=foot with
