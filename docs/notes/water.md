@@ -49,8 +49,18 @@ frozen so a frame repeats: performance.now held, frames grabbed until two in a r
 define flipped on and off in one page, the drawn water material checked to be on the read-once program. CALM: 0 pixels
 differ, on and off. ROUGH (1.8 m forced into the uniforms before each draw, to exercise the sea's numbers; a test, not a
 look): 15 px at 2 levels, where two frames of the same build differ by 5 to 20 px at 2 to 3. Sheet: water-cuts/seaonce-ab.jpg.
-THE PROOF AGAINST v39.5.6 (each checkout with its own lab; the high-river frame with ?physics=1&wtime=200&pre=30 so the
-map is live, then the bench's shore view in the same page): see below when done.
+E-W2 COUNTED IT INDEPENDENTLY (16:02): the same numbers to the instruction; with ?wsea=1 (the new sea, on a scratch copy of
+water-sea with this diff) fragment 9,022 to 8,632 and vertex 1,753 to 1,325: the same saving. Merging water-sea later meets
+three small conflicts in materials.js (the vDep line, the pcWCut(32) line, the define line in makeWaterMaterial). F PASSED
+the calm/rough sheet (15:21: 'take it for the phone, and for the desktop too').
+THE PROOF (one lab at a time, each checkout its own; clock frozen, frames grabbed until two in a row match; scripts in the
+session scratch, not committed). With ?physics=1&wtime=200&pre=30 (sea map live at the high-river frame; at the shore the
+map is off and the sea 0 m, the physics held at a zero step after the move): v39.5.6 against water-seaonce 13,696 px over
+2/255 at the high-river frame, all over the water's strokes and some clouds; BUT two loads of water-seaonce itself differ
+by 14,585 (max 110): with physics on, page loads do not repeat. DECIDING TEST, one water-seaonce page, read-once switched
+off and on in place (the drawn material checked on each program): high-river 0 px over 2/255 (2,549 at 1-2 levels, as two
+settled frames of one build differ), the shore 3 px at 1 level. THE SAME CHANGE, NO CHANGE OF PICTURE.
+Without physics (the form that repeated across loads on 30 Nov), v39.5.6 against water-seaonce: see below when done.
 
 **30 Nov 02:00, THE PHONE (the coordinator):** the whole slimmed ground links and draws on v39.5.4 but frames are
 "horribly slow" (the owner): the controller at its floor, tier 0 scale 0.85. The coordinator asked for ?bench=foot with
