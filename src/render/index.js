@@ -77,7 +77,7 @@ export function createPainter(renderer) {
     let name = '';
     try { const gl = renderer.getContext(), e = gl.getExtension('WEBGL_debug_renderer_info'); name = e ? String(gl.getParameter(e.UNMASKED_RENDERER_WEBGL)) : ''; } catch { /* not told */ }
     LIGHT = TOUCH || BASIC_GPU.test(name) || !!(QS && QS.get('preset') === 'laptop');
-    groundGuardAhead(name);      // (an Adreno phone: the ground starts without its two largest parts, materials.js)
+    groundGuardAhead(name);      // (an Adreno phone: the ground starts without the painted canopy, materials.js)
   }
   const shadow = LOOK.oil && !(QS && QS.get('shadow') === '0') ? new ShadowMap(renderer, { size: QS && +QS.get('shadow') > 256 ? +QS.get('shadow') : 2048 }) : null;
   let quality = 1, renderScale = 1, outW = 2, outH = 2, graphite = 0.4;
