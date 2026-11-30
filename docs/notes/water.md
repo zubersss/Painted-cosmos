@@ -604,7 +604,32 @@ Branch `water-bodies` = lane 0 + look-proto v37.1 + `origin/design-water` (W1's 
   one page must be taken at the same point after the load (same shot order) or within one shot. Told W3 and F; for the
   owner's device: do the sea strokes swim or pivot when the wind veers? (Gallery = art/gallery.js, turn = physics: not
   changed by me.)
-- NEXT: measure W3's edge fix at the five stations with the triple share and slivers; then F's item 2 if needed. Scratch: `w2/final2.sh` (the final loads), `w2/sheet2.py d2 n2` (the four stills), `w2/anc.py`.
+- **F'S LAST LOOK AT ?wsea, AND WHAT FLATTENED THE SEA (30 Nov, measured):** on water-sea e0957d7 (water-paint 8791c7b)
+  with F's post.js (look-director-speed 1f99db0) in a scratch copy only, ?wsea=1&farconwater=0 against v37, the same six
+  views after the page settled (0865604: `sea-last-six-rows-v37-new-farconwater0.jpg`, `sea-last-1km-open-2x-...jpg`).
+  Edges better everywhere (slivers 3.6 to 1.0 % at strait 150 m), F's far mosaic gone (F: item 2 resolved), BUT values
+  flatter: strait 150 m sd 0.147 to 0.118, p95 0.88 to 0.83, band 34.3 to 21.7. One more load (n5 = 8791c7b WITHOUT the
+  switch: sd 0.143, p95 0.87, band 28.2) put it on ?farconwater=0, not on W3's strokes: the far contrast (an unsharp
+  mask) had been lending the water its spread. F's ruling: keep the switch (?wsea and ?farconwater=0 go together) and
+  give the spread back in MY sea values.
+- **THE SEA'S SPREAD RESTORED (30 Nov):** a sweep on scratch knobs (wtV, uniform uSV = deep, light, far-calm weight):
+  | setting | strait 150 sd / p95 | band | coast 400 sd | 1 km sd | 1 km coast sd |
+  | --- | --- | --- | --- | --- | --- |
+  | v37 (d4) | 0.147 / 0.88 | 34.3 | 0.126 | 0.124 | 0.133 |
+  | no switch (n5) | 0.143 / 0.87 | 28.2 | 0.115 | 0.112 | 0.133 |
+  | switch, before (v0) | 0.118 / 0.83 | 21.7 | 0.092 | 0.091 | 0.119 |
+  | deep 0.06, light 0.04 | 0.133 / 0.85 | 25.8 | 0.105 | 0.094 | 0.117 |
+  | deep 0.10, light 0.06 | 0.142 / 0.86 | 27.8 | 0.113 | 0.096 | 0.117 |
+  | the same, far calm half | 0.141 / 0.86 | 27.8 | 0.115 | 0.102 | 0.114 |
+  SEEN (2x crops, 400 m and 1 km): no checker in any. Slivers and hard edges unchanged by the values. NOT REACHED: 1 km
+  stays about 0.10 (v37 0.124): deepening barely moves it, as the far sea's value is set mostly after the strokes.
+  Committed on water-sea 54785bb (water-paint 3b8e93f merged first): deep strokes x0.88, light x1.07 capped at value
+  0.90, far calm values at half weight; a step past the measured setting for room. Sea only, all inside PC_WSEA (the
+  default program's text after the preprocessor unchanged). Check render on 54785bb + 1f99db0's post.js: load `c7`.
+  Scratch: `w2/meas3.py d4 n5 ... c7`, `w2/sheet4.py`, views `w2/views6s.json`, `w2/viewssv.json` (the 24-shot sweep).
+- NEXT: c7's numbers and stills to F (six rows, the 1 km crop); then ?wsea passes (F). After the pass: ?wsea proposed
+  as default with its phone bench row ("the sea on v37's paint", waterhooks.js) and a motion check on the owner's device;
+  the coordinator's rule holds: no new per-pixel default until the phone's ?bench=foot rows are in.
   After the branches meet (the coordinator's call): the pool's pcThinLayer to W3's pcWStrokes, pcFallMilk and the FALL_
   colours into waterchunk.js. First thing on the owner's device: the sea's strokes at a grazing look as the camera turns
   (kG), and the far sea's stair-stepped edges in motion.
