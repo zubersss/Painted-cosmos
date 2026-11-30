@@ -13,6 +13,13 @@ sky to a mile: look director), FV2-T and FV7 (the far trees and the air speed te
 `src/render/materials.js`, `src/world/terrain.js`, `src/world/patchgen.js`, `src/world/surface.js` (recipes and far
 colour only). NOT chunks.js, post.js, shared.js, world/index.js (look director), NOT flora.js, florakit.js (trees groups).
 
+**PAUSED (30 Nov, late evening): THE OWNER HAS PAUSED ALL WORK** (the coordinator). Nothing of this lane is half-done
+or uncommitted: farview, phone-cuts (merged into the coordinator's branch speed) and slim-bloom (taken into v396/v397)
+are all pushed. Resume only when the coordinator says so; then, in order: whatever the owner's ?bench=foot table says
+about the ground; the defaults that wait for it (?crowndeep=1; ?meres=1 with the marsh fields, after the coordinator's
+call); the parked lever (calm the strokes' hue over the wetland's land past about 300 m, shader work, behind a switch,
+counted); the boulders with B (PROP_FRAG leave). The state below is current.
+
 **STATE (30 Nov, small hours): THE FAR LAND AND THE WOOD AT 150 M.** Every shader change is COUNTED as well as seen (the
 coordinator's tools/shadercount on r2; my own copy and dump helpers in my scratchpad: count.sh / splice.py; do not
 commit the tool here). A switch that is off must leave the program the same to the instruction. farview has look-proto
