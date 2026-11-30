@@ -13,30 +13,30 @@ sky to a mile: look director), FV2-T and FV7 (the far trees and the air speed te
 `src/render/materials.js`, `src/world/terrain.js`, `src/world/patchgen.js`, `src/world/surface.js` (recipes and far
 colour only). NOT chunks.js, post.js, shared.js, world/index.js (look director), NOT flora.js, florakit.js (trees groups).
 
-**STATE (29 Nov, evening): THE GROUND'S SIZE COMES FIRST.** The owner's Adreno phone refused the ground's program at
-19.2k instructions (r2 docs/lead/2026-11-28-ground-on-adreno.md); look-proto v39.5.4 slimmed the canopy and the rock
-(15.9k). farview has v39.5.4 merged (5948130, proved: seven views 0 px or at most 2/255). EVERY SHADER CHANGE IS NOW
-COUNTED as well as seen: the coordinator's tools/shadercount on r2 (dump.mjs takes the exact pc-terrain text from a
-page, count.sh gives the whole program and the program without each of the guard's parts; do not commit it here). A
-switch that is off must leave the program the same to the instruction (write the off case so: see PC_FARCALM).
-- SLIM-BLOOM (the coordinator's order, branch slim-bloom from v396, pushed; the coordinator takes both commits):
-  740befc the far flower drifts' dab goes through pcGroundPaint's one tint and one tone (its own early return was a
-  second copy of both at each of pcGroundPaint's three inlined places: 2,342 of the drifts' 2,389), a72584a the
-  canopy's dab the same. v39.6's whole program 18,338 -> 15,771 by my dump (the drifts 2,389 -> 438); the phone's base
-  11,544 unchanged. Proof against v39.6 in the coordinator's gate frames: running (st/prove2 in my scratchpad).
-- THE FAR LAND CALM, ?farcalm=1, OFF (c590f93): SEEN AND NOT GOOD ENOUGH, kept off on farview only (off-set still,
-  the high river frame: 1 px at 2/255). On, the far land barely calms (V spread 0.136 -> 0.134) and only goes paler,
-  and beyond about 1 km the wood turns a pale lime: the leaf share it calms carries the crown colour in the far wash.
-  Sheets: docs/shots/painter/farview/farcalm/.
-- THE CAUSE OF THE FAR LAND'S MOSAIC, SEEN (farland_cause_paint_flat_nowater.jpg: painted, flat wash, water hidden): the
-  pools of the misty wetland (most likely; its pool colour and share match), 38 per cent of it in pools on a 46 m noise
-  (MEASURED in Node), painted into the FAR COLOUR (surface.js _generic: r2 = the liquid's colour where h < lq). Not the
-  water's own surfaces (hidden: no change at 1 km), not the far water line (rivers only). The land between is a calm
-  wash. Proposed to F and the coordinator: fewer, larger meres in the wetland recipe itself (the same at every distance,
-  but it moves water: E's word first, its own switch) or massed meres in the far colour only (no world change, but the
-  shapes change between 420 and 120 m as one comes down).
-- Drafted, not applied: F's lime floor between the trees (surface.js forest recipe, ?standfloor=1, off): inside a
-  stand the light grass share cut to a third and a share of the wood's moss; glades as they are.
+**STATE (30 Nov, small hours): THE FAR LAND AND THE WOOD AT 150 M.** Every shader change is COUNTED as well as seen (the
+coordinator's tools/shadercount on r2; my own copy and dump helpers in my scratchpad: count.sh / splice.py; do not
+commit the tool here). A switch that is off must leave the program the same to the instruction. farview has look-proto
+v39.5.4 merged (5948130). The owner's Adreno phone refused the ground at 19.2k (r2 docs/lead/2026-11-28-ground-on-adreno.md).
+- SLIM-BLOOM DONE AND TAKEN (branch slim-bloom from v396; 740befc the drifts' dab and a72584a the canopy's dab through
+  pcGroundPaint's one tint and one tone): v39.6's whole ground 18,351 -> 15,784 by the coordinator's count, under
+  v39.5.4's 15,924 with the drifts in; proved by the coordinator's gate (on foot, high river, alpine, wood 200 m: none over
+  2/255); v396 fast-forwarded, merged into v397.
+- THE FAR LAND CALM (?farcalm) TAKEN OUT (460e699): seen not good enough; the far land's mosaic was elsewhere.
+- THE CAUSE OF THE FAR LAND'S MOSAIC (5a37b52): the misty wetland's pools (39 per cent of it, on a 46 m noise) painted
+  into the far colour. THE MERES, ?meres=1, OFF (surface.js _generic wetland; src/world/meres.test.mjs): v1 (4400b1a)
+  gathered the water into a few large meres, the shape PASSED from the air by the look director (fcf2331 sheets in
+  docs/shots/painter/farview/meres); v2 (on farview) keeps a fifth of the water as the old small reed pools (the marsh
+  on foot, the look director) and gives the wetland the woods' own liquid under the switch (one water from a mile, the
+  water lead). Off: the planet the same to the bit (fingerprint aa5d7220, PC_MERES_PROOF=1); on: nothing off the
+  wetland moves, Earth's landing unchanged, the ship's stands dry (contract tests in the oil look with PC_MERES=1).
+  NEXT: the v2 pairs with wpaint=1 (bank, 1 km, the green wood's river in frame) to the look director and the water
+  lead; then the look director's step (C), the land between the meres in a few larger fields with ONE value step;
+  the default after their checks.
+- THE WOOD AT 150 M: the lime between the trees was the PAINTED CANOPY, not the floor (?candebug=1 proof; the floor
+  switch ?standfloor was taken out). ?crowndeep=1 (PC_CAN_DEEP in pcCanopyAt, after both branches; at 150 m most of
+  the roof is the FAR branch): a crown's dab 0.18 of a light step deeper up to 400 m, back by 500 m. PASSED by the look
+  director WITH THE DEFAULT (0516323 sheets): painted crowns V 0.81 -> 0.63 beside the 3D crowns' 0.58; 420 m views
+  0 px. +18 instructions on. NEXT: make it the default (?crowndeep=0 opt-out) and fix the amount as a constant.
 - Waiting: the boulders with B (PROP_FRAG is shared paint; the coordinator's leave).
 
 **STATE (25 Nov, after midnight): THE MILE SURVEY** (the coordinator's item 2; sheets in docs/shots/painter/farview/
