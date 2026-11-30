@@ -14,14 +14,15 @@ test('the read-once block exists only under PC_SEA_ONCE, after everything it cal
   const i = WATER_GLSL.indexOf('#ifdef PC_SEA_ONCE');
   assert.ok(i > 0);
   const outside = WATER_GLSL.slice(0, i);
-  for (const n of ['pcPhysSeaRead', 'pcPhysWaterDR', 'pcPhysWaterRunupR', 'pcPhysSeaLocalR', 'pcPhysSeaDirR', 'pcSeaJt']) assert.ok(!outside.includes(n), n + ' outside the guard');
-  for (const n of ['vec3 pcPhysWaterD(', 'float pcPhysWaterRunup(', 'vec4 pcPhysSeaLocal(', 'vec2 pcPhysSeaDir(', 'vec3 pcPhysWake(']) assert.ok(outside.includes(n), n + ' defined before the block');
+  for (const n of ['pcPhysSeaRead', 'pcPhysWaterDR', 'pcPhysWaterLongR', 'pcPhysWaterRunupR', 'pcPhysSeaLocalR', 'pcPhysSeaDirR', 'pcSeaJt']) assert.ok(!outside.includes(n), n + ' outside the guard');
+  for (const n of ['vec3 pcPhysWaterD(', 'vec3 pcPhysWaterLong(', 'float pcPhysWaterRunup(', 'vec4 pcPhysSeaLocal(', 'vec2 pcPhysSeaDir(', 'vec3 pcPhysWake(']) assert.ok(outside.includes(n), n + ' defined before the block');
 });
 
 test('the twins are the originals with only the place and the reads swapped', () => {
   const pairs = [
     ['vec3 pcPhysWaterD(vec3 p, out vec2 along)', 'vec3 pcPhysWaterDR(out vec2 along)'],
     ['float pcPhysWaterRunup(vec3 p, float slope)', 'float pcPhysWaterRunupR(float slope)'],
+    ['vec3 pcPhysWaterLong(vec3 p)', 'vec3 pcPhysWaterLongR()'],
   ];
   for (const [o, r] of pairs) {
     const a = body(WATER_GLSL, o), b = body(WATER_GLSL, r);
@@ -32,7 +33,7 @@ test('the twins are the originals with only the place and the reads swapped', ()
 });
 
 test('the twins read nothing; pcPhysSeaRead reads the warp once and the blended sea once', () => {
-  for (const r of ['vec3 pcPhysWaterDR(', 'float pcPhysWaterRunupR(', 'vec4 pcPhysSeaLocalR(', 'vec2 pcPhysSeaDirR(']) {
+  for (const r of ['vec3 pcPhysWaterDR(', 'vec3 pcPhysWaterLongR(', 'float pcPhysWaterRunupR(', 'vec4 pcPhysSeaLocalR(', 'vec2 pcPhysSeaDirR(']) {
     assert.doesNotMatch(body(WATER_GLSL, r), /pcPhysSeaWarp\(|pcPhysSeaP\(|pcPhysSeaTap\(|texelFetch|pcPhysGrid\(/, r);
   }
   const rd = body(WATER_GLSL, 'void pcPhysSeaRead(');

@@ -1024,7 +1024,7 @@ const trainMap = (i) => `  {
     D += A * sc * env * kl;
   }`;
 // (group D, 30 Nov: for the water lead and the phone) THE SEA READ ONCE A PIXEL. pcPhysWaterD, pcPhysWaterRunup,
-// pcPhysSeaLocal and pcPhysSeaDir each read the sea map again at the same place: 36 texel reads a water pixel, which the
+// pcPhysSeaLocal, pcPhysSeaDir and pcPhysWaterLong each read the sea map again at the same place: 36 texel reads a water pixel, which the
 // compiler does not share (E-W2, measured in the optimised program). Under PC_SEA_ONCE, pcPhysSeaRead(p) reads it once into
 // globals and the *R twins take those numbers. Each pair is built from ONE template below, so the twins cannot drift
 // from the originals, and the originals' text is exactly what it was.
@@ -1056,6 +1056,22 @@ ${[0, 1, 2, 3].map(train).join('\n')}
   #endif
   D = normalize(D);
   along = vec2(-D.y, D.x);
+  return o;
+}`;
+//   waterLong(once): pcPhysWaterLong, or its twin pcPhysWaterLongR() (the long train alone, for far water)
+const waterLong = (once) => `vec3 pcPhysWaterLong${once ? 'R()' : '(vec3 p)'} {
+  vec2 g = ${seaG(once)};
+  vec2 d = uPhysWaterDir;
+  vec3 o = vec3(0.0);
+  vec2 D = vec2(0.0);
+#ifdef PC_PHYS_SEA_MAP
+  if (uPhysSeaGrid.w >= 2.0) {
+${seaAt(once)}
+${trainMap(3)}
+    return o;
+  }
+#endif
+${train(3)}
   return o;
 }`;
 const runup = (once) => `float pcPhysWaterRunup${once ? 'R(' : '(vec3 p, '}float slope) {
@@ -1228,22 +1244,7 @@ vec3 pcPhysWake(vec2 g) {
 // is too coarse for the short trains but can still carry this one: on Neptune's storm coast the short
 // trains are 7 to 11 m long and 0.2 m high and this one is 52 m long and 0.87 m high, so a surface that
 // stops heaving 6 short wavelengths out (64 m) is flat although the sea is 2.8 m high.
-vec3 pcPhysWaterLong(vec3 p) {
-  vec2 g = pcPhysGrid(p);
-  vec2 d = uPhysWaterDir;
-  vec3 o = vec3(0.0);
-  vec2 D = vec2(0.0);
-#ifdef PC_PHYS_SEA_MAP
-  if (uPhysSeaGrid.w >= 2.0) {
-    mat2 Jt; vec2 gw = g + pcPhysSeaWarp(g, Jt);
-    vec4 sdx, sdz; vec4 sm = pcPhysSeaP(g, sdx, sdz);
-${trainMap(3)}
-    return o;
-  }
-#endif
-${train(3)}
-  return o;
-}
+${waterLong(false)}
 
 // Elevation (m) of the liquid surface above its still level at a body-local point, and its
 // slope along the frame's east and north axes: xyz = (height, dh/deast, dh/dnorth).
@@ -1325,6 +1326,7 @@ vec2 pcPhysSeaDirR() {
 }
 #endif
 ${waterD(true)}
+${waterLong(true)}
 ${runup(true)}
 #endif
 `;
