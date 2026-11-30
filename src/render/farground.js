@@ -73,6 +73,9 @@ uniform vec3 uCanC;
 uniform vec4 uCanF;       // rgb the family's third colour (a red), a how far each crown keeps to its own part of the run
 uniform vec3 uCanN;       // the needle trees' crowns: their light wash and their deep one
 uniform vec3 uCanN2;
+#ifdef PC_CAN_DEEP
+uniform float uCanDeep;   // ?crowndeep=1: how much deeper the painted crowns among the 3D trees are laid (pcCanopyAt)
+#endif
 uniform vec4 uCanK;       // x the grid (m), y a crown's radius over the grid, z the nearest it is laid (m), w 1: on
 float gCanOn = 0.0;       // set in main where the leaf dabs are laid: only they carry the canopy
 vec2 gCtrCh;              // the dab's centre on the ground's chart (m), set with gCtrB
@@ -249,20 +252,20 @@ void pcCanopyAt(vec3 P, vec2 ch, float stand, float needle, vec3 floorC, float l
       float xr = 0.60; reg = 3;
       if (dot(dc, dc) < capR * capR) { xr = 0.80; reg = 2; }
       else if (along < mix(-0.20, -0.42, sunUp)) { xr = 0.42; reg = 4; }
-      #ifdef PC_CAN_DEEP
-        // (THE PAINTED CROWNS AMONG THE 3D TREES, ?crowndeep=1, the look director: at 150 m the painted crowns stood beside
-        // the 3D crowns, which carry their own inner shade, and read as a lime layer between them -- their bodies V 0.81,
-        // S 0.69 against the 3D crowns' V 0.58, S 0.55, MEASURED with ?candebug=1 as the mask. Where the 3D trees stand
-        // among them the body and the cap are laid a step deeper; from about 500 m, where the canopy alone carries the
-        // wood, as the look director passed it)
-        xr -= (reg == 2 ? 0.16 : reg == 3 ? 0.13 : 0.0) * (1.0 - smoothstep(400.0, 500.0, length(vView)));
-      #endif
       // (which way the piece of the crown faces the sky: its top fully, its flank half, chunks.js pcUp)
       pcUp = reg == 4 ? 0.55 : 0.90;
       // and the shadow of a taller neighbour on it (the crown on top itself is never taller than h: it is h)
       if (pcCanShade(ch, vec2(kX.x, kY.x), kR.x, kH.x, kS.x, h, cotS, G) || pcCanShade(ch, vec2(kX.y, kY.y), kR.y, kH.y, kS.y, h, cotS, G) ||
           pcCanShade(ch, vec2(kX.z, kY.z), kR.z, kH.z, kS.z, h, cotS, G) || pcCanShade(ch, vec2(kX.w, kY.w), kR.w, kH.w, kS.w, h, cotS, G)) { xr = min(xr, 0.33); reg = 5; }
       x = mix(xr, mix(0.58, 0.70, sunUp), pf) + hill;
+      #ifdef PC_CAN_DEEP
+        // (THE PAINTED CROWNS AMONG THE 3D TREES, ?crowndeep=1, the look director: at 150 m the painted crowns stood beside
+        // the 3D crowns, which carry their own inner shade, and read as a lime layer between them -- their dabs V 0.81,
+        // S 0.69 against the 3D crowns' V 0.58, S 0.55, MEASURED with ?candebug=1 as the mask. There the roof's light is
+        // already its mean (pf near 1), so the crown's whole level is laid a step deeper where the 3D trees stand among
+        // them; from about 500 m, where the canopy alone carries the wood, as the look director passed it)
+        x -= uCanDeep * (1.0 - smoothstep(400.0, 500.0, length(vView)));
+      #endif
       ndl = s < 0.0;
       if (ndl) {
         // a needle tree: its own dark green, a step deeper toward its middle, its light a little lower
@@ -744,6 +747,7 @@ export function canopyUniforms() {
     // can reach; crowns 8 to 12 m across, the placer's own 9.6 m on the mean); z the nearest it is laid, 60 m; w on (1)
     // or off (0, a world with no painted canopy)
     uCanK: { value: [8.0, 0.62, 60.0, 0.0] },
+    uCanDeep: { value: 0.15 },      // (?crowndeep=1 only: PC_CAN_DEEP)
   };
 }
 export function rockUniforms() {
