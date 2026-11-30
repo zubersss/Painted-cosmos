@@ -676,7 +676,15 @@ Branch `water-bodies` = lane 0 + look-proto v37.1 + `origin/design-water` (W1's 
   KNOWN AND ACCEPTED BY F: 1 km spread about 0.10 against v37's 0.124 (aerial perspective, no checker, no grey sheet); the
   1 km coast row's S 0.042 over v37 (v37's water among the islands lighter); at sheet scale v37 reads a deeper blue from
   its narrow striped strokes against the new broad ones.
-- NEXT: F's word on c9; then send the proposal above to the coordinator (copy F, E). Was: F's word on c8. Before: F's word on c7 (sent; F said it passes ?wsea if c7 shows what the knobs showed). After the pass: ?wsea proposed
+- **F PASSED ?wsea WITH ?farconwater=0 (30 Nov, on a6d6b55):** "every number now sits on v37's ... the far rows
+  untouched". What remains is design, not fault: v37 narrow level stripes, the new sea broad slanting patches; at sheet
+  scale v37 reads the deeper, busier blue: the OWNER's choice. So the proposal shows both side by side (water-sea
+  60e707c: `owner-sea-six-rows-v37-left-new-right.jpg`, `owner-sea-150m-pair-v37-left-new-right.jpg`), ?wsea=0 the
+  opt-out. (F quoted the shader as 10,101 against 8,433: W3's counts of the 8791c7b days on W3's page; slimmed by W3's
+  3b8e93f. Measured today on the phone-settings page: 9,022 against 7,826, as above.) Proposal sent to the coordinator.
+- NEXT: the coordinator's word; the owner's foot table and side-by-side choice; then the motion check on the owner's
+  device. Later (the coordinator's call): the pool's pcThinLayer to W3's pcWStrokes, pcFallMilk and FALL_ into
+  waterchunk.js. (sent; F said it passes ?wsea if c7 shows what the knobs showed). After the pass: ?wsea proposed
   as default with its phone bench row ("the sea on v37's paint", waterhooks.js) and a motion check on the owner's device;
   the coordinator's rule holds: no new per-pixel default until the phone's ?bench=foot rows are in.
   After the branches meet (the coordinator's call): the pool's pcThinLayer to W3's pcWStrokes, pcFallMilk and the FALL_
