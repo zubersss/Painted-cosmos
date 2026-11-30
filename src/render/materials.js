@@ -13,7 +13,7 @@ import { FLORA_GLSL } from '../physics/flora.glsl.js';
 import { WATER_GLSL } from '../physics/water.js';
 import { VERT_PARS, VERT_END, FRAG_PARS, FOG_BANK, PAINT, AIR_FN } from './chunks.js';
 import { SPRAY_GLSL } from './dabtex.js';
-import { WATERCHUNK_GLSL, WPAINT, wpaintOn, benchWPaint, wakesOn, WAKE_U, runoffOn, RUNOFF_U, WATER_MATS, waterflowOn, WFLOW_U } from './waterchunk.js';      // (the water's new paint, ?wpaint=2, and the player's rings, ?wakes=2: lanes W3, W4)
+import { WATERCHUNK_GLSL, WPAINT, wpaintOn, wseaOn, benchWPaint, wakesOn, WAKE_U, runoffOn, RUNOFF_U, WATER_MATS, waterflowOn, WFLOW_U } from './waterchunk.js';      // (the water's new paint, ?wpaint=2, and the player's rings, ?wakes=2: lanes W3, W4)
 import { WAKE2_GLSL } from '../physics/water.js';
 
 // THE LOOK AT THREE HUNDRED YARDS (the owner, 2026-11-22: "better lighting ... i want things to look high quality and
@@ -2338,7 +2338,12 @@ void main() {
       // far off, where it clamps to what the brush can hold -- which is why this cannot turn into a speckle.
       vec3 ar1, ar2; vec2 ads; float aown;
       #ifdef PC_WPAINT
-      if (wpL > 0.5) pcWStrokes(wch, wdx, wdy, aDir, aSpd, ao4.x, 9.0, aoc3, ar1, ar2, aown);      // (half again as long as the body's, as v37's lace was)
+      // (THE LACE'S STROKES ONLY WHERE THEY ARE DRAWN: at the new strokes' first level, where the lace's rows stand under two
+      // pixels the lace is laid as its own mean below (its floor), the strokes' numbers unused; so they are not worked out
+      // there. The same pixels; on the phone's smaller picture more of the churn is past that size. The look director's
+      // phone list, 30 Nov: the lace is the largest single block of the water's program, 1,170 instructions -- the water
+      // lead's count)
+      if (wpL > 0.5) { if (wpL > 1.5 || aPx >= 2.0) pcWStrokes(wch, wdx, wdy, aDir, aSpd, ao4.x, 9.0, aoc3, ar1, ar2, aown); else { ar1 = vec3(0.5, 0.99, 0.99); ar2 = ar1; aown = 1.0; } }      // (half again as long as the body's, as v37's lace was)
       else
       #endif
       {
@@ -2492,7 +2497,7 @@ export function makeWaterMaterial(bodyU, skyU) {
   if (runoffOn()) { m.defines.PC_RUNOFF = 1; m.uniforms.uRunoff = RUNOFF_U.uRunoff; }
   // (the water's new paint, ?wpaint=2 with the oil look: compiled in behind one uniform the speed test can turn off;
   // without the switch the program is v37's, to the letter. render/waterchunk.js)
-  if (wpaintOn()) { m.defines.PC_WPAINT = 1; m.uniforms.uWPaint = WPAINT.uWPaint; m.uniforms.uWSea = WPAINT.uWSea; m.uniforms.uWTurn = WPAINT.uWTurn; }
+  if (wpaintOn()) { m.defines.PC_WPAINT = 1; m.uniforms.uWPaint = WPAINT.uWPaint; m.uniforms.uWSea = WPAINT.uWSea; m.uniforms.uWTurn = WPAINT.uWTurn; if (wseaOn()) m.defines.PC_WSEA = 1; }
   if (wpaintOn() && waterflowOn()) { m.defines.PC_WFLOW = 1; m.uniforms.uWFlowTex = WFLOW_U.uWFlowTex; m.uniforms.uWFlowO = WFLOW_U.uWFlowO; m.uniforms.uWFlowOn = WFLOW_U.uWFlowOn; }
   // (the speed test's rows for the new paint, either way from how the run started: render/waterchunk.js benchWPaint)
   // (the list holds a water material as long as it lives: one a world with water, made once with its ground; if one is ever

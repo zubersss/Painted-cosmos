@@ -447,6 +447,19 @@ lobe's share is scaled to 0.8 on the river at a golden hour (pcGold is full ther
 11.3 % again, the path's shape kept (s19-sun-path-2x: today's branch, with the 0.8, and the sun's strokes painted magenta
 in a debug build to show which strokes they are). TO COMPARE FIRST VIEWS FAIRLY the game's clock must be pinned before the
 grab (__pc.setClock), or the sun's place differs from one load to the next.
+**FOR THE PHONE (30 Nov; the coordinator's priority: the owner's phone draws the slimmed ground but slowly, so no new
+default that adds per-pixel work; F's list asks each lane for phone-only savings with counts).** COUNTS (r2's
+tools/shadercount on the water program dumped from the landing's stream view, the default switches; instructions after
+inlining): before 8,394 (9 loops); without the churn lace 7,112 (-1,282, -3 loops); without the sea's pointed strokes and
+their turn 7,685 (-709); without the turn alone -156; without the flow texture (PC_WFLOW) -150; the finer stroke layer is
+a pass of a loop (the same count, half the stroke work when skipped). DONE, NO PIXEL CHANGED: (1) the sea's pointed strokes,
+their turn and the row beside compile in only with the sea on the new paint (PC_WSEA, ?wsea >= 1): the default program
+8,394 -> 7,697; with ?wsea=1 8,406 as before. (2) The lace's strokes are not worked out where its rows stand under two
+pixels at the first level, where the lace is laid as its mean anyway (more of the churn on the phone's smaller picture).
+PROVEN against the last commit: the bank and the river from 150 m 0 pixels changed; the coast from 150 m (?wsea 0 and 1)
+at most 2/255 (noise). Phone-only candidates with a loss, for F: the lace past about 30 m laid as its mean (milk kept);
+the flow texture off (the wedges at bends come back); the finer stroke layer off past a distance (the octave's ring comes
+back: not advised).
 **ONE WAY A STROKE CELL: THE RIVER'S OWN (29 Nov; F's wedges, E's ruling).** F lifted the hold on the first view (81988b5)
 and put the wedges first: in the game's first view the middle reach's strokes fanned out in sectors. CAUSE: each cell
 turned its rows about its middle by the PIXEL's current, so where a river bends a cell's rows bunched into fans. E ruled:

@@ -22,6 +22,9 @@ export { WFLOW_U };
 // the sea and the water at its level (uWSea, ?wsea=, else as ?wpaint=: 0 v37's by default); 2 is the strokes and the new
 // colour (steps 2-3, under review). ?wpaint=0 alone puts both to 0 and nothing of this is compiled: v37's water exactly.
 const lv = (v) => Math.max(0, Math.min(2, v | 0));
+// (the sea's own part of the new paint -- its pointed strokes, their turn -- compiled in only when the sea takes the new
+// paint: ?wsea >= 1, or ?wpaint=2 alone)
+export function wseaOn() { const W = MODE.water; return !!(MODE.oil && W && (W.wsea || 0) >= 1); }
 export function wpaintOn() {
   const W = MODE.water;
   const on = !!(MODE.oil && W && Math.max(W.wpaint, W.wsea || 0) >= 1);
@@ -80,7 +83,7 @@ export const WATER_MATS = [];
 let benched = false;
 function compileWPaint(level) {
   for (const m of WATER_MATS) {
-    if (level >= 1) { m.defines.PC_WPAINT = 1; m.uniforms.uWPaint = WPAINT.uWPaint; m.uniforms.uWSea = WPAINT.uWSea; m.uniforms.uWTurn = WPAINT.uWTurn; } else delete m.defines.PC_WPAINT;
+    if (level >= 1) { m.defines.PC_WPAINT = 1; m.uniforms.uWPaint = WPAINT.uWPaint; m.uniforms.uWSea = WPAINT.uWSea; m.uniforms.uWTurn = WPAINT.uWTurn; if (wseaOn()) m.defines.PC_WSEA = 1; } else { delete m.defines.PC_WPAINT; delete m.defines.PC_WSEA; }
     m.needsUpdate = true;
   }
   WPAINT.uWPaint.value = level >= 1 ? level : 0;
@@ -202,6 +205,10 @@ float pcWCand(vec2 ch, vec2 cell, float C, vec2 mC, vec2 d, vec2 n, vec2 tdx, ve
   // only its pixel-wide edge reaches into the coarser stroke under it -- E-W2 found the taper's whole outline of every
   // invisible thinned stroke punched into the coarse strokes as white jagged bits, in the band where the octaves hand over)
   float ownP = own; vec3 rndNP = rndN, rndO = rnd;
+  #ifdef PC_WSEA
+  // (the sea's pointed strokes, their turn and the row beside: compiled in only with the sea on the new paint, ?wsea >= 1.
+  // 709 of the water program's 8,394 instructions (tools/shadercount), all of it unused with the sea on v37's paint, the
+  // default: the look director's phone list, 30 Nov)
   if (gWLens > 0.0) {
     float ipy = 0.5 / max(spx.y, 1e-6);
     vec2 q = p; q.y += 0.27 * sin(1.7 * q.y + 0.9 * sin(0.21 * q.x));
@@ -273,6 +280,7 @@ float pcWCand(vec2 ch, vec2 cell, float C, vec2 mC, vec2 d, vec2 n, vec2 tdx, ve
     gWFrN = rNF; gWFo = ownF;
     } else rndN = rnd;
   }
+  #endif
   pri = fract(rndO.x * 7.13 + rndO.z * 3.71);
   // where its centre lies on the water: pcThinR's own sway of the rows undone, then the bend above
   float yc = ctr.y;
