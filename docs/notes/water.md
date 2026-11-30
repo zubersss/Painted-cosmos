@@ -60,7 +60,10 @@ map is off and the sea 0 m, the physics held at a zero step after the move): v39
 by 14,585 (max 110): with physics on, page loads do not repeat. DECIDING TEST, one water-seaonce page, read-once switched
 off and on in place (the drawn material checked on each program): high-river 0 px over 2/255 (2,549 at 1-2 levels, as two
 settled frames of one build differ), the shore 3 px at 1 level. THE SAME CHANGE, NO CHANGE OF PICTURE.
-Without physics (the form that repeated across loads on 30 Nov), v39.5.6 against water-seaonce: see below when done.
+WITHOUT PHYSICS (the form that repeats across loads), v39.5.6's lab against water-seaonce's: the high-river frame 0 px
+differ at all; the shore view 43 px at 1-2 levels, 0 over 2/255 (the drawn water on the read-once program, checked).
+PROVED. Sheet: water-cuts/seaonce-proof-v3956.jpg (top the high-river frame, bottom the shore; left v39.5.6, right
+water-seaonce). Head for the coordinator: water-seaonce 1b305b4.
 
 **30 Nov 02:00, THE PHONE (the coordinator):** the whole slimmed ground links and draws on v39.5.4 but frames are
 "horribly slow" (the owner): the controller at its floor, tier 0 scale 0.85. The coordinator asked for ?bench=foot with
