@@ -24,6 +24,8 @@ const UPSCALE = Math.max(0, _qn('upscale', 1));
 const SHAFTS = _qs && _qs.has('shafts') ? Math.max(0, Math.min(16, Math.round(_qn('shafts', 16)))) : null;
 // the far land's local contrast, the reference's reach in pixels of the scene, and the far colour push
 const FARCON = Math.max(0, _qn('farcon', 1.25)), FARPX = Math.max(0.5, _qn('farpx', 1.8)), FARSAT = Math.max(0, _qn('farsat', 0.15));
+// (?farconwater=0: the far local contrast leaves the water out; compiled in only then, the define PC_FARC_NOWATER on the oil finish)
+const FARC_NOWATER = _qs && _qs.get('farconwater') === '0';
 
 const FS_VERT = /* glsl */`
 varying vec2 vUv;
@@ -713,6 +715,12 @@ void main() {
   // storm's keys leave it out: step(0.5, aux.w) is 0 there, since the sky writes region 0.)
   // ?farcon= is how much (0 off), ?farpx= the reference's reach.
   float far = smoothstep(60.0, 170.0, vz) * step(0.5, aux.w);
+  #ifdef PC_FARC_NOWATER
+  // (?farconwater=0, the look director, 30 Nov: the far local contrast was made for the far LAND's value steps; on the
+  // water (region 2) it only sharpened the strokes' edges into stairs (W3 measured about 5 points more hard edges on the
+  // far sea with it). With this the water is left out, which also spares its four reads there. Off: as it was.)
+  far *= 1.0 - step(1.5, aux.w) * step(aux.w, 2.5);
+  #endif
   if (uFarC.x > 0.0 && far > 0.0) {
     vec2 o = uInTexel * uFarC.y;
     vec3 r = texture(tAbs, vUv + o).rgb + texture(tAbs, vUv - o).rgb
@@ -1012,6 +1020,7 @@ export class Post {
       uFarC: { value: new THREE.Vector4(FARCON, FARPX, FARSAT, 0) }, uLookF: OIL.uLookF, uLampV: OIL.uLampV,
       ...CLOUDSHADOW });      // (group D's cloud shadows, T3: shared.js)
     this.mOil.name = 'oil-finish';
+    if (FARC_NOWATER) { this.mOil.defines = Object.assign({}, this.mOil.defines, { PC_FARC_NOWATER: 1 }); }
     this.debugView = 0;
     this.mCopy = fsMaterial(/* glsl */`
       uniform sampler2D tA; uniform highp sampler2D tB; uniform int uMode; varying vec2 vUv;
