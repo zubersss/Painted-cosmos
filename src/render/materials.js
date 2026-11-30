@@ -1418,13 +1418,16 @@ ${WATER_GLSL}
 void main() {
   vec3 p = position;
   vBody = p + uOrigin;
+  // (PHYSICS' sea map read once here and handed to each of its functions below: they read the same 12 texels at this
+  //  point, and the compiler kept all 44 reads; physics/water.js pcPhysSeaRead. The same numbers, the same picture.)
+  PcPhysSea pS = pcPhysSeaRead(vBody);
   vec2 along;
-  vec3 w = pcPhysWaterD(vBody, along);
+  vec3 w = pcPhysWaterD(vBody, along, pS);
   vWake = pcPhysWake(pcPhysGrid(vBody));
   // The mesh carries each wave only where it is fine enough for it (the rest is painted): the short
   // trains near the eye, the long one (the swell, PHYSICS' fourth train) five times as far. (The reach
   // of all of them used to be measured by the first, short train: Neptune's 2.8 m sea lay flat from 64 m out.)
-  vec3 wl = pcPhysWaterLong(vBody);
+  vec3 wl = pcPhysWaterLong(vBody, pS);
   float dcam = distance(p, uCamLocal);
   float lam = 6.2831853 / max(uPhysWaterK.x, 1e-3), lamL = 6.2831853 / max(uPhysWaterK.w, 1e-3);
   float carry = 1.0 - smoothstep(2.2 * lam * uWaveLod, 6.0 * lam * uWaveLod, dcam);
@@ -1432,9 +1435,9 @@ void main() {
   // In the shallows a wave is as high as the depth lets it be (PHYSICS: 0.78 of it), and at the edge
   // the water itself runs up the beach with each wave and drains back (pcPhysWaterRunup).
   // (PHYSICS P18: the sea that is here, from the sea map; uPhysWaterSea where there is no map)
-  vec4 sea = pcPhysSeaLocal(vBody);
+  vec4 sea = pcPhysSeaLocal(vBody, pS);
   float shoal = clamp(aDepth / max(1.28 * sea.x, 0.05), 0.0, 1.0);
-  float runup = pcPhysWaterRunup(vBody, 0.07);
+  float runup = pcPhysWaterRunup(vBody, 0.07, pS);
   p += normalize(vBody) * mix(runup, (w.x - wl.x + vWake.x) * carry + wl.x * carryL, shoal);
   // (in the last few centimetres of the shallows the bed's small bumps rose through the water's surface where the two
   // meshes interpolate differently: a halftone of dots along every flat shore, ARTPASS wish 9. The sheet of water is
@@ -1581,17 +1584,21 @@ vec3 pcReflectLast(vec3 P, vec3 R) {
 
 void main() {
   #include <logdepthbuf_fragment>
+  // (PHYSICS' sea map read once a pixel and handed to each of its functions below: the swash, the waves, the local sea
+  //  and its direction read the same 12 texels here, and the compiler kept all 36 reads, not sharing them as was hoped;
+  //  physics/water.js pcPhysSeaRead. The same numbers, the same picture.)
+  PcPhysSea pS = pcPhysSeaRead(vBody);
   // (the still depth plus the swash of the moment: under zero the bed is bare just now)
   // (and the swash reaches 0.4 m above the still waterline at most, to a ragged line: the
   // mesh ends in straight cell edges a little higher, and a sheet of foam ended there as a white slab)
   #if defined(PC_WCUT) && defined(PC_WCUT_TIER)
   // (cut 1024: the sea here asked first -- the same call as below, which a compiler shares -- and the swash left out on
   //  calm water past 150 m, where it moves the waterline by a centimetre or two)
-  vec4 seaT = pcPhysSeaLocal(vBody);
+  vec4 seaT = pcPhysSeaLocal(vBody, pS);
   bool wFar = pcWCut(1024) && length(vView) > 150.0 && seaT.x <= 0.02;
-  float vDep = vDepth + (wFar ? 0.0 : pcPhysWaterRunup(vBody, 0.07));
+  float vDep = vDepth + (wFar ? 0.0 : pcPhysWaterRunup(vBody, 0.07, pS));
   #else
-  float vDep = vDepth + pcPhysWaterRunup(vBody, 0.07);
+  float vDep = vDepth + pcPhysWaterRunup(vBody, 0.07, pS);
   #endif
   if (vDep < 0.0 || vDepth < -0.38 + (texture(uNoise3D, vBody / 2.1).g - 0.5) * 0.14) discard;
   #if defined(PC_WCUT) && defined(PC_WCUT_PRICE)
@@ -1620,9 +1627,9 @@ void main() {
   #if defined(PC_WCUT) && defined(PC_WCUT_TIER)
   wSkipW = wSkipW || wFar;
   #endif
-  if (!wSkipW) wv = pcPhysWaterD(vBody, along) + vWake;
+  if (!wSkipW) wv = pcPhysWaterD(vBody, along, pS) + vWake;
   #else
-  vec3 wv = pcPhysWaterD(vBody, along) + vWake;
+  vec3 wv = pcPhysWaterD(vBody, along, pS) + vWake;
   #endif
   #ifdef PC_WWAKE
   // THE PLAYER'S OWN SMALL WAVES, PER PIXEL (the water group, lane W4, ?wakes=2; physics/water.js WAKES2, physics/splash.js):
@@ -1635,8 +1642,8 @@ void main() {
   #endif
   // (PHYSICS P18: the sea that is here and the way its waves run, from the sea map: lower and fewer breaking in a bay
   // behind a spit, the crests coming round toward a beach; the reference sea where there is no map)
-  vec4 sea = pcPhysSeaLocal(vBody);
-  vec2 sdir = pcPhysSeaDir(vBody);
+  vec4 sea = pcPhysSeaLocal(vBody, pS);
+  vec2 sdir = pcPhysSeaDir(vBody, pS);
   float hs = max(sea.x, 1e-4);
   float keep = 1.0 - smoothstep(0.22, 0.75, fwidth(wv.x) / hs);
   wv *= keep;
