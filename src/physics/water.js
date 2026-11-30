@@ -1074,21 +1074,40 @@ vec2 pcPhysSeaWarp(vec2 g, out mat2 Jt) {
   Jt = mat2(1.0 + wdx.x, wdz.x, wdx.y, 1.0 + wdz.y);
   return wv.xy;
 }
+#endif
+`;
+// THE SEA MAP READ ONCE (lane E-W2 for the coordinator, 30 Nov, acting for PHYSICS in this one change). Every caller of
+// pcPhysWaterD, pcPhysWaterLong, pcPhysWaterRunup, pcPhysSeaLocal and pcPhysSeaDir at a point read the same 12 texels
+// there (the inner level, the outer, the warp: 4 each), and a compiler does not share them across the functions'
+// branches (spirv-opt -O kept 36 texelFetch in the water's fragment program, 44 in its vertex program). So the numbers
+// are read once, pcPhysSeaRead(p), and each of the five has a form that takes them; its old form reads them itself and
+// calls that, so the numbers, and every pixel, are the same.
+const SEA_READ_GLSL = /* glsl */`
+struct PcPhysSea { vec2 w; mat2 jt; vec4 m; vec4 dx; vec4 dz; };   // the warp, its Jt, the numbers, their d/deast, d/dnorth
+PcPhysSea pcPhysSeaRead(vec3 p) {
+  PcPhysSea s = PcPhysSea(vec2(0.0), mat2(1.0), vec4(0.0), vec4(0.0), vec4(0.0));
+#ifdef PC_PHYS_SEA_MAP
+  if (uPhysSeaGrid.w >= 2.0) { vec2 g = pcPhysGrid(p); s.w = pcPhysSeaWarp(g, s.jt); s.m = pcPhysSeaP(g, s.dx, s.dz); }
+#endif
+  return s;
+}
+#ifdef PC_PHYS_SEA_MAP
 // The local sea at a body-local point: what uPhysWaterSea is for the reference sea, here (x significant height (m),
 // y the elevation above which it breaks (m), z the width of that edge (m), w the share that is white)
-vec4 pcPhysSeaLocal(vec3 p) {
+vec4 pcPhysSeaLocal(vec3 p, PcPhysSea s) {
   if (uPhysSeaGrid.w < 2.0) return uPhysWaterSea;
-  vec4 dx, dz; vec4 m = pcPhysSeaP(pcPhysGrid(p), dx, dz);
+  vec4 m = s.m;
   vec4 A = uPhysWaterAmp * vec4(m.x, m.x, m.x, m.y);
   bool br = m.w > ${f(WATER.foamMin)};
   return vec4(${f(4 / STD4)} * sqrt(${f(0.5 * VARG)} * dot(A, A)), br ? m.z : 1e9, max(1e-4, uPhysWaterSea.z * m.x), br ? m.w : 0.0);
 }
+vec4 pcPhysSeaLocal(vec3 p) { return pcPhysSeaLocal(p, pcPhysSeaRead(p)); }
 // The way the waves run at a body-local point (frame axes, unit): uPhysWaterDir turned by the map
-vec2 pcPhysSeaDir(vec3 p) {
+vec2 pcPhysSeaDir(vec3 p, PcPhysSea s) {
   if (uPhysSeaGrid.w < 2.0) return uPhysWaterDir;
-  mat2 Jt; pcPhysSeaWarp(pcPhysGrid(p), Jt);
-  return normalize(Jt * uPhysWaterDir);
+  return normalize(s.jt * uPhysWaterDir);
 }
+vec2 pcPhysSeaDir(vec3 p) { return pcPhysSeaDir(p, pcPhysSeaRead(p)); }
 #endif
 `;
 
@@ -1145,6 +1164,7 @@ uniform vec4 uPhysWaterSea;    // x: significant height Hs (m); y: the elevation
 uniform vec4 uPhysWake[${WATER.wakes}];     // wakes: x, z (frame axes, m), age (s), amplitude (m; 0 = unused)
 uniform float uPhysWakeG;      // gravity (m/s^2), for the speed of the wake waves
 ${SEA_GLSL}
+${SEA_READ_GLSL}
 // The wakes: xyz = (height, dh/deast, dh/dnorth). Skip it (PC_PHYS_NO_WAKE) on far water.
 vec3 pcPhysWake(vec2 g) {
   vec3 o = vec3(0.0);
@@ -1169,15 +1189,15 @@ vec3 pcPhysWake(vec2 g) {
 // is too coarse for the short trains but can still carry this one: on Neptune's storm coast the short
 // trains are 7 to 11 m long and 0.2 m high and this one is 52 m long and 0.87 m high, so a surface that
 // stops heaving 6 short wavelengths out (64 m) is flat although the sea is 2.8 m high.
-vec3 pcPhysWaterLong(vec3 p) {
+vec3 pcPhysWaterLong(vec3 p, PcPhysSea s) {
   vec2 g = pcPhysGrid(p);
   vec2 d = uPhysWaterDir;
   vec3 o = vec3(0.0);
   vec2 D = vec2(0.0);
 #ifdef PC_PHYS_SEA_MAP
   if (uPhysSeaGrid.w >= 2.0) {
-    mat2 Jt; vec2 gw = g + pcPhysSeaWarp(g, Jt);
-    vec4 sdx, sdz; vec4 sm = pcPhysSeaP(g, sdx, sdz);
+    mat2 Jt = s.jt; vec2 gw = g + s.w;
+    vec4 sdx = s.dx, sdz = s.dz; vec4 sm = s.m;
 ${trainMap(3)}
     return o;
   }
@@ -1185,19 +1205,20 @@ ${trainMap(3)}
 ${train(3)}
   return o;
 }
+vec3 pcPhysWaterLong(vec3 p) { return pcPhysWaterLong(p, pcPhysSeaRead(p)); }
 
 // Elevation (m) of the liquid surface above its still level at a body-local point, and its
 // slope along the frame's east and north axes: xyz = (height, dh/deast, dh/dnorth).
 // along: the way the crests lie at this point (unit, frame axes): the direction a stroke runs.
-vec3 pcPhysWaterD(vec3 p, out vec2 along) {
+vec3 pcPhysWaterD(vec3 p, out vec2 along, PcPhysSea s) {
   vec2 g = pcPhysGrid(p);
   vec2 d = uPhysWaterDir;
   vec3 o = vec3(0.0);
   vec2 D = d * 1e-6;
 #ifdef PC_PHYS_SEA_MAP
   if (uPhysSeaGrid.w >= 2.0) {
-    mat2 Jt; vec2 gw = g + pcPhysSeaWarp(g, Jt);
-    vec4 sdx, sdz; vec4 sm = pcPhysSeaP(g, sdx, sdz);
+    mat2 Jt = s.jt; vec2 gw = g + s.w;
+    vec4 sdx = s.dx, sdz = s.dz; vec4 sm = s.m;
     D = (Jt * d) * 1e-6;
 ${[0, 1, 2, 3].map(trainMap).join('\n')}
   } else {
@@ -1213,6 +1234,7 @@ ${[0, 1, 2, 3].map(train).join('\n')}
   along = vec2(-D.y, D.x);
   return o;
 }
+vec3 pcPhysWaterD(vec3 p, out vec2 along) { return pcPhysWaterD(p, along, pcPhysSeaRead(p)); }
 vec3 pcPhysWater(vec3 p) { vec2 along; return pcPhysWaterD(p, along); }
 float pcPhysWaterHeight(vec3 p) { return pcPhysWater(p).x; }
 
@@ -1238,15 +1260,15 @@ float pcPhysWaterCrestLine(vec3 w, vec2 along) {
 // run; 0.07 is a sandy beach) at a body-local point: where the still depth plus this is under zero the bed is
 // bare for the moment (wet sand), and the edge of the water lies where they sum to zero. It runs up in a third
 // of the long train's period and drains back in two thirds. Twin of WaterField.runupAt.
-float pcPhysWaterRunup(vec3 p, float slope) {
+float pcPhysWaterRunup(vec3 p, float slope, PcPhysSea s) {
   float k = uPhysWaterK.w;
   if (uPhysWaterAmp.w <= 0.0 || k <= 0.0) return 0.0;
   vec2 g = pcPhysGrid(p), d = uPhysWaterDir;
 #ifdef PC_PHYS_SEA_MAP
   if (uPhysSeaGrid.w >= 2.0) {
     // (P18) the long train as the map has it here: its local wavelength and height, read at the warped place
-    mat2 Jt; vec2 gw = g + pcPhysSeaWarp(g, Jt);
-    vec4 sdx, sdz; vec4 sm = pcPhysSeaP(g, sdx, sdz);
+    mat2 Jt = s.jt; vec2 gw = g + s.w;
+    vec4 sdx = s.dx, sdz = s.dz; vec4 sm = s.m;
     vec2 di = vec2(d.x * ${f(COS[3])} - d.y * ${f(SIN[3])}, d.x * ${f(SIN[3])} + d.y * ${f(COS[3])});
     vec2 gi = vec2(d.x * ${f(GCOS[3])} - d.y * ${f(GSIN[3])}, d.x * ${f(GSIN[3])} + d.y * ${f(GCOS[3])}) * ${f(GK)};
     vec4 A = uPhysWaterAmp * vec4(sm.x, sm.x, sm.x, sm.y);
@@ -1263,6 +1285,7 @@ float pcPhysWaterRunup(vec3 p, float slope) {
   float a = k * dot(di, g) - uPhysWaterPhase.w, env = 1.0 + ${f(WATER.group)} * sin(k * dot(gi, g) - uPhysWaterGroup.w);
   return ${f(WATER.swashSetup)} * b * q + 0.5 * min(${f(WATER.swashSwing)} * b * q, 2.0 * uPhysWaterSea.x) * env * (cos(a) + 0.5 * sin(2.0 * a)) * ${f(1 / 1.299)};
 }
+float pcPhysWaterRunup(vec3 p, float slope) { return pcPhysWaterRunup(p, slope, pcPhysSeaRead(p)); }
 // The surf at a shore: 0..1, how far a wave of this sea has broken in liquid depth metres deep.
 float pcPhysWaterSurf(float depth) {
   return uPhysWaterSea.x > 0.02 ? 1.0 - smoothstep(0.5, ${f(1 / WATER.surfBreak)}, depth / uPhysWaterSea.x) : 0.0;

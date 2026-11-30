@@ -119,6 +119,23 @@ test('P18 refraction: on a beach the wind meets at 45 degrees the crests turn to
   } finally { setWindScale('earth', s0); }
 });
 
+test('the sea map read once: pcPhysSeaRead, and every function that reads the map takes what it read', () => {
+  // (lane E-W2 for the coordinator, 30 Nov: the five functions read the same 12 texels at a point and a compiler kept
+  //  every read, 36 in the water's fragment program and 44 in its vertex program; read once they are 12 and 12)
+  assert.ok(WATER_GLSL.includes('struct PcPhysSea {') && WATER_GLSL.includes('PcPhysSea pcPhysSeaRead(vec3 p)'));
+  for (const [taking, old] of [
+    ['vec3 pcPhysWaterD(vec3 p, out vec2 along, PcPhysSea s)', 'vec3 pcPhysWaterD(vec3 p, out vec2 along) { return pcPhysWaterD(p, along, pcPhysSeaRead(p)); }'],
+    ['vec3 pcPhysWaterLong(vec3 p, PcPhysSea s)', 'vec3 pcPhysWaterLong(vec3 p) { return pcPhysWaterLong(p, pcPhysSeaRead(p)); }'],
+    ['float pcPhysWaterRunup(vec3 p, float slope, PcPhysSea s)', 'float pcPhysWaterRunup(vec3 p, float slope) { return pcPhysWaterRunup(p, slope, pcPhysSeaRead(p)); }'],
+    ['vec4 pcPhysSeaLocal(vec3 p, PcPhysSea s)', 'vec4 pcPhysSeaLocal(vec3 p) { return pcPhysSeaLocal(p, pcPhysSeaRead(p)); }'],
+    ['vec2 pcPhysSeaDir(vec3 p, PcPhysSea s)', 'vec2 pcPhysSeaDir(vec3 p) { return pcPhysSeaDir(p, pcPhysSeaRead(p)); }'],
+  ]) { assert.ok(WATER_GLSL.includes(taking), taking); assert.ok(WATER_GLSL.includes(old), old); }
+  // the map's two readers are called from pcPhysSeaRead alone (beside their own definitions and pcPhysSeaP's own taps)
+  const calls = (name) => WATER_GLSL.split('\n').filter((l) => l.includes(name + '(') && !/^\s*(vec2|vec4) /.test(l) && !l.trim().startsWith('//'));
+  assert.deepEqual(calls('pcPhysSeaWarp').map((l) => l.includes('pcPhysSeaRead') || l.includes('s.w = pcPhysSeaWarp')), [true]);
+  assert.deepEqual(calls('pcPhysSeaP').map((l) => l.includes('s.m = pcPhysSeaP')), [true]);
+});
+
 test('P18 the chunk carries the sea map behind PC_PHYS_SEA_MAP; without the define it is the chunk as before', () => {
   for (const k of ['uPhysSeaMap', 'uPhysSeaGrid', 'uPhysSeaGrid2', 'uPhysSeaBand', 'pcPhysSeaTap', 'pcPhysSeaP', 'pcPhysSeaWarp', 'pcPhysSeaLocal', 'pcPhysSeaDir', 'pcPhysWaterCrestAt', 'pcPhysWaterSurfAt']) assert.ok(WATER_GLSL.includes(k), k);
   // every use of the map's uniforms sits inside an #ifdef PC_PHYS_SEA_MAP block
