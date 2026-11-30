@@ -538,11 +538,34 @@ Branch `water-bodies` = lane 0 + look-proto v37.1 + `origin/design-water` (W1's 
 - MEASURES (scratch `w2/slv.py`, reproduces every earlier number): thin slivers = pixels 0.06 in value lighter or darker
   than both neighbours along x or along y; edges = pixels with a step over 0.06 to the next. Boxes at 960x540: the band
   (60,430,460,540) on the strait from 150 m, the coast (330,400,960,540). Value p5/p95/sd: `w2/vstat.py`.
-- NEXT: the final sheet on water-sea 298e90b (+ W3's gold fix if it lands): six rows v37 (a wsea=0 load, the true default)
-  against new (wsea=1), the 1 km detail panel (tiles, coast, bay, the inlet line), value numbers, the default proof (water-sea
-  wsea=0 against water-paint's default); to F. ?wsea stays off until F passes it. Scratch script `w2/final.sh`. After the
-  branches meet (the coordinator's call): the pool's pcThinLayer to W3's pcWStrokes, pcFallMilk and the FALL_ colours into
-  waterchunk.js.
+- **THE FINAL ROUND (29-30 Nov):** the final renders on 298e90b missed F's bar (strait 150 m sd 0.134, the band 23), so
+  they were held back and three more scratch pages were run (switches as uniforms, one load each):
+  - the far CEILING (8 or 5x the height from 500 m) does NOT bite: band 24 either way. My reading of the band was wrong.
+  - W3's 81988b5 wash and light strokes kept off the sea: strait p95 0.85 -> 0.88, band 24 -> 26, 1 km p95 0.82 -> 0.86.
+    W3 pushed it (755e4a1) with the per-stroke turn and the pixel floor (f56d3fd); merged into water-sea 516f44a, a335aab.
+    On that merge, with nothing more, F's bar is met (scratch: strait sd 0.144 p95 0.87, band 29.0).
+  - THE BAY'S FAN from 1 km (thin curving lines across the narrow bay at k1c, there before the cap): forcing still water
+    changed nothing (not a current); holding the strokes to the wind's own way removed it: the turn (shore + sea map,
+    capped) changes faster across a bay a hundred pixels wide than a stroke can follow. Tried: easing it where fwidth of
+    the turn passes 0.002-0.004 rad/px (cleared it, but jagged, per 2x2 pixels, and follows the camera's tilt); CHOSEN:
+    the turn eased out from 600 m to 1.2 km from the eye (water-sea 5e4c565; F: acceptable). Also tried and dropped: the
+    far stroke length matched to its height on screen from 500 m (the band no better on the merge, 400 m more broken).
+  - THE FINAL SHEET (water-sea 4ce42a9, sent to F and W3 30 Nov): `sea-final-six-rows-v37-new.jpg`,
+    `sea-final-1km-panel-open-coast-bay-inlet-fan.jpg`, `sea-final-near-strait150-coast150-2x.jpg`,
+    `sea-final-corners-4x-strait150-400-1km.jpg`. v37 / new: strait 150 m sd 0.150 / 0.149, p95 0.88 / 0.87; coast 150 m
+    0.171 / 0.176; band 33.5 / 27.5 (just inside 27-38); 400 m coast 0.126 / 0.117; 1 km 0.124 / 0.113. SEEN: no tiles,
+    swirls or fan at 1 km; no checker. NOT GOOD: thin slivers 2-3.5x v37's at 400 m and 1 km (slanted pointed edges step
+    across pixel rows; the far sea a busy mosaic of short dabs), the water just before the far shore at 150 m a little
+    pale, the inlet's straight edge at k1c still there after 19db0a7 (W3 has it; not in the default views). DEFAULT
+    PROOF: wsea off on 5e4c565 against water-paint 19db0a7, the same six views in the same order: at most 2/255 except
+    3 px (strait 150 m, y 229) and 1 px (k1c). (A load of 298e90b's default had the coast-150 clouds moved, up to 83/255
+    in the sky only; the 5e4c565 default does not: that page, not the code.)
+- NEXT: F's verdict on the final sheet; ?wsea stays off until F passes it. If F asks about the slivers at 1 km, the
+  candidates: anti-aliased stroke edges on the sea only (a pixel's coverage from the distance to the edge), or fewer,
+  larger far strokes. Scratch: `w2/final2.sh` (the final loads), `w2/sheet2.py d2 n2` (the four stills), `w2/anc.py`.
+  After the branches meet (the coordinator's call): the pool's pcThinLayer to W3's pcWStrokes, pcFallMilk and the FALL_
+  colours into waterchunk.js. First thing on the owner's device: the sea's strokes at a grazing look as the camera turns
+  (kG), and the far sea's stair-stepped edges in motion.
 - Camera places for the falls views: `fallsView(S)` and the scratch `fallcams.mjs` (sea60, sea150, air400, bank, E7).
 
 ## Stations and tools
