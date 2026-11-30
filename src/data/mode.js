@@ -41,6 +41,8 @@ export const MODE = { oil: false, powers: false, calm: false, beasts: 0, water: 
 //                  the wood's rivers (world/mountain.js; the mountains' own flow, the drainage field as it is)
 //   ?fwgold=0      with ?look=oil: the far water line without its golden hour (on by default since 29 Nov)
 //   ?wcut=1        with ?look=oil: the water program's cuts (render/materials.js WCUT; 0, the default: v37's program)
+//   ?seaonce=0     the water's programs read the sea map as they did, at every call (1, the default: read once; the very
+//                  same picture, a smaller program -- render/materials.js SEA_ONCE_GLSL)
 // A NUMBER or 0 for each: 0 is off.
 // THE DEFAULT IN THE OIL LOOK (the owner, 24 Nov: "No do make it look different i give you access": what has passed review
 // becomes the default; the coordinator's order): with ?look=oil and nothing said, the rivers of the flow tree (with their
@@ -53,7 +55,7 @@ export const MODE = { oil: false, powers: false, calm: false, beasts: 0, water: 
 // (0) until the sea from the air passes the look director; the player's (`wakes`, `splash`) are the paint lane's (above).
 // (the object as it stands before waterFromSearch is asked -- a test, a module read on its own -- is the game with no water
 //  part; the game and the gallery ask waterFromSearch before anything is made, and with ?look=oil it sets the defaults)
-MODE.water = { on: false, rivers: 0, lakes: 0, ponds: 0, puddles: 0, swell: 0, falls: 0, fjord: 0, wpaint: 0, wakes: 1, splash: 0, runoff: 0, bends: 1, mount: 0, farwater: 0, fwgold: 0, wcut: 0, benchw: 0 };
+MODE.water = { on: false, rivers: 0, lakes: 0, ponds: 0, puddles: 0, swell: 0, falls: 0, fjord: 0, wpaint: 0, wakes: 1, splash: 0, runoff: 0, bends: 1, mount: 0, farwater: 0, fwgold: 0, wcut: 0, benchw: 0, seaonce: 1 };
 export function waterFromSearch(search) {
   const W = MODE.water;
   let q;
@@ -79,6 +81,9 @@ export function waterFromSearch(search) {
   //  largest cost, 5.3 ms at the brook's bank and at least 4.2 ms from 400 m): the water program's work cut where it shows
   //  nothing or nearly nothing -- render/materials.js WCUT. 0, the default: v37's water program to the letter)
   W.wcut = n('wcut', 0);
+  // (THE SEA READ ONCE, the coordinator 30 Nov: E-W2 found the water's programs reading the sea map again at every call,
+  //  PHYSICS read it once with the same sums, so it is on in every water material, in either look; ?seaonce=0 the old way)
+  W.seaonce = n('seaonce', 1);
   // (the speed test's water table, ?bench=water: the far water line's data packed and its paint compiled in whatever the
   //  switch says, and the water's cuts compiled in, each behind one uniform, so the table can ask them either way from how
   //  the run started; core/bench.js)

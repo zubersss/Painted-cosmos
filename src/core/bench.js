@@ -545,24 +545,24 @@ export function attachBench(pc) {
           // (and the look director's tier-0 set together: 128, 256, 512 and 1024 on top of the three -- 64 is the reserve)
           if (K.phone) out.push([pre + 'tier-0 set (the three, 128, 256, 512, 1024)' + sfx, put(m0 | K.cuts | K.phone), back]);
         }
-        // (THE SEA READ ONCE A PIXEL, 2048: a define, so the row compiles it into every water material and takes it out again,
-        //  the other way from how the run started; the same picture, 12 sea-map reads where there were 36: E-W2, D)
-        if (all && K.seaOnce && M0w && M0w.water) {
-          const once0 = !!(M0w.water.wcut & K.seaOnce);
-          const swap = (on) => () => { for (const m of mats(/^pc-water/)) { if (on) m.defines.PC_SEA_ONCE = 1; else delete m.defines.PC_SEA_ONCE; m.needsUpdate = true; } };
-          out.push([pre + (once0 ? 'without the sea read once' : 'the sea read once a pixel') + sfx, swap(!once0), swap(once0)]);
-        }
         // (the rows that only price a part: the water table's, ?bench=water, where they are compiled in)
         const priced = M0w && M0w.water && M0w.water.benchw >= 2;
         if (priced) out.push([pre + 'water one flat colour' + sfx, put(m0 | K.flat), back]);
         if (priced && all) for (const [b, nm] of [[K.noMarch, 'water: no reflection march'], [K.noWaves, 'water: no waves per pixel']]) out.push([pre + nm + sfx, put(m0 | b), back]);
         return out;
       };
+      // THE SEA READ ONCE (render/materials.js SEA_ONCE_GLSL, ?seaonce; the coordinator, 30 Nov): a define, so the row builds
+      // every water program again the other way from how the run started, and back ('program': calm() waits for both). On a
+      // phone whose driver already merged the sea map's repeated reads, the two read the same.
+      const SO1 = !!(M0w && M0w.water && M0w.water.seaonce);
+      const soSet = (on) => () => { for (const m of mats(/^pc-water/)) { if (on) m.defines.PC_SEA_ONCE = 1; else delete m.defines.PC_SEA_ONCE; m.needsUpdate = true; } };
+      const soRows = (pre, sfx) => (M0w && M0w.water ? [[pre + (SO1 ? 'sea map read at every call' : 'sea map read once') + sfx, soSet(!SO1), soSet(SO1), 'program']] : []);
       for (const view of ['bank', 'shore', ...(WV.first ? ['first'] : []), ...Object.keys(WV).filter((k) => WV[k].place)]) {
         waterRows.push([AS + ', ' + view + ' view', () => goView(view), null, { alone: true }]);
         waterRows.push([view + ' view: no water drawn', () => show(/^pc-water/, false), () => show(/^pc-water/, true)]);
         for (const r of extra) if (r && r.view === view) waterRows.push([view + ' view: ' + r.name, r.on, r.off]);
         if (view === 'bank' || view === 'first') waterRows.push(...wcRows(view + ' view: ', '', view === 'bank'));
+        if (view === 'bank') waterRows.push(...soRows(view + ' view: ', ''));
       }
       // (from 400 m, 45 degrees down, at the landing: the air table's own place, where 'no water drawn' saved at least 4.2 ms)
       if (WC) {
@@ -571,6 +571,7 @@ export function attachBench(pc) {
         // (a water lane's own rows for this view, view '400': W3's 'river strokes the pixel's own way', 29 Nov)
         for (const r of extra) if (r && r.view === '400') waterRows.push([r.name + ' (400 m up)', r.on, r.off]);
         waterRows.push(...wcRows('', ' (400 m up)', true));
+        waterRows.push(...soRows('', ' (400 m up)'));
       }
       // THE FAR WATER LINE FROM 1 KM (render/farground.js, the oil look's default since v39.5): its own "as set" 1 km up over
       // the landing's river, facing south down it into the lake, and the line laid the other way from how the run started

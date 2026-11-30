@@ -16,7 +16,8 @@ The weather group lands the rain field (its section 9.3: `fields.rain` at 32 a f
 **30 Nov 05:20, WATER-PHONE (the coordinator's packaging for the speed release):** branch water-phone from look-proto
 dc353fa (v39.5.5): 571ea3d (?wcut, bits 1 2 4 64 128, their plumbing, the rows in ?bench=foot and ?bench=water; 0 px over
 2/255 against v39.5.5 at the high-river frame, each checkout with its own lab) and 5c83f2b (F's 256, 512, 1024). Suites 328
-/ 127 / 449. Then (30 Nov 15:00) e3b38cd (D's sea read once) and 8e1298d (its wiring, bit 2048), suites 328 / 127 / 452. The release set if ?bench=foot shows the water heavy: ?wcut=1 for everyone, ?wcut=1927 on tier 0, 64 in reserve.
+/ 127 / 449. (30 Nov 15:00 e3b38cd and 8e1298d, the sea read once under bit 2048: reverted at 16:00; the sea read once
+ships from water-seaonce on v39.5.6, which already holds 571ea3d and 5c83f2b.) The release set if ?bench=foot shows the water heavy: ?wcut=1 for everyone, ?wcut=1927 on tier 0, 64 in reserve.
 Anything new for the phone goes on BOTH design-water and water-phone.
 E-W2 (30 Nov 03:00, 04:17): the water at ?wsea=1 is 8,494 instructions (v37's 4,591); its six sea-only parts 304 together,
 none worth dropping on the phone (E-W2's judgement); the phone's lever for the new sea is the sea on v37's paint (uWSea 0).
@@ -29,26 +30,27 @@ by the compiler, and what one shared read would save (for PHYSICS, if it does no
 12 reads and 341 instructions fewer in every water program (v37's 4,591 to 4,250, 7.4 %). PROPOSED to D (PHYSICS, the
 file's owner): a once-a-pixel pcPhysSeaAt and variants of the four taking its results; the water's main wires to them
 behind a switch with a ?bench=foot row and an identical-picture still, when D's functions exist.
-**30 Nov, THE SEA READ ONCE A PIXEL, WIRED (bit 2048 of ?wcut, the define PC_SEA_ONCE):** D's physics commit (4ea334b on
-D's branch; 423affa here, e3b38cd on water-phone: pcPhysSeaRead and the twins pcPhysWaterDR, pcPhysWaterRunupR,
-pcPhysSeaLocalR, pcPhysSeaDirR, built from the same templates as the originals; default physics text unchanged). The
-water's main reads the sea once at its top and four macros (PC_SEA_RUNUP, PC_SEA_WD, PC_SEA_LOCAL, PC_SEA_DIR) pick the
-twins under the define, the originals without it. A define and not a uniform (the program itself changes), so ?wcut=2048
-alone adds no PC_WCUT; with other bits it rides with them (?wcut=1 + 2048 = 2049, tier 0 1927 + 2048 = 3975). The foot
-and water tables have a row that compiles it into every water material and takes it out again (the other way round from
-how the run started, so the owner's ?bench=foot prices it whichever way the page opened). CHECKED: the default
-WATER_FRAG and WATER_GLSL text identical to v39.5.5's (macros expanded; both branches). COUNTED (r2 tools/shadercount,
-stream view): the water program 4,588 to 4,199 (-389, 8.5 %), texture reads 58 to 34 (the sea map's 24); the shipped
-?wpaint=1 program 6,535 to 6,145 (-390). (E-W2's estimate was -341 and 36 to 12.)
+**30 Nov, THE SEA READ ONCE (?seaonce, ON by default; the define PC_SEA_ONCE; the coordinator 14:29):** E-W2 found the
+water's programs reading the sea map again at every call (36 reads a pixel, 44 a vertex); D wrote pcPhysSeaRead and five
+twins (pcPhysWaterDR, pcPhysWaterLongR, pcPhysWaterRunupR, pcPhysSeaLocalR, pcPhysSeaDirR) from the same templates as
+the originals (design-weather 9a9fc91, a patch for v39.5.6). render/materials.js SEA_ONCE_GLSL: each stage's main reads
+the sea once at its top (the vertex before vBody moves) and five macros pick the twins under the define, the originals
+without it. Every water material defines it unless ?seaonce=0 (data/mode.js W.seaonce, either look). The foot and water
+tables have a row at the bank and 400 m up that builds the programs the other way from how the run started ('program').
+THE SHIPPING BRANCH: water-seaonce, from look-proto 5d1a371 (v39.5.6): 35924ff (D's patch, unchanged) and 1b305b4 (the
+wiring). design-water carries the same since 30 Nov 16:00 (it first had a fragment-only version under bit 2048 of ?wcut,
+f5154c7: replaced; water-phone's 8e1298d and e3b38cd reverted, the release took v39.5.6 instead).
+CHECKED: with ?seaonce=0 the preprocessed vertex and fragment programs (dumped from the high-river frame) are byte for
+byte v39.5.6's. COUNTED (r2 tools/shadercount, the high-river frame): fragment 4,588 to 4,199 (texture reads 58 to 34),
+vertex 1,687 to 1,259 (reads 44 to 12); all compile as WebGL 2. Earlier on design-water (stream view) the shipped
+?wpaint=1 program went 6,535 to 6,145.
 SEEN (design-water's own lab, the stream view, ?physics=1&wtime=200&pre=30, the 9 mm sea with its map; the page's clock
-frozen so a frame repeats: performance.now held, frames grabbed until two in a row match): the define flipped on and off
-in one page, the drawn water material checked to be on the read-once program. CALM: 0 pixels differ, on and off. ROUGH
-(1.8 m forced into the uniforms before each draw, to exercise the sea's numbers; a test, not a look): read-once against
-v37's 15 px at 2 levels, where two frames of the same build differ by 5 to 20 px at 2 to 3 (the paint's feedback never
-quite settles in that sea). Same picture. Sheet: water-cuts/seaonce-ab.jpg. Not checked in a picture: the ?wpaint=1
-program (the same four calls, the same macros; counted only).
-WATER-PHONE COUNTED (8e1298d, the same view): 4,588 plain, 4,199 with 2048, 5,057 the tier-0 set (1927), 4,511 the tier-0
-set with the sea read once (3975): under v37's own program with every phone cut on. All compile as WebGL 2.
+frozen so a frame repeats: performance.now held, frames grabbed until two in a row match; fragment only at that time): the
+define flipped on and off in one page, the drawn water material checked to be on the read-once program. CALM: 0 pixels
+differ, on and off. ROUGH (1.8 m forced into the uniforms before each draw, to exercise the sea's numbers; a test, not a
+look): 15 px at 2 levels, where two frames of the same build differ by 5 to 20 px at 2 to 3. Sheet: water-cuts/seaonce-ab.jpg.
+THE PROOF AGAINST v39.5.6 (each checkout with its own lab; the high-river frame with ?physics=1&wtime=200&pre=30 so the
+map is live, then the bench's shore view in the same page): see below when done.
 
 **30 Nov 02:00, THE PHONE (the coordinator):** the whole slimmed ground links and draws on v39.5.4 but frames are
 "horribly slow" (the owner): the controller at its floor, tier 0 scale 0.85. The coordinator asked for ?bench=foot with
