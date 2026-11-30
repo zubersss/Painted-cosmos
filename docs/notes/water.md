@@ -374,6 +374,19 @@ THE CUTS (bits of one uniform, uWCut; compiled in with ?wcut= or ?bench=water, e
   confluence 32,433 (11,149) -- the near reflections found at coarser steps; from 400 m 0 (cut 4 halves it there already).
   128, the last step past 60 m: first view 812 (200), 10 m 6 (0), 400 m 1,548 (452). At the sheet's size neither reads
   as a change of picture; 64 moves the near reflections' pattern most, and only the phone in motion can say if it steps.
+- F's THREE MORE FOR THE PHONE (30 Nov 02:52, F said yes to build): 256 the far sea's swell strokes faded out from 260 to
+  340 m (the fog keeps the far sea's own share: farSeaF); 512 no gale streaks; 1024 past 150 m on calm water (the local
+  sea under 2 cm) no per-pixel waves and no swash (the sea asked first, seaT; the paint's own two noise ripples still break
+  the mirror). All in PC_WCUT_TIER; the foot and water tables have a row for each on top of the three, and 'tier-0 set'
+  (the three, 128, 256, 512, 1024 = ?wcut=1927). COUNTED: ?wcut=1927 5,057; ?bench=water 5,137; ?wcut=1 still 4,687.
+  CAUTION LEARNED: in the gallery without physics the sea's height is 0 (uPhysWaterSea 0): no waves, so cut 2 and 1024
+  are exact there trivially -- my first checks of cut 2 (24 Nov) proved only that it breaks nothing on waveless water. With
+  ?physics=1&wtime=200&pre=30 (no ?wx, which forces the wind to nothing) the sea is 9 mm with a sea map: calm, cut 2 and
+  1024 acting. SEEN there (frames drift between grabs with the physics running, so each against its own drift): 40 m over
+  the lake 1024 changes 4,646 px over 12 levels against a drift of 501 -- the strokes shift, the far water keeps its
+  broken strokes, not glassy (water-cuts/wcut-1024-lake-40m-ab.jpg); low over the lake and at the shore everything is inside
+  the drift. 256 and 512 cannot show in that weather (the far-sea strokes need a sea over 3 cm, the streaks a gale): they
+  only ever drop work there, and change nothing here.
 - PROGRAM SIZE (29 Nov, after v396's merge; r2 tools/shadercount, instructions after inlining): the water program 4,588
   without the cuts (v37's), 4,687 with ?wcut=1 (the three cuts: +99), 4,806 with ?bench=water (the cuts and the three
   pricing rows: +218). The pricing rows compile in only with ?bench=water (PC_WCUT_PRICE), so a ?wcut=1 default carries +99.
