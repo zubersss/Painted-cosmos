@@ -713,6 +713,13 @@ A separate session builds W1 CLOUDS once the look director's sky ceiling (touch 
   water.js and seaonce.test.mjs against look-proto 5d1a3718 (v39.5.6). It applies cleanly there and its test passes
   there. The generated text without the block is byte-identical to v39.5.6's.
   - E wires it: PC_SEA_ONCE on by default, ?seaonce=0 the way back, a speed-test row.
+- **Wired by the water lead (30 Nov):** water-seaonce from look-proto 5d1a371 (v39.5.6); 35924ff is this patch applied
+  unchanged, 1b305b4 the wiring. PC_SEA_ONCE is on by default, `?seaonce=0` off, both stages, all five twins.
+  - The water lead's counts at the high-river frame: fragment 4,588 to 4,199 instructions (texture reads 58 to 34);
+    vertex 1,687 to 1,259 (reads 44 to 12).
+  - With `?seaonce=0` the preprocessed programs are byte for byte v39.5.6's.
+  - The 0-pixel proof against v39.5.6 (the high-river frame with the sea map live, and the shore) was rendering when
+    they wrote; its result is theirs to report.
 - **Suites:** physics 452, world and looks 150, unit 328.
 
 ## NEXT
