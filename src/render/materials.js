@@ -1299,11 +1299,15 @@ export function groundGuardCheck(renderer) {
 // out after a refusal, so the phone neither waits through refused builds nor depends on its driver saying so. Any other
 // chip returns at the first line: nothing of the program changes there. ?canopy= or ?rockfield= named in the address
 // keeps the guard's own way on this chip too (for the phone's tests).
+// v39.5.5 (30 Nov): THE ROCK FACES GO BACK. The owner's phone, asked with ?canopy=1&glerr=1 on v39.5.4, linked the whole
+// slimmed program ("ground guard: nothing taken out"), and without the rock faces its cliffs were walls of vertical
+// stripes (the ground's chart edge-on, which the rock faces' upright chart exists to fix). Only the painted canopy still
+// starts out on this chip: seen mostly from the air, and a cheaper setting until the phone's speed table prices it.
 export function groundGuardAhead(gpuName) {
   const ua = (typeof navigator !== 'undefined' && navigator.userAgent) || '';
   if (!/Adreno/i.test(gpuName || '') || !(/OpenGL ES/i.test(gpuName) || /Android/i.test(ua))) return;
   try { const q = new URLSearchParams(location.search); if (q.has('canopy') || q.has('rockfield')) return; } catch (e) { /* no address */ }
-  for (const k of ['PC_ROCKF', 'PC_CANOPY']) if (!GROUND_GUARD.dropped.includes(k)) GROUND_GUARD.dropped.push(k);
+  for (const k of ['PC_CANOPY']) if (!GROUND_GUARD.dropped.includes(k)) GROUND_GUARD.dropped.push(k);
   GROUND_GUARD.why = 'left out ahead on this chip: ' + String(gpuName).slice(0, 60);
   for (const m of GROUND_GUARD.mats) groundDrop(m);
 }
