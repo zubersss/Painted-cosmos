@@ -57,7 +57,7 @@ export const MODE = { oil: false, powers: false, calm: false, beasts: 0, water: 
 // the player's (`wakes`, `splash`) are the paint lane's (above).
 // (the object as it stands before waterFromSearch is asked -- a test, a module read on its own -- is the game with no water
 //  part; the game and the gallery ask waterFromSearch before anything is made, and with ?look=oil it sets the defaults)
-MODE.water = { on: false, rivers: 0, lakes: 0, ponds: 0, puddles: 0, swell: 0, falls: 0, fjord: 0, wpaint: 1, wsea: 0, wflow: 1, wcur: 1, wturn: 10, wlace: 0, wakes: 1, splash: 0, runoff: 0, bends: 1, mount: 0, farwater: 0, fwgold: 0, wcut: 0, benchw: 0 };
+MODE.water = { on: false, rivers: 0, lakes: 0, ponds: 0, puddles: 0, swell: 0, falls: 0, fjord: 0, wpaint: 1, wsea: 0, wflow: 1, wcur: 1, wturn: 10, wlace: 0, wakes: 1, splash: 0, runoff: 0, bends: 1, mount: 0, farwater: 0, fwgold: 0, wcut: 0, benchw: 0, wkeep: 0 };
 export function waterFromSearch(search) {
   const W = MODE.water;
   let q;
@@ -93,6 +93,10 @@ export function waterFromSearch(search) {
   //  switch says, and the water's cuts compiled in, each behind one uniform, so the table can ask them either way from how
   //  the run started; core/bench.js)
   W.benchw = q.get('bench') === 'water' ? 1 : 0;
+  // (v37's stroke path kept in the water program though every water takes the new paint (?wsea and ?wpaint both on): for
+  //  any speed test, whose rows switch the paint back to v37's at run time, and with ?wkeep=1 for a still against v37 in
+  //  the same page; otherwise it is left out, render/waterchunk.js wnewOnly)
+  W.wkeep = q.has('bench') || n('wkeep', 0) >= 1 ? 1 : 0;
   W.on = !!(W.rivers || W.lakes || W.ponds || W.puddles || W.swell || W.falls || W.fjord || W.runoff || W.mount);
   return W;
 }
