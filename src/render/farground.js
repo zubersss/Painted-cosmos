@@ -748,7 +748,7 @@ export function canopyUniforms() {
     // can reach; crowns 8 to 12 m across, the placer's own 9.6 m on the mean); z the nearest it is laid, 60 m; w on (1)
     // or off (0, a world with no painted canopy)
     uCanK: { value: [8.0, 0.62, 60.0, 0.0] },
-    uCanDeep: { value: 0.15 },      // (?crowndeep=1 only: PC_CAN_DEEP)
+    uCanDeep: { value: 0.18 },      // (?crowndeep=1 only: PC_CAN_DEEP; 0.18 SEEN: the painted crowns at 150 m V 0.63 S 0.64 beside the 3D crowns V 0.58 S 0.55; 0.21 went olive, 0.25 grey-brown)
   };
 }
 export function rockUniforms() {
