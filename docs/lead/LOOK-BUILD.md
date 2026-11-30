@@ -542,3 +542,24 @@ the owner first. Not started.
   to 353; no grey left; noon 0 px against step 9). COUNT: the sky 2,997 off, 3,240 on (+243). The coordinator: good
   enough to put to the owner; it goes with the lit middle distance, as separate switches, after the ground question.
 - Both of my lanes are done and off. Open: reviews only.
+
+## State at 04:40, 30 Nov (the phone's speed comes first)
+
+- THE COORDINATOR'S PRIORITY (30 Nov): the owner's phone draws the whole slimmed ground (v39.5.4) but "horribly slow",
+  the controller at its floor. Until the owner's ?bench=foot table is in, NO new default that adds per-pixel work goes
+  into a release; passed looks wait. Work behind switches is fine.
+- MY PHONE LIST (from the v39.5.4 ground program, dumped and preprocessed): every ground stroke layer took its own sun
+  (up to 3 a pixel, about 9 texture reads). Candidates, least loss first: the ground's light once a pixel; one ground
+  layer past 60 m and one canopy dab size (C's); the dapple in one octave; the shafts only at a low sun; no far local
+  contrast. NOT worth it: the air itself, my airdark and storm terms, ?midlight and ?skymile (compiled out when off).
+- BUILT, COUNTED, SEEN on branch look-director-speed (from look-proto dc353fa3, v39.5.5; code 060ddf7, stills
+  b39d015, docs/shots/painter/look-director/speed/): ?sunonce=1 (ground 15,924 off, 15,632 on; 0.1-0.9 % of the frame,
+  strokes at shadow edges, the same by eye), ?shaftlow=1 (JS only; 0 px at a low sun, 0.2 % at most 5/255 at noon),
+  ?farcon=0 (existing; small loss). Three rows in ?bench=foot, each asked the other way from how the run started.
+  The look-director branch keeps ?midlight and ?skymile; the speed work is on its own branch at the coordinator's ask.
+- Water's phone calls given (E, W3, E-W2): the mirror's 128 yes, 64 reserve; far swell and gale streaks yes; the waves
+  per pixel past 150 m yes with a stand-in ripple; the lace past 30 m yes; W3's two free cuts (0 px) for the release;
+  the sea's own parts kept (304 instructions; the phone's lever there is v37's paint through uWSea).
+- Passed tonight: C's ?crowndeep (yes to default), E's ?fwgold (default), W3's wedges, stepped bank (?wcur), sun path
+  (the drift was the game's clock through the load), the storm runnel in storm and in sun. Held: E-W2's ?wsea for hard
+  slanted stroke edges (two thirds a single jump against v37's), being found by W3 with a coverage debug render.
