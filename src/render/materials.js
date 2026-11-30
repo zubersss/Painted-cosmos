@@ -1380,6 +1380,27 @@ export function makeTerrainMaterial(bodyU) {
 // (the new paint's base pace, ?wpaint=2: the water's own speed where the mesher measured one, else the middle of v33's
 // band; each cell keeps a sixth of spread either way, render/waterchunk.js. ?flow=0 keeps v33's fixed band)
 const FLOW_V0 = FLOWSPD > 0 ? `vTurb.x > 0.002 ? vTurb.x * ${FLOW_VMAX} : 1.15` : '1.15';
+// THE SEA READ ONCE (the coordinator, 30 Nov: on by default in every water material, ?seaonce=0 the opt-out; data/mode.js).
+// E-W2 measured the sea map read 36 times a water pixel and 44 times a water vertex, not shared by the compiler; PHYSICS'
+// pcPhysSeaRead and its twins (physics/water.js, built from the same templates as the originals) read it once. Under
+// PC_SEA_ONCE each stage's main reads the sea once at its top and the five calls below take what was read; without it
+// they are the originals. Every call these stand for is made at vBody as it is when main begins (the twins read nothing
+// of their own, so a call at another place must stay on its original).
+const SEA_ONCE_GLSL = /* glsl */`
+#ifdef PC_SEA_ONCE
+#define PC_SEA_RUNUP(p, s) pcPhysWaterRunupR(s)
+#define PC_SEA_WD(p, a) pcPhysWaterDR(a)
+#define PC_SEA_LONG(p) pcPhysWaterLongR()
+#define PC_SEA_LOCAL(p) pcPhysSeaLocalR()
+#define PC_SEA_DIR(p) pcPhysSeaDirR()
+#else
+#define PC_SEA_RUNUP(p, s) pcPhysWaterRunup(p, s)
+#define PC_SEA_WD(p, a) pcPhysWaterD(p, a)
+#define PC_SEA_LONG(p) pcPhysWaterLong(p)
+#define PC_SEA_LOCAL(p) pcPhysSeaLocal(p)
+#define PC_SEA_DIR(p) pcPhysSeaDir(p)
+#endif
+`;
 const WATER_VERT = /* glsl */`
 ${VERT_PARS}
 attribute float aDepth;
@@ -1415,16 +1436,20 @@ uniform vec4 uPwChanB;   // the way it runs (unit), its length now (m)
 // PHYSICS' sea: the surface rises and falls with its wave trains and wakes (C14)
 #define PC_PHYS_NO_WAKE
 ${WATER_GLSL}
+${SEA_ONCE_GLSL}
 void main() {
   vec3 p = position;
   vBody = p + uOrigin;
+  #ifdef PC_SEA_ONCE
+  pcPhysSeaRead(vBody);      // (the sea map, once: before any of the four below, and before vBody moves)
+  #endif
   vec2 along;
-  vec3 w = pcPhysWaterD(vBody, along);
+  vec3 w = PC_SEA_WD(vBody, along);
   vWake = pcPhysWake(pcPhysGrid(vBody));
   // The mesh carries each wave only where it is fine enough for it (the rest is painted): the short
   // trains near the eye, the long one (the swell, PHYSICS' fourth train) five times as far. (The reach
   // of all of them used to be measured by the first, short train: Neptune's 2.8 m sea lay flat from 64 m out.)
-  vec3 wl = pcPhysWaterLong(vBody);
+  vec3 wl = PC_SEA_LONG(vBody);
   float dcam = distance(p, uCamLocal);
   float lam = 6.2831853 / max(uPhysWaterK.x, 1e-3), lamL = 6.2831853 / max(uPhysWaterK.w, 1e-3);
   float carry = 1.0 - smoothstep(2.2 * lam * uWaveLod, 6.0 * lam * uWaveLod, dcam);
@@ -1432,9 +1457,9 @@ void main() {
   // In the shallows a wave is as high as the depth lets it be (PHYSICS: 0.78 of it), and at the edge
   // the water itself runs up the beach with each wave and drains back (pcPhysWaterRunup).
   // (PHYSICS P18: the sea that is here, from the sea map; uPhysWaterSea where there is no map)
-  vec4 sea = pcPhysSeaLocal(vBody);
+  vec4 sea = PC_SEA_LOCAL(vBody);
   float shoal = clamp(aDepth / max(1.28 * sea.x, 0.05), 0.0, 1.0);
-  float runup = pcPhysWaterRunup(vBody, 0.07);
+  float runup = PC_SEA_RUNUP(vBody, 0.07);
   p += normalize(vBody) * mix(runup, (w.x - wl.x + vWake.x) * carry + wl.x * carryL, shoal);
   // (in the last few centimetres of the shallows the bed's small bumps rose through the water's surface where the two
   // meshes interpolate differently: a halftone of dots along every flat shore, ARTPASS wish 9. The sheet of water is
@@ -1526,6 +1551,7 @@ bool pcWHalf = false;
 #endif
 #define PC_PHYS_NO_WAKE
 ${WATER_GLSL}
+${SEA_ONCE_GLSL}
 #if defined(PC_OIL) && defined(PC_WPAINT)
 ${WATERCHUNK_GLSL}
 #endif
@@ -1581,17 +1607,20 @@ vec3 pcReflectLast(vec3 P, vec3 R) {
 
 void main() {
   #include <logdepthbuf_fragment>
+  #ifdef PC_SEA_ONCE
+  pcPhysSeaRead(vBody);      // (the sea map, once: before any of the four below)
+  #endif
   // (the still depth plus the swash of the moment: under zero the bed is bare just now)
   // (and the swash reaches 0.4 m above the still waterline at most, to a ragged line: the
   // mesh ends in straight cell edges a little higher, and a sheet of foam ended there as a white slab)
   #if defined(PC_WCUT) && defined(PC_WCUT_TIER)
   // (cut 1024: the sea here asked first -- the same call as below, which a compiler shares -- and the swash left out on
   //  calm water past 150 m, where it moves the waterline by a centimetre or two)
-  vec4 seaT = pcPhysSeaLocal(vBody);
+  vec4 seaT = PC_SEA_LOCAL(vBody);
   bool wFar = pcWCut(1024) && length(vView) > 150.0 && seaT.x <= 0.02;
-  float vDep = vDepth + (wFar ? 0.0 : pcPhysWaterRunup(vBody, 0.07));
+  float vDep = vDepth + (wFar ? 0.0 : PC_SEA_RUNUP(vBody, 0.07));
   #else
-  float vDep = vDepth + pcPhysWaterRunup(vBody, 0.07);
+  float vDep = vDepth + PC_SEA_RUNUP(vBody, 0.07);
   #endif
   if (vDep < 0.0 || vDepth < -0.38 + (texture(uNoise3D, vBody / 2.1).g - 0.5) * 0.14) discard;
   #if defined(PC_WCUT) && defined(PC_WCUT_PRICE)
@@ -1620,9 +1649,9 @@ void main() {
   #if defined(PC_WCUT) && defined(PC_WCUT_TIER)
   wSkipW = wSkipW || wFar;
   #endif
-  if (!wSkipW) wv = pcPhysWaterD(vBody, along) + vWake;
+  if (!wSkipW) wv = PC_SEA_WD(vBody, along) + vWake;
   #else
-  vec3 wv = pcPhysWaterD(vBody, along) + vWake;
+  vec3 wv = PC_SEA_WD(vBody, along) + vWake;
   #endif
   #ifdef PC_WWAKE
   // THE PLAYER'S OWN SMALL WAVES, PER PIXEL (the water group, lane W4, ?wakes=2; physics/water.js WAKES2, physics/splash.js):
@@ -1635,8 +1664,8 @@ void main() {
   #endif
   // (PHYSICS P18: the sea that is here and the way its waves run, from the sea map: lower and fewer breaking in a bay
   // behind a spit, the crests coming round toward a beach; the reference sea where there is no map)
-  vec4 sea = pcPhysSeaLocal(vBody);
-  vec2 sdir = pcPhysSeaDir(vBody);
+  vec4 sea = PC_SEA_LOCAL(vBody);
+  vec2 sdir = PC_SEA_DIR(vBody);
   float hs = max(sea.x, 1e-4);
   float keep = 1.0 - smoothstep(0.22, 0.75, fwidth(wv.x) / hs);
   wv *= keep;
@@ -2221,6 +2250,8 @@ export function makeWaterMaterial(bodyU, skyU) {
   // (the water's new paint, ?wpaint=2 with the oil look: compiled in behind one uniform the speed test can turn off;
   // without the switch the program is v37's, to the letter. render/waterchunk.js)
   if (wpaintOn()) { m.defines.PC_WPAINT = 1; m.uniforms.uWPaint = WPAINT.uWPaint; benchWPaint(); }
+  // (the sea read once, SEA_ONCE_GLSL above: on unless ?seaonce=0 -- a define, so the program itself changes, not the picture)
+  if (MODE.water && MODE.water.seaonce) m.defines.PC_SEA_ONCE = 1;
   // (the water's cuts: WCUT above)
   if (MODE.oil && MODE.water && (MODE.water.wcut || MODE.water.benchw)) {
     m.defines.PC_WCUT = 1; m.uniforms.uWCut = WCUT_U.uWCut;
