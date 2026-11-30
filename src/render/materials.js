@@ -2415,17 +2415,24 @@ void main() {
       // storm the strip came out hue 45-48, S 0.24 and 0.17; at hue 28 S 0.90 in the storm 43 and 0.25, at hue 20 S 1.0 27 and
       // 0.30, and at hue 28 S 0.40 in fair light 35 and 0.30; so laid at hue 29.5 S 0.40 in fair light, to hue 24.5 S 1.0 in
       // the storm, for about 37 and 0.30 in both)
-      float mudV = min(0.6 * bankV * (0.88 + 0.24 * sN), 0.72 * bankV), mudS = mix(0.40, 1.0, uWx.x), mudH = mix(0.49, 0.41, uWx.x);
+      // (IN SUN, a step under the SUNLIT bank: the look director, 30 Nov, on the first fair-light still, V 0.19 against sunlit
+      // grass of about 0.5, "a tar-dark trench". The estimate's olive-brown stands well under the lit grass in sun and over
+      // the bank in the storm's shade, so the share of it goes from 1.15 in fair light to 0.6 in the storm, for about 0.8 of
+      // the bank as drawn in both, and the ochre a little stronger in sun. Under the storm all of it is as it was.)
+      float fairK = 1.0 - uWx.x;
+      float mudV = min(mix(0.6, 1.15, fairK) * bankV * (0.88 + 0.24 * sN), mix(0.72, 1.35, fairK) * bankV), mudS = mix(1.0, 0.40, fairK), mudH = mix(0.41, 0.53, fairK);
       vec3 mudC = mudV * vec3(1.0, 1.0 - mudS * (1.0 - mudH), 1.0 - mudS);
       // (the streaks and the rain's rings: the only things lighter than the bank, a cool grey 0.13 over the mud and never
-      // as light as the sky itself -- thin lines of sky, not white stripes)
-      vec3 mudL = vec3(min(mudV + 0.13, 0.9 * max(max(skyc.r, skyc.g), skyc.b))) * vec3(0.95, 0.99, 1.06);
+      // as light as the sky itself -- thin lines of sky, not white stripes; in sun a little more of them, lighter and bluer,
+      // the bright blue sky they mirror)
+      vec3 mudL = vec3(min(mudV + mix(0.13, 0.16, fairK), 0.9 * max(max(skyc.r, skyc.g), skyc.b))) * mix(vec3(0.95, 0.99, 1.06), vec3(0.88, 0.97, 1.12), fairK);
       #ifdef PC_WPAINT
       if (wpL > 0.5 && mudR > 0.05) {
         // (the streaks: strokes of the lace's size, twenty-four times as long as wide, one in sixteen of them)
         vec3 sr1, sr2; float sown;
         pcWStrokes(wch, wdx, wdy, aDir, aSpd, ao4.x, 24.0, aoc3, sr1, sr2, sown);
-        mudC = mix(mudC, mudL, mix(step(0.94, sr2.x), step(0.94, sr1.x), sown) * mudR);
+        float stT = mix(0.94, 0.90, fairK);
+        mudC = mix(mudC, mudL, mix(step(stT, sr2.x), step(stT, sr1.x), sown) * mudR);
       }
       // (the rain's rings, as the new colour lays them on any water, here in the streaks' grey)
       float rainM = 25.0 * uWx.w * (1.0 - smoothstep(35.0, 60.0, dist));

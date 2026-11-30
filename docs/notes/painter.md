@@ -460,6 +460,14 @@ PROVEN against the last commit: the bank and the river from 150 m 0 pixels chang
 at most 2/255 (noise). Phone-only candidates with a loss, for F: the lace past about 30 m laid as its mean (milk kept);
 the flow texture off (the wedges at bends come back); the finer stroke layer off past a distance (the octave's ring comes
 back: not advised).
+**THE RUNNEL IN SUN (30 Nov; F passed the storm, asked one step more in fair light: "a tar-dark trench", V 0.19 against
+sunlit grass of ~0.5; about 0.8 of the SUNLIT bank, 0.35-0.40 here, warmer, hue 34-36, the sky streaks a little more and
+cooler).** The share of the bank estimate goes from 1.15 in fair light to 0.6 in the storm (the estimate's olive-brown is
+well under the lit grass in sun and over the shaded bank in the storm), the cap with it (1.35 to 0.72); the ochre's
+saturation 0.40 in sun, hue laid at 32; the streaks one in ten in sun (one in sixteen in the storm), 0.16 over the mud
+(0.13) and bluer. All of it mixed by the storm's own number, so under the storm it is exactly as F passed it. MEASURED at
+E's station (medians): fair light hue 34, S 0.44, V 0.38 under sunlit grass of about 0.5; storm hue 38, S 0.29, V 0.11 as
+before. SEEN: s20-runnel-storm-fair-sheet and s20-runnel-storm-fair-3x (storm left, fair right).
 **ONE WAY A STROKE CELL: THE RIVER'S OWN (29 Nov; F's wedges, E's ruling).** F lifted the hold on the first view (81988b5)
 and put the wedges first: in the game's first view the middle reach's strokes fanned out in sectors. CAUSE: each cell
 turned its rows about its middle by the PIXEL's current, so where a river bends a cell's rows bunched into fans. E ruled:
