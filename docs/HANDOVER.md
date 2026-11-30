@@ -547,6 +547,17 @@ whether the performance work is one more version or a redesign.** Their own row 
 
 ## 3. State right now (update this before you stop)
 
+**STATE 30 Nov ~01:40 (first account): THE PHONE DRAWS THE WHOLE GROUND. The owner's ?canopy=1&glerr=1 box on v39.5.4:
+"ground guard: nothing taken out", "shader failures: none", the ground drawn. On the plain link the guard ahead had left
+out the rock faces and the cliffs were walls of vertical stripes (the owner: "glitches when I move around"). The owner
+also: "fps is horribly slow" (the controller already at tier 0, scale 0.85).
+- v39.5.5 (look-proto dc353fa3, PULL REQUEST #52 OPEN, NOT MERGED: the permission check refused the merge without the
+  owner's word in this conversation; the owner was asked). The guard ahead leaves out only the canopy on the phone.
+  Gated (as-if-phone alpine pair seen, guard states, suites, static/unit, boots). Once merged: check Pages and main's
+  build.txt.
+- NEXT: the owner's on-foot table (?look=oil&canopy=1&bench=foot) prices the ground on the phone; then cut what costs
+  most, phone only, as cheaper settings (the desktop sets the look). v39.6 (v396 8b0da814) and v39.7 (v397 6add3f94)
+  carry v39.5.5 and stay held until the speed is understood: both add work (drifts, glades).
 **STATE 29 Nov ~22:00 (first account): `main` is v39.5.4 (pull request #51, merge 1ea1a8f; look-proto d385516f; Pages
 success): THE SLIMMED GROUND, on top of v39.5.3's guard ahead. v39.6 (v396 e0cfe692) and v39.7 (v397 f8051969) now
 carry it, PROVED 0 px against their own earlier stills, and C's slimmed drifts (v39.6 whole 15,784). EVERYTHING ELSE
