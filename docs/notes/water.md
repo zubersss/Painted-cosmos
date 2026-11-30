@@ -40,7 +40,10 @@ The weather group lands the rain field (its section 9.3: `fields.rain` at 32 a f
   0.9) than the woods' ([0.68, 0.78, 0.84] refl 0.72), so from the air the meres take the pale sky; proposed to C: under
   ?meres=1 the wetland takes the woods' liquid. F AGREED (23:59): judge the strokes with W3's paint; under ?meres=1 the
   wetland takes the woods' liquid (refl 0.72); if it loses its misty pale character on foot, keep that in the mist and the
-  reeds, not in a different water. Waiting on C's choice (C writes it, or this session behind C's switch), then the A/B.
+  reeds, not in a different water. C WROTE IT (30 Nov 00:11, farview): under ?meres=1 the wetland takes the woods' liquid
+  in surface.js's two liquid reads (the far colour, and qr/qg/qb/qk for the water mesh); off unchanged to the bit; a fifth
+  of the water stays in small reed pools (F's note). Left alone: world/index.js biomeInks (the near kits' bed ink, about
+  0.03 in red: not worth it). Waiting on C's A/B with wpaint=1 (bank, 1 km, the green wood's river in frame).
 - W3's FLOW TEXTURE (one way a stroke cell) is BUILT on water-paint (2b6e774, e4e37ce): render/waterflow.js, 128 x 12 m
   texels round the eye from currentAt, the five conditions met (from 400 m it changes 0 px: the river takes the pixel's own
   way up there anyway); its confluence A/B is with F. ?bench=water now runs a lane's rows for view '400' too (W3's 'river
