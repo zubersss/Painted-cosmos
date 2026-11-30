@@ -724,6 +724,8 @@ A separate session builds W1 CLOUDS once the look director's sky ceiling (touch 
     - With the sea map live (physics on; two loads of one build differ by 14,585 pixels, so PC_SEA_ONCE was switched off
       and on in one page): high-river 0 over 2/255; the shore 3 pixels at 1 level.
     - Head water-seaonce 1b305b4, sent to the coordinator. W3.14 is closed.
+  - **LIVE as v39.5.7** (pull request #53, b7d8ffe). The coordinator's gate: high river and on foot 0 pixels against
+    v39.5.6. The owner's on-foot speed table on the phone will show the saving.
 - **Suites:** physics 452, world and looks 150, unit 328.
 
 ## NEXT
