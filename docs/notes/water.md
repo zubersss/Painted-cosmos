@@ -24,7 +24,11 @@ Its row 'shore view: the sea on v37's paint' (offered with ?wsea=1) is on water-
 E-W2 (30 Nov 14:12): F PASSED the new sea (?wsea=1 with ?farconwater=0, water-sea a6d6b55; the default program unchanged);
 the default proposal (the owner's side-by-side, the phone row, 9,022 against 7,826 instructions, the motion check) waits
 for the owner's foot table. Asked E-W2 next (measurement only): whether the water program's four sea-map reads are shared
-by the compiler, and what one shared read would save (for PHYSICS, if it does not).
+by the compiler, and what one shared read would save (for PHYSICS, if it does not). RESULT (14:17, water-bodies 221aa4c):
+36 sea-map reads a water pixel (runup 12, waves 12, local sea 8, the waves' way 4), NOT shared by spirv-opt; read once,
+12 reads and 341 instructions fewer in every water program (v37's 4,591 to 4,250, 7.4 %). PROPOSED to D (PHYSICS, the
+file's owner): a once-a-pixel pcPhysSeaAt and variants of the four taking its results; the water's main wires to them
+behind a switch with a ?bench=foot row and an identical-picture still, when D's functions exist.
 
 **30 Nov 02:00, THE PHONE (the coordinator):** the whole slimmed ground links and draws on v39.5.4 but frames are
 "horribly slow" (the owner): the controller at its floor, tier 0 scale 0.85. The coordinator asked for ?bench=foot with
