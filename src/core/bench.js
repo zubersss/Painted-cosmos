@@ -717,7 +717,8 @@ export function attachBench(pc) {
     //  ?far1layer=1 / ?can1=1 or not; under ?bench=foot (and ?bench=air for the canopy) both are compiled in for it)
     const PQ = new URLSearchParams(location.search), far1 = PQ.get('far1layer') === '1', can1 = PQ.get('can1') === '1';
     const phoneU = async (k, v) => { try { (await import('../render/farground.js')).PHONE_U[k].value = v; } catch { /* none */ } };
-    const FAR1ROW = [far1 ? 'far ground in two layers' : 'far ground in one layer', () => phoneU('uFar1On', far1 ? 0 : 1), () => phoneU('uFar1On', far1 ? 1 : 0)];
+    const far1K = async () => { try { return (await import('../render/farground.js')).FAR1_K; } catch { return 0.5; } };
+    const FAR1ROW = [far1 ? 'far ground in two layers' : 'far ground in one layer', async () => phoneU('uFar1On', far1 ? 0 : await far1K()), async () => phoneU('uFar1On', far1 ? await far1K() : 0)];
     const CAN1ROW = [can1 ? 'canopy in two dab sizes' : 'canopy in one dab size', () => phoneU('uCan1On', can1 ? 0 : 1), () => phoneU('uCan1On', can1 ? 1 : 0)];
     // ?bench=air[,h]: the air table (FV7, docs/lead/FARVIEW-DESIGN.md on r2), held h metres up (400 if not said),
     // 45 degrees down. The other air lanes' switches (canopy, the far water, the meadow, the rock, the air's top)
