@@ -57,7 +57,7 @@ export const MODE = { oil: false, powers: false, calm: false, beasts: 0, water: 
 // the player's (`wakes`, `splash`) are the paint lane's (above).
 // (the object as it stands before waterFromSearch is asked -- a test, a module read on its own -- is the game with no water
 //  part; the game and the gallery ask waterFromSearch before anything is made, and with ?look=oil it sets the defaults)
-MODE.water = { on: false, rivers: 0, lakes: 0, ponds: 0, puddles: 0, swell: 0, falls: 0, fjord: 0, wpaint: 1, wsea: 0, wflow: 1, wcur: 1, wturn: 10, wakes: 1, splash: 0, runoff: 0, bends: 1, mount: 0, farwater: 0, fwgold: 0, wcut: 0, benchw: 0 };
+MODE.water = { on: false, rivers: 0, lakes: 0, ponds: 0, puddles: 0, swell: 0, falls: 0, fjord: 0, wpaint: 1, wsea: 0, wflow: 1, wcur: 1, wturn: 10, wlace: 0, wakes: 1, splash: 0, runoff: 0, bends: 1, mount: 0, farwater: 0, fwgold: 0, wcut: 0, benchw: 0 };
 export function waterFromSearch(search) {
   const W = MODE.water;
   let q;
@@ -72,6 +72,7 @@ export function waterFromSearch(search) {
   W.wpaint = n('wpaint', 1);
   W.wsea = q.has('wsea') ? n('wsea', 0) : q.has('wpaint') ? W.wpaint : 0;
   W.wflow = n('wflow', 1);      // (the paint's current one way a stroke cell, render/waterflow.js; ?wflow=0 the pixel's own way)
+  W.wlace = n('wlace', 0);       // (the churn's lace laid as its mean past this many metres, a phone-only cut: render/materials.js; 0 never)
   W.wcur = n('wcur', 1);        // (a river of the flow tree laid as a current in the still byte, world/patchgen.js; 0: the old pool and still rules)
   W.wturn = n('wturn', 10);     // (the sea's strokes each turned up to this many degrees on the screen, render/waterchunk.js; 0 none)
   W.wakes = n('wakes', 1); W.splash = n('splash', 0); W.runoff = n('runoff', 0); W.bends = n('bends', 1); W.mount = n('mount', 0);

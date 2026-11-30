@@ -31,6 +31,7 @@ export function wpaintOn() {
   if (on) {
     WPAINT.uWPaint.value = lv(W.wpaint); WPAINT.uWSea.value = lv(W.wsea || 0);
     WPAINT.uWTurn.value = Math.tan(Math.max(0, Math.min(25, W.wturn ?? 10)) * Math.PI / 180);
+    WPAINT.uWLace.value = Math.max(0, W.wlace || 0);
   }
   return on;
 }
@@ -68,7 +69,9 @@ export const RUNOFF_U = { uRunoff: { get value() { if (_ws) { _ro[0] = _ws.wet; 
 
 // 1: the new strokes, 2: and the new colour, 0: v37's; uWPaint on rivers and ponds, uWSea on the sea. The same object in every
 // water material, so one write switches them all.
-export const WPAINT = { uWPaint: { value: 1 }, uWSea: { value: 0 }, uWTurn: { value: Math.tan(10 * Math.PI / 180) } };
+export const WPAINT = { uWPaint: { value: 1 }, uWSea: { value: 0 }, uWTurn: { value: Math.tan(10 * Math.PI / 180) }, uWLace: { value: 0 } };
+// (uWLace: past this many metres the churn's lace is laid as its mean, its strokes not worked out: ?wlace=, 0 never. A
+//  phone-only cut, the look director's call of 30 Nov: the lace is the largest block of the water's program)
 // (uWTurn: the tangent of the most a stroke of the sea is turned from its row, on the screen: ?wturn=, degrees, 10 by
 //  default, 0 none. E-W2 and the look director: the open sea laid in strokes, not hair)
 
@@ -83,7 +86,7 @@ export const WATER_MATS = [];
 let benched = false;
 function compileWPaint(level) {
   for (const m of WATER_MATS) {
-    if (level >= 1) { m.defines.PC_WPAINT = 1; m.uniforms.uWPaint = WPAINT.uWPaint; m.uniforms.uWSea = WPAINT.uWSea; m.uniforms.uWTurn = WPAINT.uWTurn; if (wseaOn()) m.defines.PC_WSEA = 1; } else { delete m.defines.PC_WPAINT; delete m.defines.PC_WSEA; }
+    if (level >= 1) { m.defines.PC_WPAINT = 1; m.uniforms.uWPaint = WPAINT.uWPaint; m.uniforms.uWSea = WPAINT.uWSea; m.uniforms.uWTurn = WPAINT.uWTurn; m.uniforms.uWLace = WPAINT.uWLace; if (wseaOn()) m.defines.PC_WSEA = 1; } else { delete m.defines.PC_WPAINT; delete m.defines.PC_WSEA; }
     m.needsUpdate = true;
   }
   WPAINT.uWPaint.value = level >= 1 ? level : 0;
@@ -95,6 +98,13 @@ export function benchWPaint() {
   for (const view of ['bank', 'shore', 'first']) {
     if (Math.max(start, startS) >= 1) WATER_BENCH.push({ name: 'v37 water paint', view, on: () => { WPAINT.uWPaint.value = 0; WPAINT.uWSea.value = 0; }, off: () => { WPAINT.uWPaint.value = start; WPAINT.uWSea.value = startS; } });
     else WATER_BENCH.push({ name: 'new water paint', view, on: () => compileWPaint(1), off: () => compileWPaint(0) });
+  }
+  // (THE FAR LACE AS ITS MEAN, the phone-only cut the look director asked to price, 30 Nov: at the brook's bank and the
+  //  landing's first view, the other way from how the run started -- past 30 m, or in strokes everywhere)
+  if (start >= 1) {
+    const l0 = WPAINT.uWLace.value;
+    for (const view of ['bank', 'first']) WATER_BENCH.push({ name: l0 > 0 ? 'the far lace in strokes' : 'the lace past 30 m as its mean', view,
+      on: () => { WPAINT.uWLace.value = l0 > 0 ? 0 : 30; }, off: () => { WPAINT.uWLace.value = l0; } });
   }
 }
 

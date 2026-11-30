@@ -1520,6 +1520,7 @@ varying vec2 vTurb;      // x the water's own speed (0: the mesher gave none), y
 uniform float uWPaint;   // the water's new paint (?wpaint=2): 1 on, 0 v37's (the speed test's row); render/waterchunk.js
 varying float vStill;    // how still the water is here, 0 a current .. 1 a pond, a lake, the sea (world/patchgen.js)
 uniform float uWSea;     // the same on the sea and the water at its level (0 v37's, the default; ?wsea=, else ?wpaint=)
+uniform float uWLace;    // past this many metres the churn's lace is laid as its mean (?wlace=, 0 never): render/waterchunk.js
 uniform float uWTurn;    // the most a stroke of the sea is turned from its row on the screen (tangent; ?wturn=, degrees): render/waterchunk.js
 varying float vOpen;     // 1 water at the sea's level (the sea, a fjord, a lagoon), 0 rivers, ponds, lakes (world/patchgen.js)
 varying vec3 vCamFwd;    // the eye's forward (body axes; the same over the frame): the sea's strokes foreshortened (lane W2)
@@ -2337,13 +2338,17 @@ void main() {
       // shows between them. A smaller base width in pcStrokeOct gives finer strokes NEAR and exactly the same ones
       // far off, where it clamps to what the brush can hold -- which is why this cannot turn into a speckle.
       vec3 ar1, ar2; vec2 ads; float aown;
+      // (a phone-only cut: past uWLace metres the lace fades to its mean over six, its strokes not worked out beyond; ?wlace=,
+      // 0 never; the look director's yes of 30 Nov, the milk kept)
+      float lFar = 0.0;
       #ifdef PC_WPAINT
+      lFar = uWLace > 0.0 ? smoothstep(uWLace, uWLace + 6.0, dist) : 0.0;
       // (THE LACE'S STROKES ONLY WHERE THEY ARE DRAWN: at the new strokes' first level, where the lace's rows stand under two
       // pixels the lace is laid as its own mean below (its floor), the strokes' numbers unused; so they are not worked out
       // there. The same pixels; on the phone's smaller picture more of the churn is past that size. The look director's
       // phone list, 30 Nov: the lace is the largest single block of the water's program, 1,170 instructions -- the water
       // lead's count)
-      if (wpL > 0.5) { if (wpL > 1.5 || aPx >= 2.0) pcWStrokes(wch, wdx, wdy, aDir, aSpd, ao4.x, 9.0, aoc3, ar1, ar2, aown); else { ar1 = vec3(0.5, 0.99, 0.99); ar2 = ar1; aown = 1.0; } }      // (half again as long as the body's, as v37's lace was)
+      if (wpL > 0.5) { if (wpL > 1.5 || (aPx >= 2.0 && lFar < 1.0)) pcWStrokes(wch, wdx, wdy, aDir, aSpd, ao4.x, 9.0, aoc3, ar1, ar2, aown); else { ar1 = vec3(0.5, 0.99, 0.99); ar2 = ar1; aown = 1.0; } }      // (half again as long as the body's, as v37's lace was)
       else
       #endif
       {
@@ -2371,7 +2376,7 @@ void main() {
       // the share of it that is white, not as single white pixels: the look director saw a riffle's line as a band of 2 px
       // dots, which would sparkle in motion. v37's lace is as it was: aPx stays 99 without the new paint)
       float lw = mix(step(ath, ar2.x), step(ath, ar1.x), aown);
-      lw = mix(aer * 0.78, lw, smoothstep(2.0, 4.0, aPx));
+      lw = mix(aer * 0.78, lw, smoothstep(2.0, 4.0, aPx) * (1.0 - lFar));
       c = mix(c, vec3(1.0), lw * (0.30 + 0.70 * aer));
       }
     }
@@ -2504,7 +2509,7 @@ export function makeWaterMaterial(bodyU, skyU) {
   if (runoffOn()) { m.defines.PC_RUNOFF = 1; m.uniforms.uRunoff = RUNOFF_U.uRunoff; }
   // (the water's new paint, ?wpaint=2 with the oil look: compiled in behind one uniform the speed test can turn off;
   // without the switch the program is v37's, to the letter. render/waterchunk.js)
-  if (wpaintOn()) { m.defines.PC_WPAINT = 1; m.uniforms.uWPaint = WPAINT.uWPaint; m.uniforms.uWSea = WPAINT.uWSea; m.uniforms.uWTurn = WPAINT.uWTurn; if (wseaOn()) m.defines.PC_WSEA = 1; }
+  if (wpaintOn()) { m.defines.PC_WPAINT = 1; m.uniforms.uWPaint = WPAINT.uWPaint; m.uniforms.uWSea = WPAINT.uWSea; m.uniforms.uWTurn = WPAINT.uWTurn; m.uniforms.uWLace = WPAINT.uWLace; if (wseaOn()) m.defines.PC_WSEA = 1; }
   if (wpaintOn() && waterflowOn()) { m.defines.PC_WFLOW = 1; m.uniforms.uWFlowTex = WFLOW_U.uWFlowTex; m.uniforms.uWFlowO = WFLOW_U.uWFlowO; m.uniforms.uWFlowOn = WFLOW_U.uWFlowOn; }
   // (the speed test's rows for the new paint, either way from how the run started: render/waterchunk.js benchWPaint)
   // (the list holds a water material as long as it lives: one a world with water, made once with its ground; if one is ever

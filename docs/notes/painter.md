@@ -460,6 +460,14 @@ PROVEN against the last commit: the bank and the river from 150 m 0 pixels chang
 at most 2/255 (noise). Phone-only candidates with a loss, for F: the lace past about 30 m laid as its mean (milk kept);
 the flow texture off (the wedges at bends come back); the finer stroke layer off past a distance (the octave's ring comes
 back: not advised).
+F's CALLS (30 Nov): the lace past ~30 m as its mean YES behind a switch with a bench row; the flow texture off NO; the fine
+octave off NO. BUILT: ?wlace=<m> (0 by default, never): past that distance the churn's lace fades to its mean over 6 m and
+its strokes are not worked out beyond (uWLace, a uniform; level 1 and v37's lace). Speed-test rows at the bank and the first
+view ('the lace past 30 m as its mean', or 'the far lace in strokes' when the run starts with it on). SEEN in the
+landing's first view in the gallery (clock frozen, noon, 1024x480): 22 pixels change, all in the riffle 30-40 m out
+(s21-far-lace-mean-3x, strokes above, mean below): at this size most far lace already stands under the 2 px floor that
+bf26ec2 skips, so on the phone this switch adds little; the bench row says how much. The bench's bank view (the brook) is
+not one I can stand at in the gallery, so it is not seen.
 **THE RUNNEL IN SUN (30 Nov; F passed the storm, asked one step more in fair light: "a tar-dark trench", V 0.19 against
 sunlit grass of ~0.5; about 0.8 of the SUNLIT bank, 0.35-0.40 here, warmer, hue 34-36, the sky streaks a little more and
 cooler).** The share of the bank estimate goes from 1.15 in fair light to 0.6 in the storm (the estimate's olive-brown is
