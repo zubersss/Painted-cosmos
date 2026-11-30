@@ -586,6 +586,24 @@ Branch `water-bodies` = lane 0 + look-proto v37.1 + `origin/design-water` (W1's 
   - The hard-edge fix stays the gate for ?wsea anywhere (F). W3 has the phone work first and asked me for the wown debug
     (c = vec3(wown) after pcWStrokes) at strait 150 m and 1 km: scratch wtW (4ce42a9 + uFix 0 picture, 1 wown, 3 wown with
     0.02-0.98 in red at the scene's size, 2 R wr1.x G wr2.x B wown), views `w2/viewsown.json`; rendering 30 Nov.
+- **THE wown DEBUG FOR W3 (30 Nov, scratch wtW, nothing of it committed to code):** stills on water-bodies
+  `sea-debug-wown-4x-{strait150,1km}.png` (0b3afc5) and `sea-debug-paths-4x-{strait150,1km}.png` (baa2d9b; every panel
+  of a sheet from one stroke layout). MEASURED within single shots, the same in three loads: wown ramps over about a
+  pixel along most edges (17-22 % of sea pixels partly covered), but 25-41 % of its steps between neighbours are jumps
+  from under 0.1 to over 0.9; at those jumps the top stroke changes 85-94 % of the time, its cell (k) only 5-26 %, and the
+  return path changes 35-57 % (mostly the turn-care path tOn against the plain one, both octaves). So the hard edges are
+  hand-overs between strokes without a ramp, chiefly within one cell's lattice and in and out of gWFOn. Sent to W3 (whose
+  code it is; W3 is doing its own path maps at 150 m, 400 m and 1 km). THE MEASURE checked on made-up strokes: hard edges
+  about 1 %, a one-pixel ramp 48-77 %, so v37's 43-59 % is about pixel-wide ramps everywhere.
+  - MY MISTAKE, corrected to W3 the same hour: the first split (24-45 % top changes) paired shots from different
+    moments. Scripts: `w2/own.py`, `own3.py`, `setan.py`, `setan2.py` (per-shot), views `viewsown/path/set.json`.
+- **THE GALLERY'S SEA MOVES WITH TIME FROZEN (30 Nov, measured):** at t=0, physics=1, a still camera, uPhysWaterDir held
+  through 8 frames then turned 5.3 degrees by the next 8; the whole sea re-laid (and the clouds), the land not. Why
+  (physics/water.js update): with dt 0 this.arrive never counts down, so "fresh" stays true and this.dir is set to the
+  live wind estimate every update. In the game the direction eases over WATER.turnTime (40 s). So: sea A/B stills from
+  one page must be taken at the same point after the load (same shot order) or within one shot. Told W3 and F; for the
+  owner's device: do the sea strokes swim or pivot when the wind veers? (Gallery = art/gallery.js, turn = physics: not
+  changed by me.)
 - NEXT: measure W3's edge fix at the five stations with the triple share and slivers; then F's item 2 if needed. Scratch: `w2/final2.sh` (the final loads), `w2/sheet2.py d2 n2` (the four stills), `w2/anc.py`.
   After the branches meet (the coordinator's call): the pool's pcThinLayer to W3's pcWStrokes, pcFallMilk and the FALL_
   colours into waterchunk.js. First thing on the owner's device: the sea's strokes at a grazing look as the camera turns
