@@ -264,7 +264,8 @@ These were given in chat over several days. They override `docs/BRIEF.md` where 
     owner once whether this still stands (`CLAUDE.md` says "only when the owner asks in that
     session", and was not changed). This amends item 7.
     30 NOV: the session's permission check refused a merge made on this standing permission alone; the owner then
-    said "Merge" for pull request #52 (v39.5.6). Ask the owner in the conversation before each merge.
+    said "Merge" for pull request #52 (v39.5.6), then "For now on do all this automatically": renewed for this
+    session (see THE OWNER, 30 Nov, below).
 42. **The elemental powers, wind first (2026-11-17; the owner away for several hours).** The
     explorer will control wind, water, earth and fire; the feel of airbending (the feel only, no
     characters or symbols of any show); no combat, no enemies, no fail state. First a design note
@@ -483,7 +484,16 @@ These were given in chat over several days. They override `docs/BRIEF.md` where 
   soft far off. So: give the room to SHARPNESS (the ladder, v27), and buy more of it by cutting the script, not by
   cutting what is drawn. **Do not cut content for speed on this phone until a table says content costs something.**
 
-**THE OWNER, 28 Nov, later (latest): RESUME, WITH THE RIGHT NUMBER OF AGENTS; ULTRACODE WHERE IT PAYS.** *"Resume working
+**THE OWNER, 30 Nov (latest): DO ALL THIS AUTOMATICALLY.** After "Merge" for pull request #52: *"For now on do all
+this automatically"*. A STANDING INSTRUCTION GIVEN IN THIS CONVERSATION (it renews item 41 for this session): when a
+version has passed its gate (the default game unchanged by pictures or by identical programs, the three suites,
+`tests/all.mjs --only static,unit`, the boots, and the phone as if on Adreno where the ground changes), the session
+pushes look-proto, opens the pull request into `main`, merges it, checks the Pages deployment and main's build.txt, and
+tells the owner afterwards. It does not wait to ask. What still needs the owner: anything only their phone can show
+(speed tables, how it looks in motion), and choices of taste the look director refers to them. A later session asks
+once whether this still stands (CLAUDE.md: merge only when the owner asks in that session).
+
+**THE OWNER, 28 Nov, later: RESUME, WITH THE RIGHT NUMBER OF AGENTS; ULTRACODE WHERE IT PAYS.** *"Resume working
 use up to the perfect number for agents to not bloat the work and to have the best quality product use ultracode for the
 parts that need it as well for a better product"* So: multi-agent workflows (Workflow tool) for the hard parts only,
 each small and focused (about 4-8 agents), with adversarial checks; plain work done directly. First: the ground on the
