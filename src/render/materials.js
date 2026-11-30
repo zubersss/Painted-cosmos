@@ -2274,7 +2274,21 @@ void main() {
       // (and only FAR OUT on the sea, the look director, 29 Nov: the ruling of 24 Nov was against the checker from the air;
       //  near the eye the sea keeps v37's spread of light and dark -- its calm values here took the strait's spread from 0.150
       //  to 0.130 and the coast's from 0.170 to 0.142, measured one change at a time, dc029bd. Ponds and lakes as before.)
+      // (THE SEA'S SPREAD WITH THE FAR CONTRAST OFF THE WATER, the look director, 30 Nov: ?farconwater=0 is kept for its edges,
+      //  and the light and dark it took from the sea come back here, in the sea's own values: its deep strokes a step deeper,
+      //  its light ones a step lighter, never over value 0.90, and its far calm values halved, the checker they were made
+      //  against gone with W3's new strokes. Measured on scratch knobs, the same six views: 0.10 and 0.06 gave the strait
+      //  from 150 m sd 0.142, p95 0.86, the band before the far shore 27.8; these are a step more, for room. Sea only.)
+      //  (inside PC_WSEA: the default program is not touched)
+      #ifdef PC_WSEA
+      { float sv = step(0.75, vOpen) * liq;
+        cdeep *= 1.0 - 0.12 * sv;
+        vec3 lU = clight * 1.07; float mU = max(lU.r, max(lU.g, lU.b)); lU *= mU > 0.90 ? 0.90 / mU : 1.0;
+        clight = mix(clight, max(clight, lU), sv); }
+      float sk = wStill * mix(smoothstep(40.0, 220.0, dist), smoothstep(600.0, 1500.0, dist) * 0.5, oS) * liq, so = step(0.75, vOpen);
+      #else
       float sk = wStill * mix(smoothstep(40.0, 220.0, dist), smoothstep(600.0, 1500.0, dist), oS) * liq, so = step(0.75, vOpen);      // (only where every pixel takes the sea's level: vOpen 0.75 and over, wpL's own rule)
+      #endif
       wMid = sk * so;
       c = mix(c, pcDensity(c, 1.45), sk * so);
       // THE SEA'S SPARKLE (the look director, measured: the new sea one mid blue-grey, its value spread half v37's): over the
