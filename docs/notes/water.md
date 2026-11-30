@@ -560,9 +560,21 @@ Branch `water-bodies` = lane 0 + look-proto v37.1 + `origin/design-water` (W1's 
     PROOF: wsea off on 5e4c565 against water-paint 19db0a7, the same six views in the same order: at most 2/255 except
     3 px (strait 150 m, y 229) and 1 px (k1c). (A load of 298e90b's default had the coast-150 clouds moved, up to 83/255
     in the sky only; the 5e4c565 default does not: that page, not the code.)
-- NEXT: F's verdict on the final sheet; ?wsea stays off until F passes it. If F asks about the slivers at 1 km, the
-  candidates: anti-aliased stroke edges on the sea only (a pixel's coverage from the distance to the edge), or fewer,
-  larger far strokes. Scratch: `w2/final2.sh` (the final loads), `w2/sheet2.py d2 n2` (the four stills), `w2/anc.py`.
+- **F'S VERDICT (30 Nov): 150 m PASS** (the strait broad, slanting, lively strokes with v37's light back; the slightly
+  pale water before the far shore acceptable). **400 m to 1 km HOLD**: the slanted stroke edges are hard one-pixel stairs
+  (every edge of the oil look is laid a pixel wide, as pcStepF / pcLineF): (1) the coverage ramp on the sea strokes' edges
+  and tips (W3's waterchunk.js), re-measure slivers; (2) only if 1 km is still a busy mosaic after that, far dabs a little
+  wider and fewer (mine, materials.js, oS). Then the 4x corners and the 1 km open-sea crop again; then ?wsea may be
+  proposed as default with its phone bench row and a motion check. E (01:57, the coordinator): no new default that adds
+  per-pixel work until the phone's rows are in.
+  - MEASURE for it (scratch, `w2`): of horizontal triples with an outer step over 40/255, the share with the middle pixel
+    between (not within 20 % of a side): v37 43-59 %, the new sea 26-37 % (strait 150/400 m, coast 400 m, 1 km x2).
+  - MY FIRST DIAGNOSIS WAS WRONG (said so to W3 and F): that pcWStrokes, taking the higher-numbered of two overlapping
+    cells' strokes, drops the outer half of pcThinR's ramp. A scratch prototype (each candidate as its stroke with o and
+    its neighbour with 1 - o, stacked by number; wtG, uFix bit 0) left the share at 27-38 % and slivers slightly up. Not
+    yet checked: whether wown ramps at those edges (debug c = vec3(wown)), the octave hand-over, edgeF, the lens oC cut.
+    Left to W3 (offered the debug render).
+- NEXT: measure W3's edge fix at the five stations with the triple share and slivers; then F's item 2 if needed. Scratch: `w2/final2.sh` (the final loads), `w2/sheet2.py d2 n2` (the four stills), `w2/anc.py`.
   After the branches meet (the coordinator's call): the pool's pcThinLayer to W3's pcWStrokes, pcFallMilk and the FALL_
   colours into waterchunk.js. First thing on the owner's device: the sea's strokes at a grazing look as the camera turns
   (kG), and the far sea's stair-stepped edges in motion.
