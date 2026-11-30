@@ -563,3 +563,7 @@ the owner first. Not started.
 - Passed tonight: C's ?crowndeep (yes to default), E's ?fwgold (default), W3's wedges, stepped bank (?wcur), sun path
   (the drift was the game's clock through the load), the storm runnel in storm and in sun. Held: E-W2's ?wsea for hard
   slanted stroke edges (two thirds a single jump against v37's), being found by W3 with a coverage debug render.
+- 04:45: the coordinator merged look-director-speed b39d015 into branch speed (with C's phone-cuts and E's
+  water-phone; the bench rows kept both ways) and is running ?bench=foot end to end headless. FOR THE RECORD, the
+  coordinator's "high river frame": /gallery.html?body=earth&biome=autumn_woodland&time=15.4&cam=high&yaw=145.6&pitch=-13.4&t=0&ui=0&quality=1&look=oil
+  at 936x372 (use it for any proof against the coordinator's gates).
