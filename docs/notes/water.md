@@ -5,6 +5,12 @@ what is next. Kept current after every step; the container can restart.
 
 ## Hand-over (READ THIS FIRST; kept current)
 
+**30 Nov 23:50, PAUSED (the coordinator: the owner has paused all work).** Nothing running, everything pushed: design-water
+2bf41ce, water-phone fce6519 (= 5c83f2b's content), water-seaonce 1b305b4 (live as v39.5.7). Passed to W3, E-W2 and D.
+Resume only when the coordinator says so. Open when work resumes: the owner's ?bench=foot table (then ?wcut=1 / tier-0
+defaults if the coordinator says), W3's storm runnel (then the dry/storm stills), C's meres follow-up, W3's lace cut answer,
+the banding recheck at the confluence when W3's flow texture lands.
+
 **Branch `design-water`** (the water branch; the coordinator merges it, never this session). Cut from `look-proto` = live
 `main` at v37. The coordinator's GO (24 Nov): lane 0 first, push, tell the coordinator; then build W1 RIVERS here; two
 other sessions build the other lanes. Every step: behind a switch, the three suites green, A/B stills opened (bank, 150 m,
