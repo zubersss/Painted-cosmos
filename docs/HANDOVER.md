@@ -263,6 +263,8 @@ These were given in chat over several days. They override `docs/BRIEF.md` where 
     FIRST ACCOUNT on 2026-11-24 ("Yes you have the permission the merge"). A LATER SESSION asks the
     owner once whether this still stands (`CLAUDE.md` says "only when the owner asks in that
     session", and was not changed). This amends item 7.
+    30 NOV: the session's permission check refused a merge made on this standing permission alone; the owner then
+    said "Merge" for pull request #52 (v39.5.6). Ask the owner in the conversation before each merge.
 42. **The elemental powers, wind first (2026-11-17; the owner away for several hours).** The
     explorer will control wind, water, earth and fire; the feel of airbending (the feel only, no
     characters or symbols of any show); no combat, no enemies, no fail state. First a design note
@@ -547,12 +549,12 @@ whether the performance work is one more version or a redesign.** Their own row 
 
 ## 3. State right now (update this before you stop)
 
-**STATE 30 Nov ~06:30 (first account): THE PHONE DRAWS THE WHOLE GROUND. The owner's ?canopy=1&glerr=1 box on v39.5.4:
+**STATE 30 Nov ~06:40 (first account): main is v39.5.6. WAITING FOR THE OWNER'S FOOT TABLE.: THE PHONE DRAWS THE WHOLE GROUND. The owner's ?canopy=1&glerr=1 box on v39.5.4:
 "ground guard: nothing taken out", "shader failures: none", the ground drawn. On the plain link the guard ahead had left
 out the rock faces and the cliffs were walls of vertical stripes (the owner: "glitches when I move around"). The owner
 also: "fps is horribly slow" (the controller already at tier 0, scale 0.85).
-- v39.5.6 = v39.5.5 + the speed release (look-proto 5d1a3718 = branch speed; PULL REQUEST #52 OPEN, NOT MERGED: the
-  permission check refused the merge without the owner's word in this conversation; the owner was asked). v39.5.5: the
+- v39.5.6 LIVE (the owner said "Merge" on 30 Nov; PULL REQUEST #52 merged as e057262; Pages success; main's build.txt
+  v39.5.6) = v39.5.5 + the speed release (look-proto 5d1a3718 = branch speed). v39.5.5: the
   guard ahead leaves out only the canopy on the phone (rock faces back). v39.5.6: the phone's candidate cuts behind
   switches (?sunonce ?far1layer ?can1 ?shaftlow ?farcon=0 ?wcut bits), each a row in ?bench=foot. Gated: default
   programs identical to v39.5.5 after preprocessing; on foot 0 px against v39.5.4; bench=foot runs end to end; suites,
