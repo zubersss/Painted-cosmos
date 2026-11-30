@@ -271,6 +271,19 @@ The coordinator's order (3c). Plan sent to the coordinator before touching surfa
 
 ### W2 THE BODIES OF WATER (branch `water-bodies`, session_01R5Bri2xowNiwS1SnP3VG3f; READ THIS to pick W2 up)
 
+**PAUSED BY THE OWNER (30 Nov, 23:50, via the coordinator): all work stopped; resume only when the coordinator says so.**
+State at the pause, all committed and pushed, nothing running:
+- `water-sea` 60e707c: the new sea (?wsea=1, to go with F's ?farconwater=0 on look-director-speed 1f99db0) PASSED by F
+  on a6d6b55 (values 54785bb, colour 11102cc, near pale share a6d6b55; W3's water-paint 3b8e93f merged). The proposal to
+  make it the default is with the coordinator, waiting on the owner's foot table and the owner's choice from the
+  side-by-side stills (`owner-sea-*-v37-left-new-right.jpg`). On the phone it about doubles the water program (4,588 to
+  9,022; 8,632 once the read-once change below is in).
+- The sea map read once (this lane's find): LIVE as v39.5.7 (pull request #53, b7d8ffe; D's twins, E's wiring).
+  `water-read1` (cd68b54, 9c9242b) stays on origin, unmerged, by the coordinator's word.
+- Water-sea predates v39.5.6: when it meets look-proto, materials.js conflicts at the vDep line, the pcWCut(32) line and
+  the PC_SEA_ONCE define (see the independent count below).
+- First on resuming: the owner's answer through the coordinator; then the motion check on the owner's device.
+
 Branch `water-bodies` = lane 0 + look-proto v37.1 + `origin/design-water` (W1's rivers, merged 24 Nov for `net.mouths` and
 `net.lakes`). Files W2 owns: `src/world/hydro.js`, `src/world/falls.js`, `src/render/fallmat.js`, their tests, the look keys
 `oil.lakeK`, `oil.ponds`, `oil.puddles`, `oil.fjords`, and its speed-test rows through `WATER_BENCH`.
