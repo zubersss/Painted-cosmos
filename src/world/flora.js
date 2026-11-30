@@ -15,7 +15,8 @@
 import * as THREE from 'three';
 import { getSurface } from './surface.js';
 import { dirToFace, faceToDir, nodeSize } from './cubesphere.js';
-import { INST_STRIDE, U_GRASS, U_FERN, U_BUSH, U_ROCK, U_FLOWER, U_STONE, U_REED, U_SHARD } from './floraplace.js';
+import { INST_STRIDE, U_GRASS, U_FERN, U_BUSH, U_ROCK, U_FLOWER, U_STONE, U_REED, U_SHARD, U_KIT0 } from './floraplace.js';
+import { underKit } from './underkit.js';      // (the flora lane's undergrowth with a body, ?under=1: world/underkit.js)
 import { SEASON, leafNow } from '../data/season.js';
 import { FLORA_PHYS, TALL_KITS, farCardGeometry, farBlobGeometry, sortLeafCards, leafDrawCount, farTreeGeometry, grassGeometry, grassPatchGeometry, reedGeometry, fernGeometry, bushGeometry, rockGeometry, flowerGeometry, shardGeometry } from './florakit.js';
 import { makePropMaterial, TREE_DEPTH, TREE_GUARD } from '../render/materials.js';
@@ -88,6 +89,12 @@ const NEEDLE_KITS = new Set(['tallpine', 'spruce']), NEEDLE_PX = 3.0;
 // from 5 m out nothing changes. In motion a leaf shrinks as the eye comes near: the thing to watch on the device.
 // OFF until the look director passes it and the owner has seen it.
 const NEARLEAF = typeof location !== 'undefined' && /[?&]nearleaf=1\b/.test(location.search || '');
+// THE NEAR AND MIDDLE TREES ARE DRAWN AFTER THE GROUND (24 Nov, the owner's phone table v39.5, row 8 of the trees test:
+// -0.8 ms, free). The oil look draws the ground at renderOrder 5 (terrain.js) and the far trees at 9 (below); the tall
+// trees were at 0, before the ground, so where a hill or a bank hides a tree its leaves were painted and then covered.
+// They are opaque and depth-tested, so the order of opaque geometry decides only what is shaded, never what is seen
+// (the same argument, and the same kind of saving, as the far trees' own 9). ?treeorder=0: drawn first, as before.
+const TREES_AFTER_GROUND = typeof location === 'undefined' || !/[?&]treeorder=0\b/.test(location.search || '');
 // ?leafgrow=1 (24 Nov, AN OPTION FOR THE OWNER, the look director's (C)): a thinned broadleaf's kept leaf grows at most
 // 1.15 times within 15 m of the eye (today up to 1.65 at 15 m on the phone's picture), back to today's by 25 m
 // (materials.js PROP_VERT, uLeafGrow); ?leafgrow=<1 to 2.4> another most. The same leaves, smaller, with the sky between
@@ -224,6 +231,16 @@ const UNDER2_SHIFT = (() => {
     if (n === 1) return 1; if (n === 2) return 2; } catch { /* no address */ }
   return 2;
 })();
+// THE OUTER UNDERGROWTH CELL'S OWN PLACEMENT CELLS (the flora lane, 24 Nov; ON BY DEFAULT in the oil look since the look
+// director passed it, design-flora d89ee23, "a correctness fix: the plants where their obstacles are"; `?u2cells=0` the
+// opt-out, the cells as they were). Since the cell grew to four placement cells a side above (UNDER2_SHIFT, ba27b30),
+// the two places that read its placement cells still read two a side at ix * 2 + a: a cell at level 6 read level-8
+// cells somewhere else on the face. COUNTED in Node (the autumn wood on foot): cells 17-182 m from the eye built their
+// ferns, bushes, flowers and boulders where those stand, 615-754 m away, past the 110 m reach, so none of them is drawn
+// near the eye in the oil look (and the obstacles, which read the right cells, are bushes and rocks one cannot see).
+// With it on, a cell reads its own (1 << shift) a side.
+let U2SPAN = (() => { let on = true; try { const v = new URLSearchParams(location.search).get('u2cells'); on = v !== '0' && v !== 'false'; } catch { /* no address */ }
+  return on && LOOK.oil ? 1 << UNDER2_SHIFT : 2; })();
 
 // WHICH KITS ARE DRAWN FAR OFF AS LEAF CARDS and not as the old lump (the oil look's far tree, v13). A kit left out
 // of this is silently given the lump, which is why it sits beside FAR_DIMS: both must name every tall kit there is.
@@ -412,7 +429,7 @@ export class Flora {
   // frame the bake is done they hand over (_impReady).
   _impostors(on) {
     if (on && !this.imp) {
-      const geos = [], floors = [], leafK = [];
+      const geos = [], floors = [], leafK = [], small = [];
       this.species.forEach((sp, i) => {
         if (!sp.canCard) { sp.impLayer = -1; return; }
         sp.impLayer = geos.length;
@@ -425,10 +442,10 @@ export class Flora {
         sp.impByBough = byBough;
         geos.push(byBough ? sp.base.geo1 : sp.geo0[0]);
         if (IMP.variants > 1) geos.push(byBough ? TALL_KITS[spec.kit](12 + i * 10, 1, spec) : sp.geo0[1]);
-        for (let v = 0; v < Math.max(1, IMP.variants); v++) { floors.push(pine ? FAR_SPRUCE_V : 0); leafK.push(byBough ? FAR_SPRUCE_K : 0); }
+        for (let v = 0; v < Math.max(1, IMP.variants); v++) { floors.push(pine ? FAR_SPRUCE_V : 0); leafK.push(byBough ? FAR_SPRUCE_K : 0); small.push(sp.far[2] < 0.5); }      // (small: a tree in leaf, not a tapering kind, may be left to the painted canopy when tiny: IMP_MINPX)
       });
       if (!geos.length) return false;
-      this.imp = new ImpostorAtlas(geos, { floors, leafK });
+      this.imp = new ImpostorAtlas(geos, { floors, leafK, small });
       this.mats.imp = makeImpostorMaterial(this.bodyUniforms, this.imp, this.mats.far);
       // (the guard: if this device cannot draw them, today's far tree, and the hand-over as it was)
       this.imp.onFail = (why) => { this.impFailed = why; this.setFarForm(FAR_BLOB ? 'blob' : 'cards'); this.setHandover(HAND.near, HAND.mid); };
@@ -845,6 +862,7 @@ export class Flora {
       if (c === 0) { if (g.mesh) { g.mesh.count = 0; g.mesh.visible = false; } continue; }
       if (!g.mesh) {
         g.mesh = this._instanced(chunk, g.geo, g.mat, list.length, g.far ? [0, T_FAR, JIT, 0.88] : [0, 1e7, 0, 0.999], g.far);
+        if (!g.far && LOOK.oil && TREES_AFTER_GROUND) g.mesh.renderOrder = 6;      // (after the ground's 5: TREES_AFTER_GROUND)
         // (the oil look's leaves by distance: a full tree keeps every leaf within about a quarter of its range and a fifth
         // of them at its end, where the middle tree, of fewer and larger leaves, takes over; the middle tree thins on from there)
         // (in units of the full tree's reach, flora.t0, read as it is drawn: the hand-over may move while the game runs)
@@ -908,7 +926,7 @@ export class Flora {
     let n = 0, d;
     if (chunk.kind === 'under2') {
       const parts = [];
-      for (let b = 0; b < 2; b++) for (let a = 0; a < 2; a++) { const t = underCell(this.S, chunk.face, chunk.ix * 2 + a, chunk.iy * 2 + b); parts.push(t); n += t.count; }
+      for (let b = 0; b < U2SPAN; b++) for (let a = 0; a < U2SPAN; a++) { const t = underCell(this.S, chunk.face, chunk.ix * U2SPAN + a, chunk.iy * U2SPAN + b); parts.push(t); n += t.count; }
       d = new Float32Array(n * INST_STRIDE);
       let o = 0;
       for (const t of parts) { d.set(t.data.subarray(0, t.count * INST_STRIDE), o); o += t.count * INST_STRIDE; }
@@ -924,6 +942,7 @@ export class Flora {
       const pk = biomes[d[o + 6]] && biomes[d[o + 6]].under ? d[o + 6] : -1;
       let lists = sets.get(pk);
       if (!lists) { lists = { gn: [], gf: [], fern: [], reed: [], flower: [], bush: [], rock: [], shard: [] }; sets.set(pk, lists); }
+      if (kind >= U_KIT0) { if (!grass) { const kl = lists.kits || (lists.kits = new Map()); (kl.get(kind) || kl.set(kind, []).get(kind)).push(i); } continue; }
       if (kind === U_GRASS) { if (grass) (d[o + 7] < 0.55 ? lists.gn : lists.gf).push(i); }
       else if (grass) continue;
       else if (kind === U_FERN) lists.fern.push(i);
@@ -979,6 +998,8 @@ export class Flora {
       make(lists.bush, this.kit.bush, M.bush, [0, UNDER_FAR, 0.3, 0.8], 0, true);
       make(lists.rock, this.kit.rock, M.rock, [0, UNDER_FAR, 0.3, 0.85], 0);
       make(lists.shard, this.kit.shard, M.shard, [0, UNDER_FAR, 0.3, 0.85], 0);
+      // (the undergrowth with a body, ?under=1 only: a list per kit, in the kit's own material for its biome)
+      if (lists.kits) for (const [kind, list] of lists.kits) { const K = underKit(this, kind, d[list[0] * INST_STRIDE + 6]); if (K) make(list, K.geo, K.mat, K.lod, 0, true); }
     }
   }
 
@@ -1108,12 +1129,29 @@ export class Flora {
   get shadowWhole() { return SHADOW_OPTS.whole; }
   // The far impostors' crown mass (render/impostor.js PC_MASS; the default, ?crownmass=0 the old way), switched while the
   // game runs for the speed test's row: only the impostor program is compiled again. Returns the setting before, or null.
+  // (the speed test, core/bench.js: the outer undergrowth cells built from their own placement cells, or as before;
+  //  every outer cell is let go and asked for again, so the row waits for `busy` to fall to 0. The flora lane's ?u2cells.)
+  get u2cells() { return U2SPAN !== 2; }
+  setU2Cells(on) {
+    const span = on && LOOK.oil ? 1 << UNDER2_SHIFT : 2;
+    if (span === U2SPAN) return;
+    U2SPAN = span;
+    for (const ch of this.under2Chunks.values()) {
+      if (ch.queued) { const qi = this.queue.indexOf(ch); if (qi >= 0) this.queue.splice(qi, 1); ch.queued = false; }
+      this._disposeChunk(ch);
+    }
+    this.under2Chunks.clear(); this.lastUnderEval.set(1e9, 0, 0);
+  }
   setCrownMass(on) { const m = this.mats && this.mats.imp; if (!m) return null; const was = !!m.defines.PC_MASS; if (on) m.defines.PC_MASS = 1; else delete m.defines.PC_MASS; m.needsUpdate = true; return was; }
   get crownMass() { const m = this.mats && this.mats.imp; return !!(m && m.defines.PC_MASS); }
   // The far crowns' shadows on the ground from the air (render/shadow.js FAR_SHADOW, ?farshadow=1), for the speed test's
   // row: on or off while the game runs (the shadow square, the casters' list at the next update, the twin's whole crown).
   setFarShadow(on) { const was = FAR_SHADOW.on; FAR_SHADOW.on = !!on; return was; }
   get farShadow() { return FAR_SHADOW.on; }
+  // The smallest far crown drawn, in pixels across (render/impostor.js IMP_MINPX, ?impminpx=): under it the canopy painted
+  // into the ground stands for the tree. 0 every tree. For the speed test and for judging, while the game runs.
+  setImpMinPx(px) { const u = this.mats && this.mats.imp && this.mats.imp.uniforms.uImpMinPx; if (!u) return null; const was = u.value; u.value = Math.max(0, +px || 0); return was; }
+  get impMinPx() { const u = this.mats && this.mats.imp && this.mats.imp.uniforms.uImpMinPx; return u ? u.value : 0; }
   // The far impostors in the weather group's gust bands (render/impostor.js GUST, ?gustbands=1), for the speed test's row:
   // false keeps the bands off the crowns (the ground keeps them). Returns null where the impostors do not take them.
   setImpGust(on) { const u = this.mats && this.mats.imp && this.mats.imp.uniforms.uImpGust; if (!u) return null; const was = u.value > 0.5; u.value = on ? 1 : 0; return was; }
@@ -1424,7 +1462,7 @@ export class Flora {
         // prepare one missing cell per step, so no single step is long
         if (ch.kind === 'far' || ch.kind === 'under2') {
           // (a far cell is farSpan placement cells to a side -- four in the oil look -- an undergrowth cell always two)
-          const ck = ch.kind === 'far' ? 't' : 'u', span = ch.kind === 'far' ? this.farSpan : 2;
+          const ck = ch.kind === 'far' ? 't' : 'u', span = ch.kind === 'far' ? this.farSpan : U2SPAN;
           let missing = false;
           for (let b = 0; b < span && !missing; b++) for (let a = 0; a < span && !missing; a++) {
             if (!hasCell(ck, this.S, ch.face, ch.ix * span + a, ch.iy * span + b)) {

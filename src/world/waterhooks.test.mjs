@@ -21,14 +21,20 @@ test('the switches: the watercolour game has none; the oil look has the reviewed
   P = waterFromSearch('?wsea=1'); assert.equal(P.wpaint, 1); assert.equal(P.wsea, 1);
   assert.equal(W.wturn, 10, 'the sea\'s strokes each turned up to 10 degrees on the screen by default');
   assert.equal(waterFromSearch('?wturn=0').wturn, 0, '?wturn=0: none');
+  assert.equal(W.wcur, 1, 'a river of the flow tree is a current in the still byte by default');
+  assert.equal(W.wlace, 0, 'the far lace in strokes by default');
+  assert.equal(waterFromSearch('?wlace=30').wlace, 30, '?wlace=30: the churn lace past 30 m laid as its mean (the phone-only cut)');
+  assert.equal(waterFromSearch('?wcur=0').wcur, 0, '?wcur=0: the old pool and still rules');
   assert.equal(W.wakes, 1);
   // (the oil look's defaults, 24 Nov: rivers of the tree with bends, lakes, ponds, puddles, fjord, and the falls since the
   //  paint's curtain fix passed the look director)
   const O = waterFromSearch('?look=oil');
   assert.equal(O.on, true);
-  for (const k of ['rivers', 'lakes', 'ponds', 'puddles', 'fjord', 'falls', 'farwater']) assert.equal(O[k], 1, k);
-  for (const k of ['swell', 'runoff', 'mount', 'splash', 'wsea', 'fwgold', 'wcut']) assert.equal(O[k], 0, k);
+  for (const k of ['rivers', 'lakes', 'ponds', 'puddles', 'fjord', 'falls', 'farwater', 'fwgold']) assert.equal(O[k], 1, k);
+  for (const k of ['swell', 'runoff', 'mount', 'splash', 'wsea', 'wcut']) assert.equal(O[k], 0, k);
   assert.equal(O.wpaint, 1, 'the strokes on rivers and ponds, the sea on v37 (wsea 0)');
+  assert.equal(waterFromSearch('?look=oil&fwgold=0').fwgold, 0, 'the far line\'s golden hour: ?fwgold=0 the opt-out');
+  waterFromSearch('?look=oil');
   assert.equal(O.bends, 1);
   // (all six turned off: the oil look's ground water as it was)
   const X = waterFromSearch('?look=oil&rivers=old&lakes=0&ponds=0&puddles=0&fjord=0&falls=0');

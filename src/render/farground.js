@@ -32,11 +32,11 @@
 // ?canopy=0 takes it out (world/farstand.js reads it): the ground's program is compiled without any of it and the
 // mesher packs nothing new, so the picture is the one before to the bit. Only in the oil look, only on CANOPY_WORLDS.
 import { SEASON, leafNow } from '../data/season.js';
-import { CANOPY, NEEDLE, CANOPY_WORLDS, GROUND_SEASON, ROCKFIELD, canopyOn, BLOOM_FAR, bloomFarOn, bloomPaletteOf } from '../world/farstand.js';
+import { CANOPY, NEEDLE, CANOPY_WORLDS, GROUND_SEASON, ROCKFIELD, canopyOn, bloomFar, bloomFarOn, bloomPaletteOf } from '../world/farstand.js';
 import { MODE } from '../data/mode.js';
 import { pig, dilute, mixc } from '../data/looks/common.js';
 
-export { CANOPY, canopyOn, GROUND_SEASON, ROCKFIELD, BLOOM_FAR };
+export { CANOPY, canopyOn, GROUND_SEASON, ROCKFIELD, bloomFar };
 // ?candab=: the canopy's own dabs against the ground's (0.5: its finer layer is half the ground's finest, its coarser
 // layer the ground's finest). From a few hundred metres up the ground's dab is as big as a whole crown, so the roof's
 // cap and shaded side could not be laid with it; a crown wants three or four strokes across.
@@ -283,7 +283,8 @@ void pcCanopyAt(vec3 P, vec2 ch, float stand, float needle, vec3 floorC, float l
       if (inF > 0.5) {
         vec2 fF = textureLod(uShAir, qF.xy * 0.5 + 0.5, 0.5).rg;
         float covF = fF.r * step(fF.g / max(fF.r, 1e-3) - 0.0006, qF.z);
-        if (covF > 0.40 + 0.26 * fract(rnd.y * 5.7)) gCanL = min(gCanL, pcLevel(0.33, 0.03));
+        // (one notch lighter than the neighbour's-shadow level, 0.40 for 0.33, the look director: so the sunlit glades stay bright at 16 h)
+        if (covF > 0.40 + 0.26 * fract(rnd.y * 5.7)) gCanL = min(gCanL, pcLevel(0.40, 0.03));
       }
     }
   #endif
@@ -648,13 +649,22 @@ float pcRockPlanes(float lvl, vec3 nV, float sunny) {
   // as by value even with the sun behind the eye: rT, +0.8 lit (warm) .. -1 turned away (cool), taken to pcRockTemp's
   // factor here, gRockTm, once a dab rather than in each of the paint's copies)
   float s1 = smoothstep(-0.20, -0.10, b), s2 = smoothstep(0.50, 0.60, b);
-  float lp = max(gRockLp - mix(mix(2.4, 1.8, s1), 0.5, s2) - 0.5 * gGully * (1.0 - s2), 0.0);      // (gRockLp: pcLevel(0.75, 0.02), pcRockOnce)
+  // (THE NOON LIT PLANE IN TWO VALUES, the look director's ruling for v39.6: with the sun high and behind the eye every face
+  // in view is the lit plane, one value, and the mountain had no form; a painter lights the gentle tops that meet the sun
+  // squarely and keeps the steeper faces 0.6 of a level down, by the face's own dot with the sun at the dab. At a high sun
+  // only (kN), so a low sun keeps its planes as they were. Part of the rock faces, ?rockfield, on.)
+  float kN = smoothstep(0.55, 0.85, dot(gSunV, upV));      // (also the cool lean's noon key below)
+  float lp = max(gRockLp - mix(mix(2.4, 1.8, s1), 0.5, s2) - 0.5 * gGully * (1.0 - s2) - 0.6 * s2 * kN * (1.0 - smoothstep(0.76, 0.84, d)), 0.0);      // (gRockLp: pcLevel(0.75, 0.02), pcRockOnce)
   float rT = mix(mix(-1.0, -0.75, s1), 0.8, s2);
   // (AT NOON the side and turned-away planes lean further to the cool violet, the look director after v39.4: with the sun
   // high their shade is shallow and the rock read as one grey, S median 0.07 at the noon views, MEASURED; 1.25 blue at a
   // low sun as before, up to the noon key with the sun overhead)
-  float kN = smoothstep(0.55, 0.85, dot(gSunV, upV));
-  vec3 cool = mix(vec3(0.86, 0.84, 1.25), vec3(0.82, 0.80, 1.34), kN);
+  vec3 cool = mix(vec3(0.86, 0.84, 1.25), vec3(0.82, 0.80, 1.34), kN);      // (kN: above, the same expression)
+  // (and at noon the lit plane's colour is the family's own grey-violet with the warm lean, not a near-neutral warm grey:
+  // rock S median 0.035 at 420 m noon, MEASURED, aimed at about 0.12 to 0.16 by the look director, never pastel)
+  // (the noon lit plane's COLOUR was tried, the family's violet times the warm lean (b7e43a1, ?noonlit): it reached S 0.11
+  // only by turning the rock lavender and losing the warm-lit, cool-shade split; the look director closed it: a front-lit
+  // grey mountain at noon is honest, and at 1 km the air is theirs. The two lit values above stay.)
   gRockTm = mix(vec3(1.0), rT > 0.0 ? mix(vec3(1.0), gRockWC, rT) : mix(vec3(1.0), cool, -rT), gRockP);
   lp = mix(min(lp, 1.0), lp, sunny);
   return mix(lvl, lp, gRockP);
@@ -703,7 +713,10 @@ void pcBloomAt(vec2 dsA, vec3 rnd) {
   gBloom = 0.0;
   if (uBloomOn < 0.5) return;
   float k = clamp(vBloomK + gBkdx * dsA.x + gBkdy * dsA.y, 0.0, 1.0);
-  if (k <= 0.02 || fract(rnd.z * 23.17 + rnd.y * 5.31) >= 0.9 * k) return;
+  // (near the eye a third as many: at 10 m the drifts' strokes took 46 per cent of the ground and the meadow was a quilt of
+  // flower colour with little green, MEASURED by flora B; the look director wants about 10 to 15 per cent there. 0.3 of the
+  // cover under 60 m, rising to 0.9 by 250 m)
+  if (k <= 0.02 || fract(rnd.z * 23.17 + rnd.y * 5.31) >= mix(0.3, 0.9, smoothstep(60.0, 250.0, length(vView))) * k) return;
   // (far off a dab takes the SLOPE's kind, bloom.js o.fi2, not its drift's own: every dab its own kind made a confetti
   // from 420 m, SEEN by flora B; whole dabs cross over from 250 to 400 m, each by its own number)
   float farK = smoothstep(250.0, 400.0, length(vView));
@@ -943,13 +956,21 @@ vec3 pcFarWaterLay(vec3 c, float dist) {
   // order (render/materials.js WATER_FRAG, "THE GOLDEN HOUR IN THE WATER"): the sky's wash, strongest low down, and the glow
   // by the reflected ray's angle to the sun, before the three tenths of white. The line and the lake beside it turn gold
   // together. pcGold is the sky's own gold (sun height, day, weather, world dial); with ?goldsky=0 (uLookG.x 0) none.
+  // (THE LOOK DIRECTOR'S RULING, 29 Nov, on the first stills: the line and the lake turned together, but moving only in hue
+  //  the line drifted toward the wood's own warm hue and read less against it. So: HALF the warm shift, and only toward the
+  //  sun (side, by the way the eye looks against the sun: 0 looking away, where the line is exactly as it was); and toward
+  //  a low sun a step of VALUE (fwLift 0.08: the line's median +0.06 at 800 m), as the bright sky it mirrors there -- water toward a low sun is the
+  //  brightest thread on the land and reads by value when its hue is near the wood's. Under the lake's own light strokes.)
   vec3 skyc = mix(uSkyHorizon, uSkyZenith, clamp(re * 1.2, 0.0, 1.0));
+  float fwLift = 0.0;
   if (uLookG.x > 0.5 && uFarWaterGold > 0.5) {
     float gW = pcGold();
-    skyc = mix(skyc, vec3(0.92, 0.80, 0.58), gW * mix(0.80, 0.45, smoothstep(0.0, 0.7, re)));
     vec3 sunVw = normalize((viewMatrix * vec4(uSunDirW, 0.0)).xyz);
+    float side = smoothstep(-0.2, 0.7, dot(normalize(vView), sunVw));
+    skyc = mix(skyc, vec3(0.92, 0.80, 0.58), 0.5 * side * gW * mix(0.80, 0.45, smoothstep(0.0, 0.7, re)));
     vec3 RvW = reflect(normalize(vView), normalize(vUpV));
-    skyc = mix(skyc, vec3(0.93, 0.87, 0.72), pow(max(dot(RvW, sunVw), 0.0), 3.0) * 0.60 * uDayness * (1.0 - uWx.x));
+    skyc = mix(skyc, vec3(0.93, 0.87, 0.72), 0.5 * side * pow(max(dot(RvW, sunVw), 0.0), 3.0) * 0.60 * uDayness * (1.0 - uWx.x));
+    fwLift = 0.08 * side * gW;
   }
   skyc = mix(skyc, vec3(1.0), 0.30);
   #else
@@ -959,6 +980,9 @@ vec3 pcFarWaterLay(vec3 c, float dist) {
   // (and a step deeper and bluer: the water's own paint averages its light and dark strokes to this; with the sky's alone
   //  the line came out a step lighter and greyer than the lake beside it, SEEN 18:10: V 0.81 S 0.11 against V 0.71 S 0.17)
   mir *= vec3(0.74, 0.78, 0.82);
+  #ifdef PC_FWGOLD
+  mir = min(mir + fwLift, vec3(1.0));      // (the golden hour's step of value toward the sun: 0 elsewhere)
+  #endif
   vec3 bodyW = mix(mix(uHaze, vec3(1.0), 0.30), vec3(0.45, 0.62, 0.86), 0.5);
   float lw = dot(bodyW, vec3(0.299, 0.587, 0.114)), lc = dot(c, vec3(0.299, 0.587, 0.114));
   bodyW *= 0.70 * lc / max(lw, 1e-3);

@@ -44,7 +44,24 @@ drifts smoothly from point to point, and the dabs' own small drift. Now the land
 number (white, or pale blue) with a value step of its own (a little lighter or darker), and the ground between takes the
 snow's white. Ramp measure on the ridge (steps over 0.005 that are over 0.03): 23 to 31 per cent; the small steps left
 are most likely the air's smooth fade with distance (not measured apart). 5221c6e: the ?bloomfar index slip fixed.
-A1 (trees far) took the far crowns' shadows from my list; I keep the glades. FV6(b) ?bloomfar: the ground
+A1 (trees far) took the far crowns' shadows from my list; I keep the glades.
+THE NOON LIT PLANE (v39.6, the look director's ruling), BEHIND ?noonlit=N (OFF by default): at a high sun the lit plane
+in two values by the face's dot with the sun at the dab (0.6 of a level less under 0.80), and its colour the family's
+violet times the warm lean, N the strength. MEASURED lit rock S median: 150 m noon 0.052 (off), 0.049 (N 3: cooler,
+not more coloured), 0.112 (N 7: the near mountain lavender, the warm/cool split gone); 1 km noon 0.035 to 0.040 (the
+air rules there); 420 m at 16.8 h pixel-identical. RULED by the look director: keep the VALUE SPLIT ONLY, as part of
+?rockfield (on); the colour part and ?noonlit removed (next commit after 5b9400e). It changes 0.48 per cent of pixels at
+150 m noon and 0.34 at 420 m; 16.8 h identical. Averaging the violet and
+the warm tone first cancelled to neutral (no change at all): multiplied now. 87b25e8: A1's far crown shadow hook in
+pcCanopyAt behind ?farshadow=1. NEXT: the glades from the air (LOOK-AUDIT-2 finding 1, C's part), and B's ask on
+?bloomfar: fewer flower dabs near the eye (a third below 60 m) (DONE dba551d).
+THE GLADES (LOOK-AUDIT-2 finding 1, C's part), BEHIND ?glades=1 (OFF by default; next commit after dba551d): the wood's
+own glade field (surface.js forest recipe, oil look) opened WHOLE: no tree inside, the edge a short ragged step about the
+middle of the old soft step; the far trees and the painted roof follow it by themselves (both read s.trees). SEEN at
+the autumn woodland (the gallery's default season) from 150 m and 420 m at noon and 150 m at 16.8 h: dark stands with
+crisp yellow-green glades between. HONEST: the wood's darks fall (V<0.3 in the lower half 51.5 to 45.1 per cent at
+150 m, 20.7 to 18.7 at 420 m) because glades replace trees; and the on-foot landing view changes (an open glade on one
+bank). Next for the glades if wanted: denser stands outside them, so the wood keeps its darks. FV6(b) ?bloomfar: the ground
 between the dabs takes no drift under 150 m (1ed9553, B's ask). B's flower line landed (design-flora dd86fb3); F passed it with 6cf9c7a.
 Scratch: `wt37` = main at v37.1.
 
@@ -363,6 +380,131 @@ level (vOpen 0.75 and over) the sea now has what it had before 81988b5: the ligh
 0.75). E-W2's scratch test of the same: strait p95 0.82 -> 0.87, coast 0.81 -> 0.86. MEASURED here against the last
 commit (?wsea=1, phone settings): the sea from 150 m at 15.4 h, water crop, p95 0.808 -> 0.855, spread 0.110 -> 0.133
 (F's bar 0.14, v37 0.150), mean value 0.649 -> 0.646; the landing's river bank at 17.6 h (golden), 0 pixels changed.
+**THE STEPPED NEAR BANK FROM 150 m: FOUND AND FIXED (30 Nov; F's note of 24 Nov).** A debug map of the paint's stillness
+(scratch only) showed it: the river at 150 m was laid about 0.6 still across its middle and 0 at its banks, in steps one
+coarse triangle (12 to 25 m) wide, and fully still in blocks on a bend's outer bank. Forcing the stillness off, or keeping
+only the paint's own coherence test, gave a smooth bank; the MESHER'S still byte alone brought the steps back. The byte
+took rivers.js's own c.still (deep x 0.6 in a river's middle, 0 at its banks) and two old tests made for v37's rivers (a
+pool where water reaches 27 m both ways across the current; still where a wet vertex has no current), each decided per
+vertex. 0.6 is past two of the paint's switches at 0.5 (the strokes' length, the flow texture's own), so the band between
+was a seam in steps. NOW (patchgen's water section): where the flow tree has a river (rivers.js currentAt within its half
+width and 12 m) and no lake of a basin (S.hydro.lakeWidthAt 0), the byte is 0, a current; lakes, ponds and the sea keep
+every old rule; ?wcur=0 the old rules. E's c.still is untouched. MEASURED against the last commit (noon, phone settings,
+river crops): 150 m specks 9.5 -> 8.3 %, edges 46 -> 45 %, value 0.753 -> 0.750, spread 0.145 -> 0.160; 10 m over the
+landing specks 5.9 -> 3.4 %, edges 42 -> 39 %; on foot specks 7.3 -> 4.4 %, edges 46 -> 39 %, value 0.659 -> 0.654.
+SEEN: s16-stepped-bank-150m-ab (2x, last commit left): the band gone, the strokes run round the bend; s16-river-10m-ab and
+s16-river-on-foot-ab (last commit above): at 10 m the right-hand reach, laid as a still pool in big cross strokes behind a
+white seam, now runs one way with the main river (FOR F: a change in the confluence's look); on foot a little lighter,
+fewer dark specks. Test (waterpaint.test): over the reach north of the landing, every tree-river vertex of the level-4 and
+-5 patches is a current (the old rules laid 77 of 517 fully still). THE GAME'S FIRST VIEW (phone settings, held; ?wcur=0
+above, the default below: s16-first-view-wcur-ab): the near reach laid one way along the river where the old rules fanned
+it; near-reach crop value 0.664 -> 0.659, saturation 0.344 -> 0.342, cream-gold strokes 21 % in both, specks 4.0 -> 3.2 %,
+edges 46.5 -> 44.6 %. At NOON (?time=12; s16-first-view-noon-wcur-ab): value 0.646 -> 0.641, saturation 0.350 -> 0.348,
+specks 3.0 -> 2.5 %, edges 43.0 -> 41.5 %. F PASSED the stepped bank, the meeting of waters at 10 m and the river on foot
+(30 Nov); the first-view pairs sent for the close of the earlier hold.
+**F's ARCS IN THE BAY (30 Nov)**: gone on the merge with E-W2's 35-degree cap (water-sea 516f44a), there on water-paint
+alone: s15-arcs-merge-ab (merge above).
+**THE STORM RUNNEL (30 Nov; F's hold by E: "a flat brown path")**, ?runoff=1 only. The mud an ochre grey, the flow strokes
++-20 % by their number (blended across their edges: the top stroke's number alone stepped at each edge), a few long thin
+cool-grey streaks (+0.15, a lace-sized layer 24:1, one in sixteen), the rain's rings on it at the default level. MEASURED at
+E's station (P0 +153.1/+9.6, eye 2.5 m, ?wx=storm, the water state pinned 0.97/0.09/0.15): hue 38, S 0.35, V 0.35 (was
+28 / 0.47 / 0.42; F: 34-38 / about 0.30 / 0.30-0.36). NOT DONE: (1) the ruled edge: a debug map of the depth shows the
+runnel more than 10 cm deep to its very edge (a flat-bottomed strip meeting the gully's straight wall), so no threshold
+on the water's depth can break it (the 1.5 cm one in the code nibbles the last pixel); asked E for a wavering carve or the
+runnel's cross-section so the mesher can taper its depth. (2) The rings are NOT SEEN: in the gallery ?wx=storm leaves the
+water's weather uniform uWx at zero (the forced sky does not reach the water), so they need ?physics=1 weather to check.
+s16-storm-runnel-and-depth (3x: the runnel; its depth, yellow = over 10 cm).
+**THE STORM RUNNEL ON E's NEW CARVE (30 Nov; design-water to f0ff9a5 merged).** E changed the carve (?runoff=1 only): the
+runnel's width wavers +-30 % over about 7 m and its bank meets the water gently (its last 10 cm of depth over a median
+0.16 m). The paint's edge noise on the rain-only depth is raised to 6 cm to break that band. SEEN at E's station
+(s17-runnel-dry-storm-merged: dry above-left, storm above-right, the same from 10 m below -- that 10 m view is half hidden
+by a crown, to redo; s17-runnel-storm-2x): the strip narrows and widens along its length and its edges curve, no longer
+two ruled lines; dry, the gully bare with C's damp bed. THE STORM ON THE WATER IS PINNED IN THE PAGE (uWx x 0.85, w 0.8):
+no forced sky reaches the water's weather (asked D, the weather lane, for a place and time where physics rains at the
+eye). MEASURED, storm: the strip hue 39, S 0.33, V 0.31 (F: 34-38 / ~0.30 / 0.30-0.36) but the bank beside it in this
+storm light is V 0.14, so the strip is still LIGHTER than the bank: F's two asks (V 0.30-0.36, darker than the bank) cannot
+both hold here; asked F which wins. The rings: a few small grey broken rings with the veil pinned; not seen in motion.
+**THE STORM RUNNEL A STEP UNDER THE LAND (30 Nov; F's ruling (a): "water under a storm sits a step under the land beside
+it in any weather ... about 0.8 of the bank's lit value, never above it, the cool-grey streaks the only things lighter;
+hue 36-39, S about 0.30").** The mud's value now comes from the land's own paint under this light: pcTone of a bank's
+olive-brown at the ground's light level (half-lambert, the storm's shade), the mud at 0.6 of that estimate (measured: the
+estimate stood about a third over the bank as drawn, in storm and fair light alike, so 0.6 of it is about 0.8 of the
+bank) and never over 0.72 of it; hue and saturation laid ahead of the grading after it (hue 29.5 S 0.40 in fair light to
+24.5 and 1.0 in the storm, for about 37 and 0.30 out). Streaks and rings 0.13 over the mud, under 0.9 of the sky's value.
+MEASURED at E's station (medians of six strip samples and three bank samples; grass blades cross the strip near the eye):
+storm hue 38, S 0.29, V 0.11 against a bank of 0.15; fair light hue 34, S 0.29, V 0.19, under the sunlit grass (about 0.5)
+and level with the grass in shade. SEEN: s18-runnel-storm-fair-sheet (storm above, fair below: dry at eye, wet at eye, wet
+from 6 m -- 10 m is inside the crowns in this dense wood) and s18-runnel-storm-fair-3x (the strip at 3x, storm left with
+its rain rings and a streak, fair right). With ?wx=storm the gallery DOES rain on the water (uWx w 0.92: D; I had read
+another world's water material), so these rings are the real rain at the default level, though not seen in motion.
+**THE FIRST VIEW'S SUN PATH (30 Nov; F: broad again, 21 % cream-gold against 16 % at s13).** FOUND: mostly the scene at
+load, not the code. The game keeps running through its ~13-minute load before the page is held, so the sun has moved by a
+different amount each time and its path falls differently on the river. Counting only gold strokes on the water (a box
+clear of the far bank, whose yellow grass the first count took in): s13 5.7 % (F counted 4.5), 81988b5's own code rendered
+today 11.3 %, today's branch 12.7 %. The paint since F's pass adds about 1.4 points; the river's 0.28 cap seldom binds
+there (0.24 changed nothing, and nor did the cap at every hour), since the share follows the sun's lobe itself. So the
+lobe's share is scaled to 0.8 on the river at a golden hour (pcGold is full there: the sun stands about 21 degrees up):
+11.3 % again, the path's shape kept (s19-sun-path-2x: today's branch, with the 0.8, and the sun's strokes painted magenta
+in a debug build to show which strokes they are). TO COMPARE FIRST VIEWS FAIRLY the game's clock must be pinned before the
+grab (__pc.setClock), or the sun's place differs from one load to the next.
+**FOR THE PHONE (30 Nov; the coordinator's priority: the owner's phone draws the slimmed ground but slowly, so no new
+default that adds per-pixel work; F's list asks each lane for phone-only savings with counts).** COUNTS (r2's
+tools/shadercount on the water program dumped from the landing's stream view, the default switches; instructions after
+inlining): before 8,394 (9 loops); without the churn lace 7,112 (-1,282, -3 loops); without the sea's pointed strokes and
+their turn 7,685 (-709); without the turn alone -156; without the flow texture (PC_WFLOW) -150; the finer stroke layer is
+a pass of a loop (the same count, half the stroke work when skipped). DONE, NO PIXEL CHANGED: (1) the sea's pointed strokes,
+their turn and the row beside compile in only with the sea on the new paint (PC_WSEA, ?wsea >= 1): the default program
+8,394 -> 7,697; with ?wsea=1 8,406 as before. (2) The lace's strokes are not worked out where its rows stand under two
+pixels at the first level, where the lace is laid as its mean anyway (more of the churn on the phone's smaller picture).
+PROVEN against the last commit: the bank and the river from 150 m 0 pixels changed; the coast from 150 m (?wsea 0 and 1)
+at most 2/255 (noise). Phone-only candidates with a loss, for F: the lace past about 30 m laid as its mean (milk kept);
+the flow texture off (the wedges at bends come back); the finer stroke layer off past a distance (the octave's ring comes
+back: not advised).
+F's CALLS (30 Nov): the lace past ~30 m as its mean YES behind a switch with a bench row; the flow texture off NO; the fine
+octave off NO. BUILT: ?wlace=<m> (0 by default, never): past that distance the churn's lace fades to its mean over 6 m and
+its strokes are not worked out beyond (uWLace, a uniform; level 1 and v37's lace). Speed-test rows at the bank and the first
+view ('the lace past 30 m as its mean', or 'the far lace in strokes' when the run starts with it on). SEEN in the
+landing's first view in the gallery (clock frozen, noon, 1024x480): 22 pixels change, all in the riffle 30-40 m out
+(s21-far-lace-mean-3x, strokes above, mean below): at this size most far lace already stands under the 2 px floor that
+bf26ec2 skips, so on the phone this switch adds little; the bench row says how much. The bench's bank view (the brook) is
+not one I can stand at in the gallery, so it is not seen.
+**THE RUNNEL IN SUN (30 Nov; F passed the storm, asked one step more in fair light: "a tar-dark trench", V 0.19 against
+sunlit grass of ~0.5; about 0.8 of the SUNLIT bank, 0.35-0.40 here, warmer, hue 34-36, the sky streaks a little more and
+cooler).** The share of the bank estimate goes from 1.15 in fair light to 0.6 in the storm (the estimate's olive-brown is
+well under the lit grass in sun and over the shaded bank in the storm), the cap with it (1.35 to 0.72); the ochre's
+saturation 0.40 in sun, hue laid at 32; the streaks one in ten in sun (one in sixteen in the storm), 0.16 over the mud
+(0.13) and bluer. All of it mixed by the storm's own number, so under the storm it is exactly as F passed it. MEASURED at
+E's station (medians): fair light hue 34, S 0.44, V 0.38 under sunlit grass of about 0.5; storm hue 38, S 0.29, V 0.11 as
+before. SEEN: s20-runnel-storm-fair-sheet and s20-runnel-storm-fair-3x (storm left, fair right).
+**THE FAR SEA'S HARD-STEPPED EDGES (30 Nov; F's hold on ?wsea, E-W2's diagnosis)**, the sea on the new paint only
+(`?wsea` >= 1; all of it inside PC_WSEA). FOUND with debug maps at 150 m, 400 m and 1 km (sea_coast gallery, phone
+settings): where the top stroke changes, the edge had only its inner half-pixel, three ways. (1) Where two cells' strokes
+overlap (about 40 % of sea pixels), the highest cell's stroke alone was drawn, blended toward the next cell's: past its
+edge the pixel went wholly to the other cell, and a turned stroke's part beyond its row was dropped there altogether.
+(2) Across the rows the stroke beside was laid over only where its turn carried it PAST its own row's edge, so a stroke
+ending at the row line was cut on this side while this row's turned stroke ran on; the gap a turn or a point leaves was
+filled by the row beside on the pixel's side of the row's middle (each row showed the other's stroke at the line); the row
+beside's column ends were not blended at all. (3) A finer stroke over the coarser layer was blended toward the water's
+middle numbers, a colour seen nowhere beside it. And the sway of the rows made an edge's blend two thirds of a pixel to
+nearly two. FIXED (waterchunk.js): pcWCand's three-row picture (this row's stroke and the rows above and below, each a band
+across the rows, laid over by their numbers, a gap split at its middle, the nearest change and the column ends blended
+over one pixel measured across the swayed rows; the centre test now comes first, so an unreal stroke costs nothing more);
+pcWPile, every cell's picture piled as one (the stroke at the centre and the one across the nearest change, a higher
+stroke's partial cover counted); a finer stroke with nothing of its layer under it takes the coarser layer's stroke.
+MEASURED, per edge (an edge is hard when no pixel of it lies between its two sides; a clean one-pixel blend gives 39 %),
+across the rows: as drawn, 400 m 65 -> 58 %, 1 km 67 -> 60 %, 150 m 64 -> 58 % (v37's sea 52 / 47 / 57); the water's own
+output (?farcon=0) 59 -> 48, 60 -> 51, 61 -> 49 (v37 39 / 35 / 47). Dots 1-3 px a ten thousand: 150 m 29 -> 22, 400 m 48 -> 30,
+1 km 57 -> 61 (a small box), the near chop at 20 m 62 -> 55, 60 m 38 -> 29. SEEN: s22-far-sea-400m-4x, s22-far-sea-1km-4x
+(before, after, v37), s22-near-chop-20m-3x. COST: the default water program unchanged (7,724 instructions, the same text
+once comments are stripped); with ?wsea=1 8,433 -> 9,316 and 9 -> 17 loops (r2's tools/shadercount). NOT FIXED: about half
+of what is left still has a whole stroke on each side; the realness edge of a cell's strokes (a stroke whose centre lies
+outside the cell drops its neighbours' share of the pixel) is one cause, not yet measured. Two things outside the paint
+add to it: the final pass's far local contrast (post.js, ?farcon) adds about 5 points of hard edges on the far sea (65 with
+it, 59 without, before the fix); and on a phone the scene is drawn smaller and enlarged with the sharp read (OIL_FRAG's
+uUpK), so any step at the scene's size is a bigger step on the screen. LESSONS for stills of water: the water's
+reflection reads the PREVIOUS frame (uPrevTex), so grab 3 frames after a camera jump or a debug frame (one frame after a
+jump reflects the old view: 26 % of sea pixels differed at 150 m); a debug colour written over c at the end goes through
+the final pass's far contrast and air light, so exact values drift by a few levels (use ?farcon=0, or palette colours).
 **ONE WAY A STROKE CELL: THE RIVER'S OWN (29 Nov; F's wedges, E's ruling).** F lifted the hold on the first view (81988b5)
 and put the wedges first: in the game's first view the middle reach's strokes fanned out in sectors. CAUSE: each cell
 turned its rows about its middle by the PIXEL's current, so where a river bends a cell's rows bunched into fans. E ruled:
@@ -548,8 +690,9 @@ and the shore hairline (the owner's rule: no outlines) -- both said to C; the cu
 
 Built by a painter helper session at the coordinator's word (24 Nov), after its design `docs/lead/FLORA-DESIGN.md` was
 accepted. The lane follows that design's section 11 order. The coordinator merges this branch into `look-proto`; this
-lane never merges. HELD by the coordinator until the trees lane lands: package O and F4 (anything in `flora.js`,
-`floraplace.js placeUnder`, a new `underkit.js`). NOT TO BE TOUCHED by this lane: `PROP_VERT` / `PROP_FRAG`, `kitmat.js`,
+lane never merges. Package O and F4 (`flora.js`, `floraplace.js placeUnder`, the new `underkit.js`) were HELD until the
+trees lanes landed; the coordinator LIFTED the hold on 24 Nov (below: in `flora.js` only the lines that must change, A1 and
+A2 told which functions before a push). NOT TO BE TOUCHED by this lane: `PROP_VERT` / `PROP_FRAG`, `kitmat.js`,
 `chunks.js`, `post.js`, `shared.js` (a look-director session owns the shared light and paint: `docs/lead/LOOK-RULES.md`
 on branch `look-director`: READ, and followed; its R3.1 took out this lane's root step, below). In `surface.js` only ONE
 `bloomTint` call (the far-view lane edits that file).
@@ -590,8 +733,63 @@ C packs them (aBloom) and takes fi2 from 250-400 m, fades the cover on steep gro
 gives the bare ground none of the drift under 150 m, 0.45 by 250 m, 0.2 by 400 m. SEEN: with C's 21cb6fe the cliffs were
 clear and the drifts lay in regions of one or two colours (`fv6b-*`); a whole hillside in one red at 1 km and red on a
 peak were fixed by C in d4cab64, BUT d4cab64 also put patchgen.js's two index writes after a `//` comment (every dab
-palette 0: violet near the eye, `fv6c-am02-off-on-index-bug.jpg`); sent to C twice; the pair to re-render when C fixes it.
-`?bloomfar` stays 0 until the look director judges that pair.
+palette 0: violet near the eye, `fv6c-am02-off-on-index-bug.jpg`); C fixed it in 5221c6e. SEEN on 5221c6e (`fv6d-*`): near
+the eye the ground's strokes take each drift's colour, whole, no veil: from 10 m POOLS (lightness pattern 5.4 -> 8.2 px),
+but too strong (flower colour 25 -> 40 per cent of the frame, V>0.90 0.5 -> 8.2: C6 broken); the palette's top channel is
+now 0.82 for every kind (e9bdf57), and C was asked for fewer strokes in flower colour near the eye (about half below
+~60 m). From the air at the alpine view the channel adds little now (steep ground is C's rock; drifts on gentle strips).
+A merge of farview into this branch (with look-proto v39.3) conflicts in patchgen.js: the snow at `_col[c + 24]`
+("the water took 23") with farview's 3-wide drift line. `?bloomfar` stays 0 until the look director passes a pair.
+**FV6 PASSED AND ON BY DEFAULT (for v39.6):** with C's near share 0.3 (farview dba551d) and the 0.82 palette, SEEN at the
+meadow 10 m: flower colour 15.7 per cent of the frame changed, V>0.90 2.5 per cent (C6 kept). design-flora 439c243 turns
+`bloomSwitches().far` on unless `?bloomfar=0`; C's half is farview 5b9400e (farstand.js reads the same switch). The merge
+conflict above was resolved as slot 24 for the snow plus C's three-wide line; look-proto v39.5 merged (b28c595).
+
+**PACKAGE O, THE UNDERGROWTH WITH A BODY (`?under=1`, OFF; 563e8f3; BUILT, NOT YET SEEN):** heather and gorse on the
+cliff tops first. `world/underkit.js` (new): heather, a low cushion of 10 wiry shoots each tipped with an upright lozenge
+of its flower colour (60 triangles); gorse, a mound of 34 narrow dark spines with 16 lemon-yellow touches (100 triangles);
+each a `makePropMaterial` of its own per biome, named `pc-prop-under2-<kit>-<biome>`, colours from the plant's NAMED
+PIGMENTS in the data (`FLORA_SC.plants`: `kit`, `share`, `drift`, `dens`, `size`, `hab`, `c: { leaf: [3], accent }`); no
+far form, drawn to 40 m (`REACH`). `world/floraplace.js`: `placeKits` at the end of `placeUnder`, only when `under2On()`
+(`?under=1`, or any `?bench=` so the table can ask the other way; the oil look only): a 9 x 9 grid of its own in each cell,
+in patches from two-octave noise at the plant's drift size, accepted on the habitat fit (canopy, undergrowth, rock, wet)
+and never in water; kinds `U_KIT0` (16) + k after the old placement, which is unchanged (tested). `world/flora.js`: kit
+kinds go in a list of their own per kind, one instanced mesh each (`underKit`). `core/bench.js`: 'no small plants' no
+longer takes them (`/^pc-prop-(?!tall|far|under2)/`); a row of their own, 'no undergrowth' (asked the other way when the
+run started with them off). Tests: `src/world/underkit.test.mjs` (off unchanged; on: the coast carries both kinds, in
+patches; each kit within its triangle budget with the parts its paint expects). COUNTED in Node round the coast's easel:
+1,244 kits in 9 x 9 cells (220 m square), 22 within 20 m of the easel, the densest 12 m disc 76 m east of it (43: 30
+heather, 13 gorse). NOT SEEN at the easel's three cameras (the still with them differs by 27 px: the easel faces the sea,
+the nearest kit meshes are 33-49 m out against a 40 m reach). Next: stills from inside that patch; then the density from
+the owner's ?bench=foot table; then the wetland's iris and cotton grass, the autumn wood's bracken, logs and toadstools,
+meadow cushions, canyon sage and yucca.
+
+**FOUND: THE OUTER UNDERGROWTH CELLS READ THE WRONG PLACEMENT CELLS (pre-existing since ba27b30; fix behind `?u2cells=1`,
+OFF; 8ad1b86, runtime switch 1b0444e).** In the oil look the 'under2' cells (ferns, bushes, flowers, boulders) sit at
+UNDER_LEVEL - 2, four cells across one; `_buildUnder` still asked for the 2 x 2 placement cells of the old span, so every
+under2 chunk built the plants of cells 615-754 m away: none of those plants is drawn near the eye, and their obstacles are
+not where they stand. The fix (`flora.js` `U2SPAN` = 1 << UNDER2_SHIFT with the switch) builds the 4 x 4 cells each chunk
+covers. COUNTED in Node at the autumn wood on foot: 8 meshes, 90 instances, 4,860 triangles, 7,015 px -> 29 meshes, 377
+instances, 54,756 triangles, 13,169 px (the whole frame's triangles +2.7 per cent, pixels +0.2). `flora.setU2Cells(on)`
+flips it at run time (disposes the under2 chunks); `core/bench.js` row 'outer undergrowth from its own cells' (asked the
+other way when the run started with it on). PASSED BY THE LOOK DIRECTOR as the default ("a correctness fix: the plants
+where their obstacles are"; the stills `u2cells-*-asset-fix.jpg`, as set above, the fix below: the meadow on foot gains its
+boulders, young shrubs and a bush, 10.9 per cent of the picture; the landing 2.6; lookstats V>0.90 unchanged) and ON BY
+DEFAULT in the oil look for v39.6; `?u2cells=0` the opt-out. F's follow-up, its own pair when done: THE BOULDERS read as
+smooth blue-violet pebbles in the warm meadow; give them the mountains' rock family (C's grey-violet with the warm lean,
+farview ROCK_LOOK), lit with a lit top and a cool shaded side, laid in strokes like the ground, their foot settled into the
+grass. The bush near the eye (old leaf cards) is A2's lane.
+
+**THE NEAR GROUND DENSER (`?dense=1`, OFF; eb1b68f, c175020; BUILT, counted, NOT yet seen).** The coordinator, after the
+owner's v39.5 phone table (the near grass and flowers 0.5 ms of 24 ms at 2.25x the pixels; the small plants 2.7): "room
+for more grass and flowers near the eye ... the owner wants much denser". `world/nearground.js` `DENSE_K`, `ringsFor`: the
+carpet 22 blades a cell's worth where 16, to 8 m (7); the fine ring to 16 m at tier 1 (12; the top tier's 23 as it was),
+its blades' own ranges 0.75-1 of it (0.66-1), room for 15 (12; stones and litter as before, `per0`), flowers 1.4x; the
+middle ring room for 10 touches (7), the drift's heads 1.3x. `NearGround.setDense` rebuilds the rings on their materials
+(no shader compiled); `?bench=foot` row 'near grass and flowers denser' (asked the other way when started with it on).
+Tests: `src/world/neardense.test.mjs`. COUNTED (scratch overdraw counter, tier 1, 1024x480, on foot): the meadow's near
+strokes 267k -> 558k pixels (the fine ring 13,920 -> 38,700 marks, self-lap 1.92 -> 3.05), the whole frame +26 per cent
+pixels, +15 per cent triangles; the autumn landing near strokes 338k -> 509k, the frame +6 per cent.
 
 **Done:**
 1. Speed-test rows (`core/bench.js`, after 'no small plants'): 'no near grass', 'near grass: the blades only (the fine
@@ -856,7 +1054,39 @@ FV7 of `docs/lead/FARVIEW-DESIGN.md`. A second session (A2, branch `trees-near`)
 the same time: this lane touches only the far parts of `flora.js`, `florakit.js`, the plant material's far branch,
 `render/impostor.js`, `render/shadow.js` and new rows in `core/bench.js`.
 
-**State (update this line every step):** (24 Nov, about 20:10) F CHOSE C (the far shadows WITH the canopy hook) on two
+**State (update this line every step):** (24 Nov, about 22:30) C SET THE HOOK'S LEVEL TO 0.40 (farview 5b9400e). RENDERED on a
+scratch merge with it, 16 h (sun 25 deg up: a 14 m tree's shadow 30 m long), 150 m: land under V 0.3 off 10.7, at 0.33
+16.5, at 0.40 13.4 percent; near-black 0.94 / 1.34 / 1.02; the pools lighter umber-grey (A1_farshadow_16h_150m_zoom_040).
+BUT the open lime clearing in that zoom is GROUND, not the painted canopy (seen with ?candebug=1), so 0.40 does not reach
+it: its lit share 44 percent off, 22 at true length. A shadow-length dial ?farshlen= (default 1, the twin's crown height
+scaled; 73c33a0) at 0.75 / 0.6 lifts it only to 23 / 27 percent (A1_farshadow_16h_150m_zoom_len): the clearing
+is narrower than the shadows. Asked F: accept (a low sun shades a small clearing), or a lighter ground shade under far
+shadows (C's / F's ground code).
+Before: v39.5 LIVE (look-proto 1cb697c) with the far spruce, the storm
+crowns and ?farshadow (09e929d, 9267b3b: WITHOUT the fixes of ee22d1f -- told the coordinator: in flight with ?farshadow=1
+the world would stand still between whole draws; the bench row's number is a little too good). THE AIR VIEW'S COST (the
+coordinator's next job; C does the glades): (1) caadb47, ON, no picture change: a far tree out of range, behind the eye or
+outside the view's sides runs none of the impostor vertex shader (30 / 28 / 48 percent of the trees in drawn far meshes at
+150 m / 420 m / 1 km); (2) ?impminpx=4, OFF, bench row impMinPx at 400 m: far trees IN LEAF under 4 px are not drawn and
+the painted canopy stands for them (conifers kept: with them the dark spikes and the slope trees went, SEEN); MEASURED
+trees in view cut 2,408 / 5,550 / 4,427 of 22,412 / 27,135 / 10,291 (0.7 / 3.3 / 18.7 percent of impostor pixels); picture
+change 0.04 / 0.23 / 0.41 of 255 (A1_impminpx4_{420m,1km}_zoom_AB). F PASSED the look at 4 px; its default waits for the
+bench row like ?farshadow. F asked the two priced together too: bench row farShMinPx at 400 m (both on, only when the run
+starts with both off). The v39.5 farshadow row is a lower bound (9267b3b's kept frames skip a placing walk): re-run on v39.6.
+Before: F PASSED THE FAR SHADOWS (with the cache and C's hook) on
+one change: the hook's level 0.40 instead of 0.33, so the sunlit glades stay bright at a low sun. ASKED C to set it (C's
+line, farview); then render the 16 h pair at 150 m on a scratch merge to confirm. F recommends ?farshadow as the DEFAULT
+once the owner's phone run has the bench row (the 16 MB target and the +130-call redraws are the phone's to judge).
+Before: C PUT THE CANOPY HOOK IN (farview 87b25e8, under
+PC_FAR_SHADOW, set only with ?farshadow=1). RENDERED on a scratch merge of trees-far + 87b25e8 (never pushed), F's views,
+autumn noon: land under V 0.3 150 m 9.7 -> 14.6 percent, 420 m 0.90 -> 1.25, 1 km 0.61 -> 0.72 -- the same as my
+working-copy rows (14.64, 1.25). FOUND AND FIXED on the way (the first merge render showed nothing): the kept far map drawn
+at page load, before the impostors were on the casters' list, was empty and was KEPT, as a change of the list waited 30
+frames; now a change of more than a fifth of the far crowns, or from none, draws it whole at once. And on a kept frame the
+scene is placed by the pass itself (render/index.js lets the scene pass skip placing when the shadow pass has drawn).
+Kept against drawn every frame on the merge: 0.31 of 255. The 16 h pair was not touched by the bug (the eye had moved
+first, which draws the map whole).
+Before: F CHOSE C (the far shadows WITH the canopy hook) on two
 conditions: (1) OFF by default until the owner's speed test has a number from the bench row OR the far crowns' part of the
 map is cached; (2) a 16 h pair at 150 m and 420 m. BOTH DONE: (1) THE FAR MAP KEPT (shadow.js FAR_SHADOW.cache, default on
 with ?farshadow; ?farshcache=0 draws it every frame): the square keeps its place, axes and depth while its middle drifts
@@ -1100,6 +1330,24 @@ goes default without the owner; the coordinator can put C to the owner on a phon
 B no visible gain, keep it off and stop there; C a clear gain ("small separate dabs with the sky between them"), F
 recommends it to the coordinator, who sends it to the owner for a side-by-side phone check; OFF until the owner says.
 
+**THE CROWNS UNDER A STORM ARE THE DEFAULT in the oil look (v39.5; 350b709 on the v39.4 merge de728ce).** With no
+address switch a tall tree's crown takes HALF the land's storm paint at a full storm (STORMLEAF 0.5, F's pass); it
+follows F's one storm-light switch (`?stormlight=0` turns it off with the land's, uLookS.x) and `?stormleaf=0` turns
+off the crowns' part alone; the ramp is A1's far crowns' (kSt = smoothstep(0.15, 0.6, uStorm) x uLookS.x x
+uStormLeaf). SEEN under `wx=storm` (a maple from 9 m, one page with no switch, the switches flipped live: uStormLeaf 0
+for `?stormleaf=0`, LOOK.stormLight 0 through the page's own shared.js for `?stormlight=0`, the path the address
+takes; 54 tall materials at 0.5, uLookS.x 1, uStorm 0.9, no program failed): on the crown pixels that did not change
+between two grabs of the default (17 per cent of the frame did: most likely the world still building round the camera
+after it was moved, see the no-storm check; I first took it for the storm's own motion), the default V 0.318 S 0.551,
+and both switches V 0.349 S 0.70, the crowns as they were. Still
+`A2_stormleaf_default_maple9m_storm_default_stormlight0_stormleaf0.jpg` (default, ?stormlight=0, ?stormleaf=0).
+NO STORM, 0 PIXELS, SEEN: a page with no weather (uStorm 0), the same maple, the world let SETTLE first (after the
+camera moved the near patches and plants went on building for some 30 frames: 124,807 pixels between grabs, then 0;
+the gallery's t=0 already freezes time): the default, ?stormleaf=0, ?stormlight=0 and the default again, 0 pixels
+apart each. The watercolour game cannot change: the step sits inside #ifdef PC_OIL. (A note for the lab: after moving
+the camera, step frames until two grabs match before any A/B.)
+The history of it follows.
+
 **THE CROWNS UNDER A STORM (`?stormleaf=1`, OFF; the coordinator after F's storm light, look-director e2b9c14, which
 steps the land a level down under a storm and leaves the crowns glowing).** MEASURED in the gallery under `wx=storm`
 (autumn stream, 1024 x 480): uStorm 0.9, overcast (uWx.x) 1.0, the light curve (uOilAir.z) 1. A FIRST TRY (the
@@ -1151,6 +1399,54 @@ sparse); with ?needlefill=3 the tops read darker, but the low whorls seen betwee
 spiky shapes. Triangles +2,834 at the landing (Node). The default is the picture before to the pixel. For F: stills
 `A2_pines_*` (A off, B on) and `A2_pines-fill3_*`. If a true needle mass is wanted at 40-60 m, the spruce kit's budget
 by limb COUNT rather than length (a denser top) is the next step: it changes the near spruce too.
+
+**THE OWNER'S PHONE TABLES v39.5 ARE IN (r2 docs/lead/bench/2026-11-24-v39.5-owner-phone.md): THIS LANE'S COST IS
+SOLVED.** The split saves 7.7 ms; bark flat 0.2-0.7, wind 0.2, one-sided +0.5; 'no near trees' is SLOWER (+2.9, +4.0:
+the far trees behind them, A1's). Clusters CLOSED (near +1.7, middle -0.6 noise, with a depth pass +0.8): their bench
+rows are gone, the code stays off behind ?trees2=cards until a clean-up. 'Near trees after the ground' -0.8 ms: THE
+DEFAULT now (flora.js TREES_AFTER_GROUND, renderOrder 6 after the ground's 5; ?treeorder=0 as before; the bench row asks
+the other way round); the 0-pixel proof on a settled page is in the next entry when done.
+
+**THE SHARPER PICTURE ON A TOUCH DEVICE (the coordinator's job for this lane, 24 Nov late; 0c0a198, PILOT files:
+main.js, core/dynres.js, core/bench.js, tests/dynres.test.mjs).** A phone or a tablet in the oil look starts on RUNG 1 of
+dynres's sharpening ladder: 1.2x each way (1.5 picture pixels to the point for 1.25; the owner's 823x384 box draws
+1234x576 for 1028x480), may climb to rung 2 (1.4x) after 6 s under 20 ms, gives the rungs back FIRST (before scale or
+tier) when the smoothed frame is over 27 ms for half a second, and nothing else is shed during that half second. The
+device keeps its preset's tier as its top (sharpness before a higher tier). `?sharp=0`: exactly as before. WHY THE OLD
+LADDER NEVER HELPED: it climbed only from tier 2 (the phone is tier 1) and only with room above 60 a second (a phone held
+at 60 by its display never shows any). The coordinator's answers: 1.2x with room to 1.4x; the 27 / 20 ms lines; phones
+and tablets (a big tablet gets no rung: its preset's 1.6 MP limit); this reverses the 19 Nov 'sharpening never trades
+smoothness' on touch devices, under the owner's word. F's rule R3.9 (look-director 56bbf00): look thresholds in pixels
+are written at 480 lines and scaled by lines / 480; anti-grain floors stay in real pixels (this lane's NEEDLE_PX 3 px is
+a floor: stays). THIS LANE'S TREES FOLLOW THE LINES: at 576 lines the near trees thin from 6.9 m (6.5 at 480) and hand
+over at 28.8 m (27), at 672 lines (rung 2) from 8.1 m and at 33.6 m: a little leafier with sky, and a few more full trees.
+MODELLED, not measured (tests/dynres.test.mjs, a 60 Hz phone fitted to the v39.5 foot and bank rows; the table does not
+pin the frame-to-frame wobble, so two machines): on foot rung 1 about 16.7 ms and 0 per cent of frames held twice at a
+15 per cent wobble, 20.2 ms and 21 per cent at 20; the bank about 18.7 ms (keeps the rung) or 29 ms (gives it back).
+Frames held twice on a 60 Hz display read as judder: the owner judges sharpness against feel with ?sharp=0 as the A/B.
+Bench: a row 'the picture as before (?sharp=0 size)' after the first row of every table; each row remembers the size it
+was asked at and the header lists the runs (the stale 'Rows 24 on are back at that size' is gone).
+
+**READING THE OWNER'S `?bench=foot` TABLE (prepared 24 Nov, late, before it arrives; v39.5 merged, 2a4d2fb).** Each
+row is set against the "as set" row before it; first check the table agrees with itself (the "as set" rows within 25
+per cent, or it says so). Rows and what each answers, with the near-tree cut each would call for:
+- 2-4 NEAR GRASS (`pc-near`): 'no near grass or flowers' its whole cost; 'half its marks' how much of it is per mark
+  (triangles and set-up: half the marks should save about half if so); 'one flat colour' how much is the paint per
+  pixel. The flora lane's (B) to act on; `?nearcut` (uNearCut) is built for it.
+- 6 'no small plants' (bushes, undergrowth: not tall, not far): B's lane.
+- 7-8 the ground (drawn at all; one flat colour = its paint per pixel): C's / the look director's.
+- 10-11 shadows ('no shadows at all'; 'trees cast no shadow' = the trees' share of the shadow pass): A1's shadow lane.
+- 12 the light in the air; 13 the lighter or full paint: the look director's.
+- 15 'NO NEAR TREES' (every `pc-prop-tall` mesh: the near and middle tiers): THIS LANE'S NUMBER. Read with 16 'near
+  bark one flat colour' (the wood program's paint per pixel) and the triangle counts: if 15 is large and 16 small, the
+  cost is the leaves (triangles and the leaf program); if 16 is a good part of 15, the bark's two-layer paint.
+  Cuts ready or near: (a) the near hand-over nearer (`?treenear=`, metres at the phone's scale; today 27 m; 18 m was
+  SEEN to make the 15-20 m trees umbrellas of big kites with today's middle tree, so it needs F's eye); (b) the leaf
+  budget of the near maple (2,560 cards, 10k triangles a tree) cut by a share, the thinning's growth keeping the crown
+  full; (c) for the bark: one streak layer instead of two beyond a few metres (`pcWoodLevel`'s fine layer is already
+  only where near); (d) `?treesway=whole` (built: the cheaper sway). Each behind a switch and a row, the look kept.
+- 17 'no far trees' (the impostors: A1's), 18 'no trees' (all of it).
+The derived figure to test: v39.1 on foot about 22 ms (40.3 split - 18.5 old far trees + 0.7 impostors); never measured.
 
 **ON FOOT TO UNDER 33 ms (the coordinator's job, 24 Nov, after the ground from the air was found to hold no 30 ms:
 the v38.2 table had the whole 400 m frame at 17.9 ms with impostors, ground included).** DERIVED from the phone's own
