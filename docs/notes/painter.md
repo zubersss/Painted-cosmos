@@ -355,6 +355,14 @@ at sea, ?wsea=1, 150 m, phone settings, software frames of 936x372, 6 each): the
 the row beside asked at every pixel of a pointed stroke (the last commit asked it only past a tip). Only where the sea is
 on the new paint (?wsea >= 1): the default (the sea on v37's) is unchanged, PROVEN: the landing's bank 0 pixels, the
 coast from 150 m 117 pixels by at most 2/255 (noise of the run), against the last commit.
+**THE GOLDEN HOUR'S OTHER TERMS KEPT TO THE RIVER (30 Nov; E-W2 measured, F's ruling).** After the cap, two more of
+81988b5's terms still acted on the sea at 15.4 h (pcGold is not zero there): the light strokes pulled halfway to the body
+(any level) and, at level 2, the wash kept nearly whole and the sun's lobe as narrow as v37's. On open water at the sea's
+level (vOpen 0.75 and over) the sea now has what it had before 81988b5: the light strokes as they are, less of the wash
+(x(1 - 0.30 gold)) and the lobe widened to 24 at a golden hour. Rivers and ponds: the same code to the letter (vOpen under
+0.75). E-W2's scratch test of the same: strait p95 0.82 -> 0.87, coast 0.81 -> 0.86. MEASURED here against the last
+commit (?wsea=1, phone settings): the sea from 150 m at 15.4 h, water crop, p95 0.808 -> 0.855, spread 0.110 -> 0.133
+(F's bar 0.14, v37 0.150), mean value 0.649 -> 0.646; the landing's river bank at 17.6 h (golden), 0 pixels changed.
 **ONE WAY A STROKE CELL: THE RIVER'S OWN (29 Nov; F's wedges, E's ruling).** F lifted the hold on the first view (81988b5)
 and put the wedges first: in the game's first view the middle reach's strokes fanned out in sectors. CAUSE: each cell
 turned its rows about its middle by the PIXEL's current, so where a river bends a cell's rows bunched into fans. E ruled:
