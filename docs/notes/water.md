@@ -682,7 +682,12 @@ Branch `water-bodies` = lane 0 + look-proto v37.1 + `origin/design-water` (W1's 
   60e707c: `owner-sea-six-rows-v37-left-new-right.jpg`, `owner-sea-150m-pair-v37-left-new-right.jpg`), ?wsea=0 the
   opt-out. (F quoted the shader as 10,101 against 8,433: W3's counts of the 8791c7b days on W3's page; slimmed by W3's
   3b8e93f. Measured today on the phone-settings page: 9,022 against 7,826, as above.) Proposal sent to the coordinator.
-- NEXT: the coordinator's word; the owner's foot table and side-by-side choice; then the motion check on the owner's
+- **THE COORDINATOR ON THE PROPOSAL (30 Nov):** received; it waits for the owner's foot table and choice. The cost to
+  keep in view: the PHONE runs v37's water today (4,588 instructions, v39.5.6, wpaint 0; my count of the program without
+  PC_WPAINT: 4,591), so the new sea on the phone is the new paint's base (7,826) and the sea (9,022): about DOUBLE the
+  water program the phone runs now. The coordinator puts the two side-by-side stills to the owner with F's ?midlight and
+  ?skymile once the table is in, and sends the answer here.
+- NEXT: the owner's answer via the coordinator; the owner's foot table and side-by-side choice; then the motion check on the owner's
   device. Later (the coordinator's call): the pool's pcThinLayer to W3's pcWStrokes, pcFallMilk and FALL_ into
   waterchunk.js. (sent; F said it passes ?wsea if c7 shows what the knobs showed). After the pass: ?wsea proposed
   as default with its phone bench row ("the sea on v37's paint", waterhooks.js) and a motion check on the owner's device;
