@@ -686,28 +686,6 @@ A separate session builds W1 CLOUDS once the look director's sky ceiling (touch 
     - The default shows a patch of blue at the top right between its clouds.
     - A game load is not repeatable to the pixel, so this pair is for the eye. The pixel proof is the gallery's.
 
-### W3.14: THE SEA READ ONCE A PIXEL (the water lead's ask, 30 Nov; `physics/water.js`, for the phone)
-
-- **The ask (E, measured by E-W2 in the optimised program):** the water program read the sea map 36 times a water pixel,
-  all at the same place, and the compiler did not share them. Reading it once saves 341 instructions in every water
-  program (v37's water, what the phone runs: 4,591 to 4,250, 7.4 %).
-- **Built, behind `#ifdef PC_SEA_ONCE`** (no material defines it yet, so nothing in the game changes):
-  - `pcPhysSeaRead(p)` reads the map once (one warp read and one blended read, 12 texels) into globals: `pcSeaG`,
-    `pcSeaW`, `pcSeaJt`, `pcSeaM`, `pcSeaMdx`, `pcSeaMdz`.
-  - The twins take those numbers: `pcPhysWaterDR(out along)`, `pcPhysWaterRunupR(slope)`, `pcPhysSeaLocalR()`,
-    `pcPhysSeaDirR()`. Call `pcPhysSeaRead(vBody)` once, at the top of main, before any of them.
-  - The originals and the twins of pcPhysWaterD and pcPhysWaterRunup are built from one template (`waterD(once)`,
-    `runup(once)`), so they cannot drift apart.
-- **Checked:**
-  - The generated WATER_GLSL is byte-identical to before once the new block is taken out (19,163 characters).
-  - `seaonce.test.mjs`: the block exists only under its define; the twins are the originals with only the place and the
-    reads swapped; the twins read nothing; pcPhysSeaRead reads once.
-  - In the browser, on made-up sea data over a 300 m square, originals and twins side by side: they compile cleanly,
-    and the largest difference over 4,096 pixels is exactly 0 (wave heights -0.77 to +0.88 m, run-up -0.12 to +0.74 m).
-- **Not done (the water lead's side):** the water material calling it behind a switch, the speed-test row, the still.
-  pcPhysWaterLong (8 more reads, used for far water) has no twin yet.
-- **Suites:** physics 452, world and looks 150, unit 328.
-
 ## NEXT
 
 1. **The look director's second review** of the veils (W3.6), and their decision on region (a glaze keeping the region

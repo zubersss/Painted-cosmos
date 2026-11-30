@@ -525,13 +525,6 @@ export function attachBench(pc) {
           // (and the look director's tier-0 set together: 128, 256, 512 and 1024 on top of the three -- 64 is the reserve)
           if (K.phone) out.push([pre + 'tier-0 set (the three, 128, 256, 512, 1024)' + sfx, put(m0 | K.cuts | K.phone), back]);
         }
-        // (THE SEA READ ONCE A PIXEL, 2048: a define, so the row compiles it into every water material and takes it out again,
-        //  the other way from how the run started; the same picture, 12 sea-map reads where there were 36: E-W2, D)
-        if (all && K.seaOnce && M0w && M0w.water) {
-          const once0 = !!(M0w.water.wcut & K.seaOnce);
-          const swap = (on) => () => { for (const m of mats(/^pc-water/)) { if (on) m.defines.PC_SEA_ONCE = 1; else delete m.defines.PC_SEA_ONCE; m.needsUpdate = true; } };
-          out.push([pre + (once0 ? 'without the sea read once' : 'the sea read once a pixel') + sfx, swap(!once0), swap(once0)]);
-        }
         // (the rows that only price a part: the water table's, ?bench=water, where they are compiled in)
         const priced = M0w && M0w.water && M0w.water.benchw >= 2;
         if (priced) out.push([pre + 'water one flat colour' + sfx, put(m0 | K.flat), back]);
