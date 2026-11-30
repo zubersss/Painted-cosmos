@@ -13,6 +13,65 @@ sky to a mile: look director), FV2-T and FV7 (the far trees and the air speed te
 `src/render/materials.js`, `src/world/terrain.js`, `src/world/patchgen.js`, `src/world/surface.js` (recipes and far
 colour only). NOT chunks.js, post.js, shared.js, world/index.js (look director), NOT flora.js, florakit.js (trees groups).
 
+**STATE (24 Nov, second session, night): THE MOUNTAINS PASSED for v39.4** by the look director: the coordinator takes
+farview up to cc354f3 (c1c8eaa + stills only); 62e62fa (planes and the mountain family only on whole beds) is NOT in
+v39.4 and goes to v39.5 with the alpine 420 m noon pair. THE RED SMUDGES on the alpine ridges, CAUSE FOUND: flower
+drifts (world/bloom.js, flora B) are laid into the land's wash right up to the summit snow (the ground's flat mode,
+the speed test's flat 1, shows it: `fv4_alpine_smudge_cause_wash_flat.jpg`), and my snow shedding (patchgen.js) undoes
+the surface's snow mix on steep faces, which brings anything laid over the snow back magnified by 1/(1 - snowK), up to
+16 times and below zero. ?bloomair=0 clears them (dark red 0.72 to 0.02 per cent of the land). Mine: the undone wash
+held to 0..1 (red becomes a smaller grey blot, 0.19). B's: one line in bloomAt, no flower in snow (sent; tested in my
+tree, not committed: 0.14, the summit white 4.1 to 5.6 per cent). Next for v39.5 (the look director's order): the far
+rock's 1-2 px pale speckle at 1 km (DONE, next commit after 6cf9c7a: it was the ground BETWEEN the dabs on a cliff,
+drawn per pixel in plain daylight, lighter and bluer than the dabs' shade planes; now it takes the planes and the
+warm/cool lean, and its beds go wholly to the mean by 3 px: isolated light flecks on the 1 km mountain 33.2 to 13.5 per
+thousand, ?rockfield=0 16.4; v37 at that address is another place at night in haze, not comparable), THE SNOWY TOPS
+(DONE, next commit after 1ed9553: the pastel confetti on the lit snowy ridges was the STROKE PAINT, not the wash: each
+ground dab takes the land's colour or one of two neighbouring pigments (uHueA/uHueB) plus a warm/cool stray and a
+step-deeper share, and on near-white snow those read as pale mint, peach and lilac leaves. Now snow (wash light and
+nearly hueless: min channel 0.80 to 0.90, chroma under 0.08 to 0.16) is one paint: pastel share of the ridge 9.6 to 2.4
+per cent. Tried and NOT kept: the shed faces' snow kept whole in 70 m patches (patchgen; diff in scratch
+`shedpatch.diff`: no help with the confetti, and at 1 km a summit face lost its snow) and a sharper snow band in the
+alpine recipe (no visible difference)). THE NOON COOL LEAN (next commit after 263a2f5): with the sun over about 33
+deg the side and turned-away planes lean further to the cool violet (1.25 to 1.34 blue at the sun overhead; off at a
+low sun, 16.8 h unchanged). HONEST: at the look director's audit views (sun behind the eye) almost no face is a side
+plane, so it changes nothing there (0.07 per cent of pixels even at a stronger trial value; rock S median stays 0.035
+at 420 m noon by my box); where a shaded face shows at noon (alpine meadow 420 m) its S goes 0.32 to 0.36. A stronger
+value (1.48) made that face a loud ultramarine (S 0.42): not kept. What is weak at those views is the LIT plane.
+THE SNOW IN FLAT TOUCHES (next commit after 5221c6e; the look director's R3.7 note on 263a2f5): the smooth ramp on the
+lit snow was a fifth of the bright snow being the ground BETWEEN the dabs (shown red by a temporary debug), whose wash
+drifts smoothly from point to point, and the dabs' own small drift. Now the land's snow is two flat paints by the dab's
+number (white, or pale blue) with a value step of its own (a little lighter or darker), and the ground between takes the
+snow's white. Ramp measure on the ridge (steps over 0.005 that are over 0.03): 23 to 31 per cent; the small steps left
+are most likely the air's smooth fade with distance (not measured apart). 5221c6e: the ?bloomfar index slip fixed.
+A1 (trees far) took the far crowns' shadows from my list; I keep the glades. FV6(b) ?bloomfar: the ground
+between the dabs takes no drift under 150 m (1ed9553, B's ask). B's flower line landed (design-flora dd86fb3); F passed it with 6cf9c7a.
+Scratch: `wt37` = main at v37.1.
+
+**STATE (24 Nov, second session, evening):** FV2 and FV3 ON by default. FV4 (THE COAST CLIFF AND THE MOUNTAINS) is ON
+BY DEFAULT from farview d4cab64 (`?rockfield=0` the opt-out; the oil look on Earth only), for v39.4, PASSED by the look
+director on the condition that snow wins over rock (done: d4cab64 + 77ba0b6; stills for that pass in
+`docs/shots/painter/farview/fv4_mountains_*` and `fv4_alpine_*`). The coast cliff ACCEPTED at all heights. The canopy's
+3 px floor (`?canfloor=`) and THE SHORT UNIFORM LIST (world/terrain.js `pickUniformList`, `?uplist=0`; pixel proof 0 of
+491,520 changed) go into v39.3. v39.2 merged into farview (57e5cca). FV3 re-measured under v39's grass shade: S(V<0.3)
+0.39 with and without it (no longer worse). FV6(b) the flower drifts' far half (with flora B, `?bloomfar=1`, OFF): built,
+compiled and seen in B's scratch merges; B's findings fixed (steep fade, slope's kind far off, smaller far share); B
+re-renders before the two of them flip it. THE MOUNTAINS, what is in: one grey-violet family above 35 to 90 m
+(`ROCK_LOOK.earth.mtn`, pigment mixes), rock from about 30 deg up the range, the rock's light in three planes split by
+the SUN'S BEARING (`pcRockPlanes`: toward it the local colour plus half a step, side the shade less 1.8, away less 2.4,
+a shaded gully deeper), a warm/cool lean by plane (`pcRockTemp`: the rock's own warm tone on the lit plane, a cool
+violet 1.25 blue in shade), snow-laid vertices report no beds (no rock on snow). HONEST: at noon with the sun behind
+the eye (the look director's audit views) the planes are weak and the rock low in colour (S median 0.07 to 0.10, asked
+0.15 to 0.22); at a low sun they read. Next for the mountains (v39.5): a stronger noon split, measured at those views.
+QUEUED: the wood from the air (glades where the stand thins, each crown's shadow beside it: the look director's audit 2
+item 1, my part when they name the lane); D's gust bands into pcGroundPaint (aa699c1's patch) when uPhysGust and
+pcGustBand are on look-proto; E's far water lines in farground.js (agreed); E's runoff bed (c.capOnly) in dry colours;
+the sand colour and the bar's under; the bench row for the short list (core/bench.js is not mine: lines sent).
+NOTES: the lab's background process dies at its 2-hour limit (restart it with a 7200000 timeout); a fresh browser's
+first page compiles every shader (several minutes) and the far trees' impostor bake makes a gallery page take about 15
+minutes in software (use `fartree=old` on both halves of an A/B). Scratch worktrees (not pushed): `wtf2` = farview +
+design-water, for the falls stills (`bin/fallcam.sh` places the camera from S.hydro.falls).
+
 **STATE (24 Nov, end of the first session):** FV2 and FV3 built, seen, pushed, ON by default; FV4 a first step, pushed,
 OFF by default (`?rockfield=1`). Reviews asked of the look director and the coordinator for all three (stills in
 `docs/shots/painter/farview/`). Waiting on: the look director's ruling, the slope chart (L8) for FV4, the canopy's row in
@@ -113,12 +172,150 @@ BUILT AND SEEN, a first step; NOT the cure for the smear (F13 needs the look dir
   its lilac). Honest verdict: a modest step; the faces still smear vertically and the far mountains still read faceted
   (F12 is the coarse mesh's silhouette: triangle count, unpriced). Phone cost: per vertex for the snow; about 25
   instructions on a steep dab only (at most 0.7 ms on an alpine air view on the design's bound, nothing on foot in a wood).
-- **Next for FV4:** the slope chart (L8) from the look director, then dabs laid along the contour on rock; a per-vertex
-  rock value (would need a new 4-byte attribute: no spare byte left) to keep steep turf green while rock goes grey.
+- **STEP 2 (24 Nov, second session): THE COAST CLIFF, behind the same `?rockfield=1`.** The coordinator put it first:
+  the berm's ruled wall round E-W2's falls (`water-bodies`), which read as vertical rainbow stripes from the sea.
+  WHY IT STRIPED (SEEN, `?rockdebug=1..4`): (1) the ground's chart is laid from straight above, so on a face a dab is
+  stretched down it; (2) the wall is a STAIRCASE of upright facets (the coast runs across the terrain's grid), its
+  smoothed vertex facing has gentle columns every few metres, and everything carried to a dab's centre by screen
+  derivatives jumped at every facet's edge; (3) the vertex washes at the wall's top are the coast's patchy colours.
+  WHAT IS DONE (all in `farground.js` ROCK_FRAG and TERRAIN_FRAG's dab loop):
+  - L8 `pcSlopeChart(pB, nB, upB, cell)` and the UPRIGHT CHARTS: u along the strike, v the height running down. The
+    strike is taken in EIGHT FIXED WAYS (22.5 deg apart on the ground's chart, at most 2 % stretch), never turned
+    smoothly (a smoothly turned u swims by metres: the chart counts kilometres). `pcFaceLayer` lays each of the three
+    ground layers on steep land: the strike's two nearest ways and the ground's own chart, each dab kept by its own
+    number against the shares (face share 37 to 50 deg; the two ways by the strike's place between them), so there is
+    no seam and no crushed band: the look director asked for a smooth blend, which two charts kilometres apart in number
+    cannot give; whole dabs crossing over is the same idea without one.
+  - The shares are asked AT THE PIXEL (smoothed facing, continuous), not carried to the centre. The facing for the face
+    decisions is the STEEPER of the smoothed and the triangle's own (cross of gBdx, gBdy): on the staircase every
+    triangle is upright. A face dab's centre is EXACT from its chart (`pcFaceCentre`: v is the height there), and it
+    takes the pixel's own washes (no carry). Its LIGHT is a plane facing straight out from its way of the strike
+    (`pcFaceLight`), mapped into the eye's axes by the frame the smoothed facing and up make in both: before, each
+    column of the staircase was lit apart (stripes of light and shade).
+  - THE CLIFF'S ROCK (`pcCliffC`), from 49 deg (all by 60), at every distance, where the land has beds (strata over
+    0.2: the coast, the range; never a wood's cut bank): beds by height (`ROCK_LOOK.earth`: 5.5 m mean, leaning and
+    wandering along the face), a light bed and a dark one in turn (pale yellow ochre or slate; warm grey or red umber:
+    mixes of the shared pigments, data/looks/common.js), a dark seam at a bed's foot and a lit lip at its top; GULLIES
+    down the face where a slow field across it runs high (22 m), the beds lost under scree and the light taken to the
+    shade (level 0.9); the last 1 to 3 m over the sea wet and dark. The cliff's edge with the turf is broken by whole
+    dabs (each rock or turf by its own number and a 4 m field against the share at its centre). No leaf shadow and no
+    fallen leaves on rock (the leaf-shadow pattern, laid flat, ran down the cliff in dark blocks: SEEN, fixed). Between
+    the dabs on a cliff the rock at the pixel's own place.
+  - SEEN at E-W2's widest fall (scratch merge of farview + water-bodies, `?rivers=tree&falls=1`): from the sea at 68 m
+    the wall reads as a layered sea cliff (cream, umber and slate beds, dark gullies, wet foot); 150 m: a rock wall
+    under the turf; 400 m straight down: a thin rock edge along the coast. Stills `fv4_cliff_*` (A rockfield=0 above,
+    B below).
+  - NOT DONE: the TOP SILHOUETTE is still ruled from the sea (a geometry change in surface.js near the wall; not without
+    E-W2, hydro.js measures the lip on that surface); NO BEACH (the wall drops into 22 m of water at the falls: there is
+    no ground at its foot to paint); the staircase itself shows from 150 m (zig-zag of the wall in plan).
+  - Debug: `?rockdebug=1` dab charts (red/orange upright, blue/cyan ground chart on steep land, grey between), `=2`
+    the smoothed facing, `=3` the triangle's, `=4` the beds' heights.
+- **Next for FV4:** judge the mountain faces with the cliff paint (it applies to every steep bedded face on Earth),
+  then the broken top with E-W2; a per-vertex rock value (a new 4-byte attribute, `aFar`, offered to the water and
+  flora groups) to keep steep turf green.
 
 Branch: `cosmos` (shared with PILOT and PHYSICS, one working tree). Commits: `tools/commit.sh painter`.
 This file was rewritten by the second PAINTER agent (the first ran out of working context). The
 first agent's record of M1 is kept at the end ("Earlier answers").
+
+## Hand-over of THE WATER'S PAINT and THE PLAYER AND THE WORLD (water group, lanes W3 and W4; branch `water-paint`)
+
+A helper session of the coordinator, kept current after every step (the container can restart). The design is
+`docs/lead/WATER-DESIGN.md` (3.4, 3.6, 3.7, 5.3, 5.4 are these lanes; 6 the speed-test rows). Everything is behind
+`?wpaint=2` / `?wakes=2` / `?splash=1` with the oil look; without them the game is v37 exactly (checked: the bank view
+at 936 x 372 with `&t=5`, before and after, 0 pixels differ).
+
+**The order** (the coordinator's brief): 1 still water and the stroke octaves; 2 the night (the water through the look
+director's night pull); 3 colour, far shine and water from the air (FV5, with group C); 4 the player's wakes and
+splashes; 5 rain on water.
+
+**Step 1, DONE (24 Nov), `?wpaint=2`:**
+- `src/render/waterchunk.js` (new; its `pcWStrokes(ch, wdx, wdy, d, spd, w0, asp, oc, out rnd, out rndN, out own)` is
+  the interface the falls' material may include): the water's strokes in TWO octaves, each stroke of the finer one
+  there or not by its own number, asked at its centre (no size jump: the circle at E12 and the line across the river at
+  E2 are gone); and cells (26 m, or 66 strokes' widths when the strokes are larger) each with its own way and pace, a
+  stroke belonging to the cell its centre lies in or just past the edge of, two cells' strokes overlapping by their
+  numbers along an edge (no edge drawn, no stroke cut: the wood grain at E4 is gone). Nothing in it takes a
+  derivative, so it runs inside a branch. One uniform `uWPaint` (1 new, 0 v37) for the speed test; its rows
+  ("v37 water paint" at the bank and the shore) register themselves in `WATER_BENCH`.
+- `WATER_FRAG` (materials.js): the new branch under `#ifdef PC_WPAINT` + `uWPaint`; still water's strokes lie along
+  the crests of PHYSICS' waves (`pcPhysWaterDir(pcPhysSeaDir)`; in the gallery, which runs no physics, that is a fixed
+  way), do not run; a current's run with it as v33 made them. Strokes 6 times as long as wide (11 was a river-length
+  streak from the air); laid larger where the rows are squeezed on the screen (up to 3x), from the angle, not from a
+  derivative. `WATER_VERT`: `vStill = aTurb.w`.
+- `patchgen.js` water section: the still byte `aTurb.w` (only with the switch): the sample's own `still`, 1 where there
+  is no current, and 1 where water reaches 27 m to BOTH sides across its current (two surface samples on a 6 m grid):
+  v37's river is at most about 44 m wide, so that is a pool. This is what found the junction pond (E3) that v37 painted
+  as a whorl; measured in Node, a turn of the current or its coherence over 8 to 14 m could not tell it from the river.
+  One new float per sample in the sampling loop (`_col` slot 21, `s.still`).
+- SEEN (A/B, opened): E3, E4, E12, E2 at the phone's settings (936 x 372, tier 1, lighter paint) and E3, E12, E2 at
+  desktop top tier (1280 x 720, tier 2); stills in `docs/shots/painter/water-paint/s1-*`.
+- MEASURED (software, this machine; phone DERIVED by the design's method, 14 ns a water pixel): bank view (water 24 %
+  of the picture) the new paint adds 23 % of the water's own cost: about +0.27 ms on the phone (0.13 to 0.55); the sea
+  from above (all water) +2 to +6 %: about +0.1 to +0.2 ms at a shore. No draw call, no memory; patch build no
+  measurable change (4.8 against 4.3 ms a patch, 16 patches, after warm-up).
+- NOT fixed, and now plainly visible where the whorl was: thin pale contour lines in the pond and the wide water (E3,
+  E4), the BED showing through where the water is under 0.42 m deep round submerged bumps (`WATER_FRAG` "the bed shows
+  through"); v37 has them too, masked by the whorl. It is the water's colour: step 3 (body by depth).
+- Tools (scratch, not committed): `tools/lab.mjs` with the design's camera helper (its appendix A) and a script that
+  opens a page once and grabs each station with `uWPaint` 1 and 0 (no recompile between A and B).
+
+**Step 2, DONE (24 Nov): the night.** Merged `origin/look-director` (its night key L1: `pcNight`, `uLookF`, `uLookN`;
+its master switch is `?light=old`). At the end of `WATER_FRAG`, before the air: by the moon the water takes the same pull
+and strength as the land's lit paint (`c = mix(c, pcNight(c) * mix(1.0, uLookN.x, uMoon * uLookF.x), liq)`; lava and a
+sea of cloud keep their own colour). Not behind `?wpaint`: it is the look director's switch (`?nightkey=0`, or
+`?light=old`, is the night water as it was); by day `uMoon` is 0 and nothing moves. SEEN (E1 at 23:00, phone settings,
+`s2-E1-night-23h-phone-ab.jpg`): the stream from the brightest thing in the wood (median V 0.71 against the land's
+0.22) to V 0.43, in the night's blue; saturation unchanged (0.61). Phone cost: nil by day, a few instructions a water
+pixel by night. Waiting on the look director's word on the exact line (asked 24 Nov). Not done: the aurora's green on
+Neptune's lake (every other dash: LOOK-AUDIT) -- its share is `wau` in `WATER_FRAG`, for the look director to rule.
+
+**Step 3, DONE (24 Nov), `?wpaint=2`: the water's colour and its far shine (design 3.4; FARVIEW FV5 in part).** Why water
+from the air was grey, found in `WATER_FRAG`: (1) seen from above v37 laid 42 % of the bed's SAND colour over every water
+however deep; (2) the mirrored sky was mixed with 30 % white; (3) a blue body and a cream golden-hour sky MIXED pixel by
+pixel make grey; (4) the haze. The new paint: the bed shows by depth (`exp(-depth / 0.6)` from above; the shallows' 0.42 m
+band let go from 30 to 150 m, it drew contour lines round submerged bumps); the sky as it is (the keys'; LOOK-AUDIT L9's
+`pcSkyAt` not in yet); the body laid heavier the deeper and the farther (`wBodyD` 1.45 to 2.15 by depth, + 0.9 from 80 to
+450 m); from 40 m out (all by 220 m) the strokes are BROKEN COLOUR -- the deep ones the body, the light ones the mirror
+(three quarters, a quarter body), the middle ones the two by the angle (mirror share 0.12 + 0.45 x fresnel), more light
+strokes the lower the angle; near the eye v37's strokes (the bank view reads as before: E2); the sun's lobe widened with
+the distance (56 near, 22 from a kilometre: a path of broken light); the haze on water a third less from 450 m (a
+water-only factor on `pcAtmosV`'s amount: TO BE AGREED with the look director); the waterline's dark band let go beyond
+20 to 80 m (it was an outline). `waterchunk.js` gained `WATERCHUNK_FAR_GLSL` (`pcWaterFar`, `pcWaterFarC`,
+`pcWaterShine`) for group C's far ground: interface sent to C, the byte for `frac` asked of C, not wired yet.
+SEEN and MEASURED (phone settings; `s3-E3/E4/E5-phone-ab.jpg`, median of the water's pixels): E4 saturation 0.21 to
+0.60, value 0.68 to 0.58 (the band 0.45-0.70); E3 the pond a step darker than the river (0.69 against 0.75 for the whole
+water), the river still a little over the band; E5 0.12 to 0.37 saturation, value 0.56. After the look director's step-1
+note still water is the calmest thing: a step deeper, less mirror, strokes 10:1 and in close values, white only on the sun's
+path. NIGHT (F's ask): the light strokes keep a step of light over the pulled body, the moon's marks are left out of the
+pull (`s2-E1-night-23h-wpaint2-crest-ab.jpg`: water V 0.45, land 0.22).
+**THE DEFAULT since 24 Nov** (the owner's leave, the coordinator's word, F passed step 1): `?wpaint=1` -- the strokes of
+step 1 -- is the default; `?wpaint=2` adds the colour of step 3 (under review); `?wpaint=0` is v37's water, PROVEN: by day
+at the bank view (936 x 372, `&t=5`) 0 pixels differ from the build before steps 2 and 3. `uWPaint` holds the level.
+**E-W2's blue curtain** (the coordinator's request): patchgen's water index loop drops a cell whose four corners hold
+liquid but whose levels spread over 2 m and over half the cell (a face steeper than 1 in 2), only with a water world
+switch (`MODE.water.on`). MEASURED over all 30,720 patches of levels 5 and 6 and 800 of 7 and 8: 0 dropped in today's
+world, with or without the drainage.
+
+**Step 4 (24 Nov), `?wakes=2` and `?splash=1`: the player and the water.** PHYSICS (1cca92d): `physics/water.js` WAKES2, 32
+per-pixel sources with a kind (bow, footfall, stroke, press) kept apart from the 16 per-vertex wakes; `physics/splash.js`
+`stepWaterPlay` (rings at each footfall in water over 3 cm, two at the hands each arm stroke, a furrow under a low fast
+flight, a crown of spray going in at speed, flecks at footfalls, a trail low over water; `wet01`; `here.water` for the
+audio); `index.js` single points (the explorer's call in the wake block, `_dEx.phys`, `here.water`). PAINT: `WAKE2_GLSL`
+summed per pixel within 30 m in `WATER_FRAG` (`PC_WWAKE`), the ring's steep faces taking the light step; `waterchunk.js`
+`wakesOn` turns physics' switches on with the material. SEEN IN THE REAL GAME (headless, 936 x 372, the explorer put on the
+landing brook's bank and walked in with synthetic W key events on the document; then dropped 3.5 m into the brook):
+`s4-game-wading-in-3-frames.jpg` (footfall rings counted 1 to 6, wet01 0 to 0.98, the wading spray), `s4-game-dropped-in-
+splash-and-rings.jpg` (entry at 3.9 m/s: splash 0.58, 70 spray drops, crisp rings spreading round the figure),
+`s4-game-wading-rings-crop-ab.jpg`. NOT SEEN: the swimmer's stroke V (the brook is waist deep: no swimming there), the
+low flight's furrow, the gust and tornado. The script is in the scratch (lab: open the game, `bank.js` puts the explorer,
+`walk.sh` presses W and steps `__pc.step(0.1, 2)`, reads WAKES2 and `here.water`). For PILOT: `physics.here.water`
+{ near, submerged, wet01, splash, speed, fallD, fallDrop, rainOn } -- the audio's voices; the figure's paint can read
+`wet01`. Phone cost DERIVED (not measured): the ring sum is about 30 instructions a source a pixel, only within 30 m
+and only while a ring lives; a wader keeps 10 to 16 alive.
+
+NOT done of FV5: shore-tangent dashes (they would bring the whorl back; the design lays still water along the wind)
+and the shore hairline (the owner's rule: no outlines) -- both said to C; the current made visible from 400 m.
 
 ## Hand-over of THE FLORA LANE, branch `design-flora` (kept current after every step; read with the oil look's below)
 
@@ -135,6 +332,39 @@ on branch `look-director`: READ, and followed; its R3.1 took out this lane's roo
 `world/bloom.js` `bloomSwitches`: `?bloom=0` the flowers from the map (the rings lay their old flowers, no tint);
 `?bloomair=0` the drifts' colour in the ground alone. The watercolour game: SEEN pixel for pixel the same as the clean
 commit (the alpine meadow's easel, every change of this lane in).
+
+**AUDIT 2, THE NEAR GROUND (24 Nov, late; the look director's audit-2 note; ALL THREE PASSED AS DEFAULTS; for v39.4 the
+coordinator was given design-flora 4411130 = look-proto v39.3 merged + these):** `?tuft=0` off: a tuft takes one of the
+three blade greens (or is a dark accent tuft, one in seven), its blades differ by value only; in the middle band seven
+touches in ten take their 1.9 m cell's green (`nearground.js bladeTone`, `layBroad`). `?comb=0` off: the middle band's
+touches lean 0.16-0.28 with the meadow's comb (`combUV`, the same slow west wind as `grassTurn`). `?driftpatch=0` off:
+THE DRIFT AS ONE PATCH: where a COLOURED drift is thick (cover > 0.22) a middle-ring cell lays 1-3 round flat touches of
+its colour (half-width 0.09-0.14 m, height 1.5-1.9 of it) gathered round one centre (far ring 1-2, 0.20-0.38 m, a
+little squat), with 2 heads (far 1) over them; a WHITE drift keeps its heads (a plain disc loses the daisy's eye: it read
+as pebbles); its own mark code `PATCH` = dab + 0.4, which `NEAR_VERT` brings in only past 11-16 m (the oil branch of `NEAR_FRAG`
+paints every near mark as one flat colour already; a26dd20's "flat colour" edit sat in the watercolour path, never acted,
+and was taken back out; on touches over ~6 px a 1.3 px dot of the flower's second colour, the poppy's centre); PIXEL-NEUTRAL by the look director's condition: the cell's
+freed room is NOT given to grass (COUNTED in Node, scratch overdraw counter taught the patch's fade, 1024x480: the meadow
+on foot 265,452 -> 267,321 near-ground pixels, +0.7 per cent; the landing -0.4). `?patchfloor=1` lowers the heads'
+floor in the middle and far rings (0.85 -> 0.55, 0.6 -> 0.4): never judged. History, SEEN: the first patch was thin
+horizontal lines (height set against half-width); round ones made white pebbles; a stronger ground tint in a drift's
+heart made pools from 10 m but the bare ground between strokes read it per pixel, a milky veil, the blur (taken out,
+a494aee; the whites' grey was not the loaded brush, as first written: the oil branch has none). The look director's rulings: NO change to the ground's own strokes (the clip's floor is just that; the 6-10 px
+pattern aim withdrawn for the near ground); the POOL is to come from whole strokes: C's FV6 dab channel, with the bare
+ground taking none of the drift under 150 m (C did it, farview 1ed9553). The poppy's dark centre (the look director's
+"for later"): built, see above, not yet seen. Numbers barely move with all three (meadow 10 m colour pattern 4.6 -> 4.9
+px, edge 23.7 -> 23.6 per cent); the look director judged by eye.
+**THE SNOW LINE (passed for v39.5, landed in v39.4's commit):** `bloomAt` fades a drift by the sample's `snowK` (C's line,
+dd86fb3): no flower stands in snow; with C's clamp (farview 6cf9c7a) it clears the dark red smudges on the alpine ridges.
+**FV6 WITH THE FAR VIEW (C):** `bloomTint` writes `o.fd` (cover), `o.fi` (the drift's kind, palette index), and with
+`?bloomfar=1` only `o.fi2` (the SLOPE's kind: the strongest of the kinds that can grow there on its own ~600 m field;
+COUNTED along 5 km: fi changes 154 times, fi2 23); a white's far colour is cream (a fifth of its eyes' colour, top 0.80).
+C packs them (aBloom) and takes fi2 from 250-400 m, fades the cover on steep ground from 30 degrees (gone by 45), and
+gives the bare ground none of the drift under 150 m, 0.45 by 250 m, 0.2 by 400 m. SEEN: with C's 21cb6fe the cliffs were
+clear and the drifts lay in regions of one or two colours (`fv6b-*`); a whole hillside in one red at 1 km and red on a
+peak were fixed by C in d4cab64, BUT d4cab64 also put patchgen.js's two index writes after a `//` comment (every dab
+palette 0: violet near the eye, `fv6c-am02-off-on-index-bug.jpg`); sent to C twice; the pair to re-render when C fixes it.
+`?bloomfar` stays 0 until the look director judges that pair.
 
 **Done:**
 1. Speed-test rows (`core/bench.js`, after 'no small plants'): 'no near grass', 'near grass: the blades only (the fine
@@ -318,6 +548,18 @@ still of the set inside C6 but the landing at 10 m in autumn, 4.2 % (4.9 % in th
 the old: its cliffs and sea). A2 (trees near) counted the lane at the landing: 26,928 marks against 12,967, 357k fragments
 against 272k (the rebuilt middle band halves today's 176k to 92k); its rows in ?bench=foot price it on the phone. A2's hooks
 (NEAR_VERT uNearCut, NEAR_FRAG flat mode 8) are to be kept when they reach look-proto.
+**THE FINAL SET PASSED** (24 Nov): batch 1 ACCEPTED by the coordinator and PASS by the look director (live in v39.1); batch 2
+PASS by the look director after its three data notes (ceb7f3a: the green wood's darkest blades olive, the thrift grey-green
+with its flowers on top, the near rings' stones light). The coast's and wetland's S(V<.3) rose only because their darks
+all but went (the share under V 0.30, 0.87 -> 0.52 % and 2.97 -> 1.28 %); the remainder, cushions in shade, is taken by the
+look director in the shared shade (pcShadeLeaf now also quiets dark saturated yellow-greens, on look-director): it reaches
+this lane through look-proto. FV6 (meadows from the air), THE FLORA HALF DONE (f7b710a, 3783688; behind ?bloomfar=1, 0 by default): bloomTint writes
+into every full sample o.fd (the drift's cover, 0..1) and o.fi (its colour as an index 0..15 into bloomPalette(S).colours,
+16 colours built once a world from its flower kinds, whites held to 0.80; o.fc, RGB565, also written), and with the switch
+on stops mixing the drift into the far colour (o.r2..b2). AGREED WITH C: C adds one 4-byte attribute plus its parent in
+patchgen.js (cover, index / 15, two bytes spare), hands the palette to TERRAIN_FRAG as a uniform vec3[16], and lays a dab
+whose hash is under cover x 0.9 in the flower colour whole; C starts it after the coast cliff is reviewed. THEN: A/B stills
+at 150 m, 400 m and 1 km (the meadow, the autumn wood's glades), ?bloomfar=0 against 1, to C and F; flip it on together.
 A lesson recorded: af83f25 copied data/looks/earth.js from a scratch copy older than a merge and dropped the look director's
 `airTop` (found by the 420 m proof, fixed in 2f779d8); never copy a whole shared file over a merge, apply the lane's diff. ASKED OF THE FAR-VIEW LANE through the coordinator: a ground dab that takes a drift's colour WHOLE
 (pointillist) from `bloomAt`, the one thing that would make drifts read from 150 m and a mile.
@@ -386,8 +628,88 @@ FV7 of `docs/lead/FARVIEW-DESIGN.md`. A second session (A2, branch `trees-near`)
 the same time: this lane touches only the far parts of `flora.js`, `florakit.js`, the plant material's far branch,
 `render/impostor.js`, `render/shadow.js` and new rows in `core/bench.js`.
 
-**State (update this line every step):** (24 Nov, about 14:35) SMALL CROWNS ARE THE DEFAULT (`?impsmall=0` the old
-way), after F passed them with its colour fixes; look-director at 64f1742 merged into trees-far on the coordinator's
+**State (update this line every step):** (24 Nov, about 20:10) F CHOSE C (the far shadows WITH the canopy hook) on two
+conditions: (1) OFF by default until the owner's speed test has a number from the bench row OR the far crowns' part of the
+map is cached; (2) a 16 h pair at 150 m and 420 m. BOTH DONE: (1) THE FAR MAP KEPT (shadow.js FAR_SHADOW.cache, default on
+with ?farshadow; ?farshcache=0 draws it every frame): the square keeps its place, axes and depth while its middle drifts
+under 64 texels (54 m), the sun under 0.25 deg and no far crown comes or goes (the last two wait 30 frames), at most 120
+frames; between whole draws only what moves (figures, other crowds) is drawn, over its last patch put back from the kept
+copy (a second 2048 float target, made only when asked). MEASURED, 150 m: kept frames 141-144 calls (137 with no far
+shadows, 203-206 drawn every frame), the picture the same (0.003 of 255); a whole draw +130 calls once; moving 10 m a
+frame, one whole draw every 6 frames. The default picture unchanged to the bit (checked after the pass's rework). (2) 16 h
+pair SEEN (A1_farshadow_16h_*_AC, with the hook in a local copy): long umber-plum pools on the floor between the crowns,
+the crowns still lit and apart; land under V 0.3 150 m 10.8 -> 16.5 percent, 420 m 1.5 -> 1.8; V median of the land
+0.643 -> 0.565 at 150 m. The hook: C to put it in (C's file, F asked C for its yes), behind ?farshadow.
+Before: THE FAR CROWNS' SHADOWS ON THE GROUND (the coordinator's new
+job, F's audit finding 1, taken from C's list; C told, C keeps the glades): BUILT AND SEEN, OFF BY DEFAULT, ?farshadow=1
+(render/shadow.js FAR_SHADOW; ?farshr= the square's half-size, 860). From the air (eye over 60 m) the shadow square grows
+to 860 m a side-half and lies 0.75 of it ahead of the eye (the impostors reach 1,500 m), its depth stretched for a low
+sun; every far impostor in view (+60 m) casts its WHOLE crown into it (the twin's uThinLeaf 0 with the switch); the ground
+reads it already (pcSunAtSoft), so a stroke beside a crown on its shadow side lies a level down, whole. Bench row
+farShadow at 150 m and 400 m (bench.js). MEASURED one frame, calls / triangles off -> on: 150 m 137 -> 203, 420 m 162 ->
+260, 1 km 128 -> 200 (+140k to +220k triangles); the view cull cut 98-129 extra calls to 66-98. SEEN (F's views, autumn
+noon): the pools show only on the OPEN ground (land under V 0.3 at 150 m 9.7 -> 11.0 percent; 420 m and 1 km nearly
+nothing), because the canopy painted into the ground (farground.js pcCanopyAt, C's) lights its own dabs and never reads
+the map. A PROTOTYPE hook there (never committed; the patch is in the message to C: a canopy dab in the map's shadow takes
+a neighbour's-shadow level, min(gCanL, pcLevel(0.33))) gives the pools in the wood: 150 m 9.7 -> 14.6 percent, 420 m
+0.9 -> 1.25, 1 km 1.56 -> 1.67 (the impostors reach only the bottom of the 1 km view; past them the roof has its own
+shade). Sheets A1_farshadow_{150m,420m,1km}_ABC (+ zooms). ASKED C for the hook; sent F the A/B/C. Next if F wants it
+and the bench says the calls matter: cache the far crowns' part of the map (they do not move).
+Before: THE FAR SPRUCE 'near' IS THE DEFAULT (F chose D: today's near-tree
+bake floored at V 0.24, deep green not near-black; ?farspruce=0 the old, ?farspruce=bough the by-bough tree; ?pines=0 the
+old whatever). RENDERED on trees-far at F's 150 m autumn view: dark-green pixels V median 0.251 -> 0.282, their share 9.7
+-> 9.9 percent, land under V 0.3 10.7 -> 9.7; the spruces' shapes the same. F TAKES THE 1 KM DARKS (the air's, its lane).
+A2 will take my storm ramp for its near crowns at v39.4 (stK = smoothstep(0.15, 0.6, uStorm) * uLookS.x * 0.5).
+THE STORM CROWNS PASSED BY F at half (uImpStorm 0.5, the default since c5ef26a; dormant until F's uLookS lands).
+Before: look-proto v39.3 (87053ed) merged into trees-far (a6e46ca,
+given to the coordinator for v39.4: it carries fad660f, F's passed weighted stands and bark at 30 px, default). THE CROWNS
+UNDER A STORM (F's storm light, look-director ce1701f): BUILT, SEEN in a scratch merge of trees-far + look-director
+cb6267b, DORMANT on trees-far (PC_IMP_STORM is defined only when FRAG_PARS declares uLookS; 0 pixels change here,
+checked). Under uStorm the crowns lit in whole steps (small crowns, crown mass) step their cap down by
+smoothstep(0.15, 0.6, uStorm) * uLookS.x * uImpStorm levels, and a level under 1.2 is painted by that much in pcTone's
+glazes rather than the foliage shade (the shade was the floor: the step alone moved the warm crowns V 0.450 to 0.445).
+uImpStorm 0.5 (?impstorm=): a full step made the wood one violet-maroon mass. MEASURED wx=storm 150 m, warm crowns V/S:
+stormlight=0 0.450/0.40, F's land step alone 0.445/0.39, half 0.421/0.32, full 0.385/0.22. Sheets
+A1_stormcrowns_150m_ACEB (+ _zoom). Sent to F.
+Before: THE FAR SPRUCE BUILT AND SEEN, OFF BY DEFAULT, then waiting for
+F's ruling between two ways (flora.js FAR_SPRUCE; both act only with A2's ?pines, which is on trees-near and reaches
+trees-far with v39.3): `?farspruce=near` (today's near-tree bake, its crown floored at V 0.24: SEEN, the clean dense cones
+kept, deep green not near-black; MY RECOMMENDATION) or `?farspruce=bough` (F's order: the by-bough middle tree; at A2's 2.2
+growth the spruces all but vanish from the air, at 4, ?farsprucek=4, the density rule's growth, big flat green shards).
+Sheets `docs/shots/painter/trees-far/A1_farspruce_{150m,close,side}_ABCD` (A today, B bough x4, C bough x2.2, D near +
+floor), rendered in a scratch merge of trees-far + trees-near 067535f. When F rules: flip the default in FAR_SPRUCE.
+F'S 1 KM DARKS (asked after the spruce), MEASURED at the 1 km audit view (autumn noon, cam=high dy=600 = my fview dy 870),
+crown mass + weighted stands + any far spruce: land under V 0.3 = 0.02 percent (A, B, C and D the same to four places),
+under 0.35 = 0.75, under 0.4 = 4.4; the land's V 5th percentile 0.40. At 420 m under V 0.3: A 1.85, B-D about 0.6.
+Before: CROWN MASS IS THE DEFAULT (f230b40, row c7abccd; in v39.3).
+F's decisions after it, on trees-far (fad660f): bark as shaded leaves up to 30 px (uMassK2.w), and a stand's place on the
+run weighted by the references' canopy (20 yellow, 50 amber, 25 orange, 5 red); MEASURED 150 m bright yellow 15.5 -> 11.2
+percent (25.2 without crown mass), near-black 0.99 -> 0.49; F PASSED both (with crown mass into v39.4). Also on: the yellow kind borrows the wood's run,
+a tree strays 0.35 in its stand, gaps in crowns under 8 px filled. The gust crowns: accepted, dormant until the binding.
+Tuning handles live in the page: uMassK (x cap drop, y/w one tone px, z crown mass px), uMassK2 (x stand share, y warm
+paint, z stray in a stand, w bark-as-leaf px). Before that: look-proto v39.2 (c7d8d9e: my small crowns and the
+shadow saving live) merged into trees-far (e85dabd), rendered, pushed. THE GUST ON THE FAR CROWNS ACCEPTED BY F at
+150 m and 600 m (11738e6: a small turned crown's one tone at its cap, two-thirds step); dormant until F's binding
+(look-director 43540c5) reaches look-proto, with D's physics (design-weather d2f4277). READY, NOT BUILT: F's audit finding
+1 (the wood as confetti from the air). THE COORDINATOR'S PLAN, on F's ?canopy=0 verdict: if it names the impostors,
+build behind ONE switch (a) crowns under 4-6 px as one tone lit on the sunward side (the gust block without the band;
+vGust.z's lit share is there for it), (b) crowns of 15-30 px at 150 m with fewer, bigger strokes so each tree is one
+mass with a lit and a shaded side (first idea: read a coarser atlas level there, which doubles a stroke on the screen,
+with the two light steps; the silhouette stays smooth by its cover), (c) a glade or two where the stand thins; if it
+names C's canopy dabs, give C the one-tone rule. Scratch worktrees removed, lab closed. Before that: THE GUST BANDS ON THE FAR CROWNS: F accepted 150 m;
+for 600 m F picked (a): under a band a crown under about 4-6 px is ONE tone (the tree's colour stepped paler, at the
+crown's mean light), fading in over 4-10 px of crown width. BUILT and pushed (dormant until F's binding PHYS.uPhysGust,
+look-director 43540c5, is merged here). SEEN in the scratch merge `gw` (trees-far + design-weather d2f4277 + D's two
+patches, never pushed): 600 m patches quieter and unified, not paler on the mean (V 0.67 -> 0.66); asked F how far to
+raise the tone toward the cap. F's audit finding 1 (the whole wood confetti from the air: one tone for EVERY crown under
+4-6 px) is proposed to the coordinator; the code is shaped for it (the band is one input) but NOT built until the
+coordinator gives it a lane. Before that: THE FAR CROWNS IN D'S GUST BANDS built and pushed,
+DORMANT until F's binding (render/shared.js PHYS.uPhysGust): render/impostor.js GUST (per tree, read once at its foot,
+each tree at its own threshold 0.15 + 0.45 seed, the ground's pale cooler step; ?gustbands=1 or ?wx2=1 from the address),
+flora.setImpGust, row 'far crowns: no gust bands' at 150 m. SEEN in a scratch merge with design-weather d2f4277 and D's
+two patches (gust held at 1.0): about 9 percent of the picture changes at 150 m and 600 m, turned crowns V +0.04 S -0.15
+(`A1_gust_*`); sent to F and D; not judged in motion. Waiting: F on the step's strength; F's audit. Before that: SMALL CROWNS ARE THE DEFAULT (`?impsmall=0` the old
+way), after F passed them with its colour fixes, and F signed off the real-branch pair (ea41746); look-director at 64f1742 merged into trees-far on the coordinator's
 word (8f3848d; the impostor.js conflict kept my azL line and added F's pcSummerTree line). SEEN on the real branch,
 phone settings, autumn wood 15.4 h, roof on (`A1_small_default_*`): 1 km, the impostor zone hue 92 S 0.36 V 0.56 with
 ?impsmall=0, hue 85 S 0.46 V 0.68 by default, C's roof past the reach hue 77 S 0.46 V 0.74; 150 m V 0.48 -> 0.51,
@@ -508,6 +830,99 @@ it the same way. SEEN at the phone's settings, autumn wood 16.8 h: under v39's l
 is 0.30 of 255 at 5 m and at 10 m (0.31 with `?light=old`, as before the merge); the new light itself moves the
 picture by 1.7, so the wood follows it; `?light=old&trees2=0` is pixel-identical to the still before the merge. Stills
 `A2_*-v39_*`. (The cards' own program, `CARD_FRAG`, does not take the one light: cards are dropped.)
+
+**THE PINES: PASSED BY THE LOOK DIRECTOR ('pines2', 24 Nov) AND NOW THE DEFAULT; `?pines=0` is the old way.** After the
+ruling: the spruce budgeted by bough ONLY in its middle form (the near spruce as approved), the 2.2 growth from 10 m and
+the 3 px floor, the needle mass held at V >= 0.24 from 20 m (median 0.231 against 0.169 at 20 m, seen); 3.0 refused.
+Stills `A2_pines2_*`. +2,934 triangles at the landing. A denser far spruce (baked from a by-bough tree) is for A1, after
+A1's crown masses; F raises it. Both needle blocks of PROP_VERT sit inside `#ifdef PC_OIL`: the watercolour game is
+untouched. (24 Nov, late: A1 asked what that bake needs; told: the middle form spruceGeometry(seed, 1, needleTop) with
+its needles grown 2.2 and floored at V 0.24, as the middle spruce is at 30 m.)
+
+**NEAR LEAVES AS SHARDS (`?nearleaf=1`, OFF by default; the look director's audit 2, R3.6, `crop_leafcards_foot.jpg`).**
+BUILT on F's terms: a tall tree's leaf within 3.5 m of the eye shrinks about its own centre, to 0.55 at 1.0 m on a
+smoothstep from 3.5 m, whole and crisp, no fade; from 3.5 m out nothing changes (materials.js PROP_VERT `uNearLeaf`,
+flora.js `NEARLEAF`, set on the tall materials only; the uniform can be flipped live). In motion a leaf shrinks as the
+eye comes near: to be watched on the owner's device. SEEN (phone settings 1024 x 480 and 936 x 372): to the eye the
+pairs are the same; under a maple's crown from 1.5, 3 and 6 m the switch changes 490, 114 and 33 pixels (a handful of
+dark leaves nearest the eye), and in the stream views, autumn and summer, nothing beyond the frame-to-frame motion of
+the water (stills `A2_nearleaf_*`). WHY SO LITTLE: F's crop is the TOP LEFT OF THE SUMMER STILL `sum_foot_12.jpg`
+(300 x 140 at x2: matched to 4 of 255), a maple whose trunk is some 11 m off and whose crown reaches over the eye; F's
+build had design-water in it, which moved the river, and in this branch's world no tree stands within 11.5 m of that
+camera, so the view cannot be made again here. From the leaves' size in F's still (a maple's near leaf is built
+0.33 x 0.22 m, x 1.2 for the kind, x 0.7 to 1.3; fov 55 at 480 lines is 461 px to the radian): the few biggest pieces,
+50-85 px, are leaves 3 to 4.5 m off; most, 20-30 px, are leaves 7 to 15 m off that the THINNING has grown. The leaf
+thinning's start follows the picture's height (flora.js: ts = range scale x picture height / 1080, never under half):
+at 480 lines, the audit's size, a near tree thins from 6.5 m (0.24 x 90 x 0.3) and grows each kept leaf 1.3 times at
+10 m and 1.65 at 15 m; on a picture 720 to 1440 lines tall it would thin from about 8.6 to 13 m (worked out from the
+code, not rendered). So the audit's near leaves at 7-15 m are larger than a phone at full size shows them. The maple's
+near leaves already have six corners (kitbuild.js leafCards `round`): F's option (2) is in place for it.
+F'S RULING (24 Nov, late): the owner's phone DRAWS 1028 x 480 or 936 x 372 in the oil look (LOOK-AUDIT.md), so the
+480-line picture, thinning growth included, IS what the owner sees and approved ("crisp flat leaf pieces"); the shards
+finding is F's, not the owner's, and is not pushed over the owner's word. Done on that ruling (9b778fd): (B) ?nearleaf
+reaches 5 m (0.55 at 1.0 m, smoothstep to 1.0 at 5 m); (C) `?leafgrow=1`, AN OPTION FOR THE OWNER: a thinned
+broadleaf's kept leaf grows at most 1.15 times within 15 m of the eye (today up to 1.65 at 15 m), back to today's by
+25 m, before the near tree hands over at 27 m (`uLeafGrow`; the needle kinds untouched; `?leafgrow=<1 to 2.4>` another
+most). SEEN, the shader compiles (103 tree materials, no program failed), one page, the switches flipped live, a maple
+from 8 m with its crown over the eye, summer noon, 1024 x 480 (`A2_nearleaf_leafgrow_maple8m_*`, A none, B nearleaf,
+C leafgrow): C clearly smaller leaves with more sky and branches between them across the crowns 6 to 12 m off
+(114,140 pixels, mean 7.6 of 255); B close to A, the nearest overhead pieces a little smaller (13,227 pixels, mean
+0.85, within the 64,382 / 2.1 that two grabs of the same state differ by as the leaves move in the wind). Neither
+goes default without the owner; the coordinator can put C to the owner on a phone check. F'S VERDICT (24 Nov):
+B no visible gain, keep it off and stop there; C a clear gain ("small separate dabs with the sky between them"), F
+recommends it to the coordinator, who sends it to the owner for a side-by-side phone check; OFF until the owner says.
+
+**THE CROWNS UNDER A STORM (`?stormleaf=1`, OFF; the coordinator after F's storm light, look-director e2b9c14, which
+steps the land a level down under a storm and leaves the crowns glowing).** MEASURED in the gallery under `wx=storm`
+(autumn stream, 1024 x 480): uStorm 0.9, overcast (uWx.x) 1.0, the light curve (uOilAir.z) 1. A FIRST TRY (the
+leaf's level taken a whole step down, 758824a) changed 10,204 pixels by at most 24 of 255, nothing to the eye: under
+that storm a lit leaf's level is already about 1.4, so it is painted almost wholly in the foliage shade
+(`pcShadeLeaf`), and that shade is the fair-weather one, a saturated red for an autumn leaf that does not know the
+weather; the land at the same levels takes pcTone's glaze and deep wash, a cool grey. (The first commit's reason,
+"a lit leaf stays at the local level", was wrong.) NOW: under a storm a crown is painted as the land is, a leaf's
+level held to the glaze (1) at a full storm and its shade the land's glaze and deep wash at its level instead of the
+foliage shade (`materials.js PROP_VERT uStormLeaf`, `flora.js STORMLEAF`); no storm, the same picture to the bit.
+The bark already goes through the land's paint (pcLit, pcLevel, pcTone). Its own switch, so it does not hang on F's
+uLookS (not in look-proto yet). SEEN on the merged branch (f281556; the shader compiles, 85 tree materials, no
+program failed), one page under `wx=storm`, autumn noon, 1024 x 480, the switch flipped live, two grabs of one state
+identical: a maple from 9 m (`A2_stormleaf_maple9m_storm_A_over_B.jpg`): the crowns from glowing red and orange to a
+muted plum-maroon in the storm's light, 31.9 per cent of the picture, the changed pixels' V median 0.32 to 0.28 and S
+0.53 to 0.34 (mean colour 0.33, 0.19, 0.18 to 0.28, 0.20, 0.23); the stream view (the merge moved the river: only far
+trees in it) 0.8 per cent. Stills of the first try kept (`A2_stormleaf_first-try_*`). Fair weather NOT rendered on this
+build: unchanged by construction (uStorm 0 skips the step). OFF until F passes it. A HALF STRENGTH (`uStormLeaf` 0.5,
+not yet a switch of its own) for F to compare: the reds kept but quieter, 25.5 per cent changed, V 0.34 to 0.32, S
+0.46 to 0.43 (`A2_stormleaf_maple9m_storm_A_half_full.jpg`: today, half, full). On the same crown pixels: today S 0.53,
+half 0.45 (warm hue p90 18 deg: the oranges kept), full 0.34 (3 deg: gone). PASSED BY F AT HALF (24 Nov): half keeps the
+reds and the rust and amber told apart, quieter and in the storm's light. `?stormleaf=1` is now 0.5 of the land's paint
+at a full storm (`?stormleaf=<0.3 to 1>` another share). OFF behind its own switch until look-director e2b9c14 (F's
+`?stormlight`, uLookS.x) is in look-proto (v39.4); then it follows that one switch (ON by default with F's).
+The address switch SEEN to work (a page opened with `&wx=storm&stormleaf=1`, before the value went from 0.6 to 0.5):
+the 38 tall-tree materials took the value, no other material, no program failed, no console error.
+FOR v39.4 (when tying to uLookS.x): take A1's ramp for the far crowns (trees-far c5ef26a, impostor.js stK =
+smoothstep(0.15, 0.6, uStorm) * uLookS.x * 0.5), so near and far crowns step down together at the hand-over in a
+middling storm (today's kSt = uStorm * 0.5 / 0.9 is 0.33 at uStorm 0.6 where A1's is 0.5; both 0.5 at a full storm). A1
+AGREED (24 Nov); A1's far side has ?impstorm= (0 to 1, default 0.5) and A1 will say if F moves it, so ours follows.
+THE FAR SPRUCE: F chose A1's D, the NEAR spruce baked with the V 0.24 floor (default on trees-far 2729f6a); spruce.js
+needs no needleTop: 2.
+
+**MERGED look-proto v39.3 (87053ed, pull request 46, the pines live) into trees-near: f281556**, clean, nothing
+doubled; unit 328, world 124, physics 449 pass.
+
+**THE PINES AS POLES (24 Nov, the coordinator's urgent check and the first cure, `?pines=1`).**
+Not the split: on v39.1 the poles are the same with the one program (0.2 of 255; stills `A2_pines-v391_*`), and every
+leaf of every kit is identical with and without trees2 (Node). In the autumn wood the 'tall pines' near the camera are
+SPRUCES (no tall pine within the loaded patches): the spruce kit shares its needle budget out by limb length, so 685 of
+its 880 cards are in its lower half and its top is sparse (the middle form has whole tenths empty); behind the maples
+only that top shows. THE CURE (materials.js PROP_VERT `uNeedle`, flora.js `NEEDLE_KITS` tallpine and spruce,
+`_leafLod`, `setNeedles`; row 'pines: needles kept wide at range' in bench=trees): from 10 m out a needle card grows
+about its centre up to NEEDLE_FILL (2.2; `?needlefill=` to judge another) at 30 m; a needle is kept at least 3 px across;
+the needle kinds are thinned to at least 45 / 60 per cent (near / middle) instead of 20 / 35. SEEN (gallery, autumn wood,
+936 x 372 tier 1, the same spruce at 20, 40, 60 m, the switch flipped on one page): the spruces gain dark needle
+sprays up their stems and tufts at their tips; at 40 m still a pole with tufts rather than a mass (the kit's top is
+sparse); with ?needlefill=3 the tops read darker, but the low whorls seen between the maples' trunks become big dark
+spiky shapes. Triangles +2,834 at the landing (Node). The default is the picture before to the pixel. For F: stills
+`A2_pines_*` (A off, B on) and `A2_pines-fill3_*`. If a true needle mass is wanted at 40-60 m, the spruce kit's budget
+by limb COUNT rather than length (a denser top) is the next step: it changes the near spruce too.
 
 **ON FOOT TO UNDER 33 ms (the coordinator's job, 24 Nov, after the ground from the air was found to hold no 30 ms:
 the v38.2 table had the whole 400 m frame at 17.9 ms with impostors, ground included).** DERIVED from the phone's own
