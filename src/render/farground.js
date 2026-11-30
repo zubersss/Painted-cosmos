@@ -49,6 +49,19 @@ export const CANOPY_DEBUG = (() => { try { return new URLSearchParams(location.s
 // ?farshadow=1 (A1's far crowns' shadows, render/shadow.js FAR_SHADOW on trees-far; the same rule read here): the canopy's
 // dabs read the shadow map too (PC_FAR_SHADOW in pcCanopyAt). Off by default.
 export const CANOPY_FARSHADOW = (() => { try { const v = new URLSearchParams(location.search).get('farshadow'); return v === '1' || v === 'true'; } catch (e) { return false; } })();
+// THE PHONE'S CUTS (the coordinator, 30 Nov: the owner's phone linked the whole slimmed ground and ran it "horribly slow",
+// at its lowest tier). ?far1layer=1: beyond about 60 m one ground layer of dabs (the finest) and the fallback under it,
+// not two (PC_FAR1, materials.js main). ?can1=1: the painted canopy in one dab size, not two (PC_CAN1). Each is compiled
+// in only when its switch is named (=1 on, =0 compiled in but off, for a same-page pair) or when the speed test runs
+// (?bench=foot; and ?bench=air for the canopy), where its row asks it the other way from how the run started; with
+// neither, not one instruction. PHONE_U holds the two uniforms every ground material shares, which the rows turn.
+const _pq = (() => { try { return new URLSearchParams(location.search); } catch (e) { return null; } })();
+const _pb = _pq ? String(_pq.get('bench') || '') : '';
+export const FAR1 = !!_pq && _pq.get('far1layer') === '1';
+export const CAN1 = !!_pq && _pq.get('can1') === '1';
+export const FAR1_IN = !!_pq && (_pq.has('far1layer') || _pb === 'foot');
+export const CAN1_IN = !!_pq && (_pq.has('can1') || _pb === 'foot' || _pb === 'air' || _pb.startsWith('air,'));
+export const PHONE_U = { uFar1On: { value: FAR1 ? 1 : 0 }, uCan1On: { value: CAN1 ? 1 : 0 } };
 
 // THE VERTEX SHADER'S PART: the stand rides in the far wash's spare byte (patchgen.js), morphed as everything else is.
 export const CANOPY_VERT_DECL = /* glsl */`
