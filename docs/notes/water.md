@@ -395,7 +395,9 @@ THE CUTS (bits of one uniform, uWCut; compiled in with ?wcut= or ?bench=water, e
   the lake 1024 changes 4,646 px over 12 levels against a drift of 501 -- the strokes shift, the far water keeps its
   broken strokes, not glassy (water-cuts/wcut-1024-lake-40m-ab.jpg); low over the lake and at the shore everything is inside
   the drift. 256 and 512 cannot show in that weather (the far-sea strokes need a sea over 3 cm, the streaks a gale): they
-  only ever drop work there, and change nothing here.
+  only ever drop work there, and change nothing here. F PASSED all three for the phone rows (05:15): 1024 keeps the far
+  lake's broken strokes, the noise ripples are the stand-in asked for; 256 and 512 accepted unseen. If the owner ever sees
+  a far reflection go flat on the phone, 1024 is the first suspect.
 - PROGRAM SIZE (29 Nov, after v396's merge; r2 tools/shadercount, instructions after inlining): the water program 4,588
   without the cuts (v37's), 4,687 with ?wcut=1 (the three cuts: +99), 4,806 with ?bench=water (the cuts and the three
   pricing rows: +218). The pricing rows compile in only with ?bench=water (PC_WCUT_PRICE), so a ?wcut=1 default carries +99.
