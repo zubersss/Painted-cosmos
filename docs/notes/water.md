@@ -633,7 +633,21 @@ Branch `water-bodies` = lane 0 + look-proto v37.1 + `origin/design-water` (W1's 
   checker, no grey sheet; the new sea still a paler, greyer blue than v37 (its colour, not its values; not asked).
   Sent to F for the pass on ?wsea (with ?farconwater=0).
   Scratch: `w2/meas3.py d4 n5 ... c7`, `w2/sheet4.py`, views `w2/views6s.json`, `w2/viewssv.json` (the 24-shot sweep).
-- NEXT: F's word on c7 (sent; F said it passes ?wsea if c7 shows what the knobs showed). After the pass: ?wsea proposed
+- **F PASSED c7 ON VALUES, EDGES AND 1 KM; THEN THE COLOUR (30 Nov):** F: the new sea a clearly paler, greyer blue than
+  v37 in every row; bring median S (HSV) within about 0.03 of v37's per row, deep strokes a true deep blue, lights a clean
+  pale blue, values held; tie the lift to how grey the stroke is, not to distance (the 1 km coast row was already over);
+  show the value numbers (a constant-V lift lowers L). Not the switch: without it the new sea was greyer still.
+  Sweep on knobs (wtT, uSL; `w2/satm2.py`, one sea mask per row; `w2/viewsgl.json`): floors S 0.46 body, 0.24 light,
+  0.72 deep at full amount overshot by 0.04-0.05; deep needed 0.78; holding luma raised V and broke the band (26.8).
+  COMMITTED water-sea 11102cc: body and lights 0.45 of the way to their floors, deep all the way to 0.78, never over
+  x1.5, at the same value, sea only inside PC_WSEA. CHECK RENDER `c8` (stills 30e4934, `sea-colour-*.jpg`), v37 / before
+  / now median S: 0.447 / 0.394 / 0.433, 0.429 / 0.392 / 0.436, 0.351 / 0.333 / 0.368, 0.357 / 0.309 / 0.353,
+  0.333 / 0.315 / 0.342 (within 0.03), 1 km coast 0.286 / 0.300 / 0.328 (0.042 OVER: water among the islands, where
+  v37's sea is lighter, V 0.78 against 0.71). Deep S at 1 km 0.567 / 0.469 / 0.593. Values unchanged (sd 0.153, p95
+  0.87, band 28.9). SEEN: bluer everywhere, deep blue not slate; at 150 m still lighter at sheet scale from the SHARE of
+  pale strokes (38 % against v37's 27 %), not their colour. Offered F: a shore fade (vShore) or a smaller body lift for
+  the coast row, and a near light-stroke share change; F's call.
+- NEXT: F's word on c8 (the coast row and the pale share). Was: F's word on c7 (sent; F said it passes ?wsea if c7 shows what the knobs showed). After the pass: ?wsea proposed
   as default with its phone bench row ("the sea on v37's paint", waterhooks.js) and a motion check on the owner's device;
   the coordinator's rule holds: no new per-pixel default until the phone's ?bench=foot rows are in.
   After the branches meet (the coordinator's call): the pool's pcThinLayer to W3's pcWStrokes, pcFallMilk and the FALL_
