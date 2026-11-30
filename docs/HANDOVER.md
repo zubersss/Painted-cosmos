@@ -484,7 +484,10 @@ These were given in chat over several days. They override `docs/BRIEF.md` where 
   soft far off. So: give the room to SHARPNESS (the ladder, v27), and buy more of it by cutting the script, not by
   cutting what is drawn. **Do not cut content for speed on this phone until a table says content costs something.**
 
-**THE OWNER, 30 Nov (latest): DO ALL THIS AUTOMATICALLY.** After "Merge" for pull request #52: *"For now on do all
+**THE OWNER, 30 Nov, about 18:30 (latest): PAUSE ALL WORK.** *"Pause all work before pausing give me a link to
+everything done merged"*. Every lane was told to commit, push and stop; nothing runs. Resume only when the owner says.
+
+**THE OWNER, 30 Nov: DO ALL THIS AUTOMATICALLY.** After "Merge" for pull request #52: *"For now on do all
 this automatically"*. A STANDING INSTRUCTION GIVEN IN THIS CONVERSATION (it renews item 41 for this session): when a
 version has passed its gate (the default game unchanged by pictures or by identical programs, the three suites,
 `tests/all.mjs --only static,unit`, the boots, and the phone as if on Adreno where the ground changes), the session
@@ -558,6 +561,13 @@ whether the performance work is one more version or a redesign.** Their own row 
 16.7 ms, exactly sixty: everything that is not a tree already runs at sixty.
 
 ## 3. State right now (update this before you stop)
+
+**STATE 30 Nov ~18:30 (first account): ALL WORK PAUSED BY THE OWNER. main is v39.5.7. Every lane was told to commit,
+push and stop. WHEN THE OWNER RESUMES: (1) the owner's foot table on v39.5.7 (?look=oil&canopy=1&bench=foot) decides
+which phone cuts become the phone's defaults (?sunonce ?far1layer ?can1 ?shaftlow ?farcon=0 ?wcut bits; ?seaonce is
+already on); (2) then v39.6 (v396 8b0da814) and v39.7 (v397 6add3f94), finished and proved, held for the phone's speed;
+(3) the owner's choices waiting: F's ?midlight and ?skymile (look-director 8c78437a), E-W2's new sea (?wsea=1 with
+?farconwater=0). The lanes' heads are in the log (30 Nov).**
 
 **STATE 30 Nov ~18:20 (first account): main is v39.5.7 (pull request #53, b7d8ffe: v39.5.6 + the sea map read once a
 pixel in the water, the same picture, fewer reads; shipped automatically under the owner's standing instruction).
