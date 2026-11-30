@@ -567,3 +567,16 @@ the owner first. Not started.
   water-phone; the bench rows kept both ways) and is running ?bench=foot end to end headless. FOR THE RECORD, the
   coordinator's "high river frame": /gallery.html?body=earth&biome=autumn_woodland&time=15.4&cam=high&yaw=145.6&pitch=-13.4&t=0&ui=0&quality=1&look=oil
   at 936x372 (use it for any proof against the coordinator's gates).
+
+## State at 06:40, 30 Nov
+
+- Passed since 04:45: W3's ?wlace (the far lace as its mean past a distance, 6 m fade; may add little now that the
+  far lace under 2 px is skipped free; the bench decides); E's three water cuts for the phone (256 far swell past
+  260-340 m, 512 no gale streaks, 1024 no per-pixel waves past 150 m on calm water, the far mirror kept broken by the
+  paint's own ripples: seen at 40 m over the lake). C's ?marshfields v2 kept (no shader cost), the meres and the fields
+  to go together as one switch later; calming the strokes' hue on the wetland waits for the owner's foot table.
+- FOR ANYONE JUDGING SEA STILLS (E-W2): in the gallery with t=0 the sea's stroke direction follows physics' live wind
+  and jumps to the settling wind each update (5.3 degrees between two moments of one page): two sea stills are only
+  comparable if taken at the same point after the load. In the game it eases over 40 s. For the owner's motion check:
+  watch whether the sea's strokes swim or pivot when the wind veers.
+- Waiting: the owner's ?bench=foot table on branch speed; W3's fix for the sea's hard stroke edges.
