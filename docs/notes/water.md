@@ -647,7 +647,36 @@ Branch `water-bodies` = lane 0 + look-proto v37.1 + `origin/design-water` (W1's 
   0.87, band 28.9). SEEN: bluer everywhere, deep blue not slate; at 150 m still lighter at sheet scale from the SHARE of
   pale strokes (38 % against v37's 27 %), not their colour. Offered F: a shore fade (vShore) or a smaller body lift for
   the coast row, and a near light-stroke share change; F's call.
-- NEXT: F's word on c8 (the coast row and the pale share). Was: F's word on c7 (sent; F said it passes ?wsea if c7 shows what the knobs showed). After the pass: ?wsea proposed
+- **F ON c8 (30 Nov):** colour PASS; the 1 km coast row ACCEPTED as it is; the pale share at 150 m to be taken, near only.
+  Sweep (`w2/viewsq.json`, `w2/paleq.py`): the light threshold +0.06 / +0.12 near: strait pale 34.0 / 26.8 % (sd 0.145 /
+  0.140); raising the lights' S as well took it to 5.8 % only by over-saturating the lights (0.29): not used.
+  COMMITTED water-sea a6d6b55: near only (full to 250 m, gone by 420 m) threshold +0.09, near lights x1.03 (cap 0.90), near
+  deep x0.96. CHECK `c9` (pair 88b122f, `sea-pale-pair-150m-v37-before-a6d6b55.jpg`), v37 / before / now: pale strait
+  26.5 / 37.7 / 27.8 %, coast 29.8 / 33.2 / 28.5 %; strait sd 0.147 / 0.153 / 0.157, p95 0.88 / 0.87 / 0.88; median S
+  0.447 / 0.433 / 0.447; the far four rows unchanged to the third place.
+- **PROPOSAL: THE NEW SEA AS DEFAULT (?wsea=1 together with ?farconwater=0), for the coordinator (30 Nov).**
+  WHAT A PLAYER SEES: the sea and the water at its level painted in W3's strokes, as rivers and ponds already are, with
+  the sea's values, colour and near light share of this lane; the far local contrast leaves the water out (F's switch).
+  STATUS: passed by F step by step (150 m and 400 m edges; the far mosaic; values, c7; colour, c8; pale share, c9).
+  WHAT FLIPS (two lines on two branches, the coordinator's call): `src/data/mode.js` (water-sea) `W.wsea` default 0 to 1;
+  `src/render/post.js` (look-director-speed 1f99db0, F's) FARC_NOWATER on whenever the sea's paint is on unless
+  ?farconwater=1. ?wsea=0 stays the way back to v37's sea. The two must ship together.
+  COST (r2's tools/shadercount, the water program on the phone-settings gallery page): default 7,826 instructions,
+  unchanged by every step of this lane (identical text after the preprocessor); with ?wsea 9,022 (+1,196, +15 %, loops 9
+  to 22), of which this lane's values, colour and pale step +125 (8,897 before them). Far under the ground's ~19k Adreno
+  ceiling. NOT MEASURED ON A PHONE: its frame time there is unknown.
+  THE PHONE ROWS: `?look=oil&wsea=1&farconwater=0&bench=water` (or the foot table, ?bench=foot, whose water views come
+  last): row "the sea on v37's paint" at the sea shore (waterhooks.js; the sea switched back to v37's paint at run time in
+  the same page) against that view's "as set" row is ?wsea's own cost there. By the coordinator's rule no new per-pixel
+  default before the owner's ?bench=foot rows are in; target about 30 fps (33 ms) on the phone.
+  THE MOTION CHECK on the owner's device (no still can show it): over the strait at 150 m and 1 km, turning slowly: do the
+  sea strokes swim or pivot as the wind veers (the direction eases over 40 s in the game; the gallery's frozen clock jumps
+  it); do the far edges crawl or stair-step in motion; do the strokes turn with the camera at a grazing look; do the near
+  light strokes flicker.
+  KNOWN AND ACCEPTED BY F: 1 km spread about 0.10 against v37's 0.124 (aerial perspective, no checker, no grey sheet); the
+  1 km coast row's S 0.042 over v37 (v37's water among the islands lighter); at sheet scale v37 reads a deeper blue from
+  its narrow striped strokes against the new broad ones.
+- NEXT: F's word on c9; then send the proposal above to the coordinator (copy F, E). Was: F's word on c8. Before: F's word on c7 (sent; F said it passes ?wsea if c7 shows what the knobs showed). After the pass: ?wsea proposed
   as default with its phone bench row ("the sea on v37's paint", waterhooks.js) and a motion check on the owner's device;
   the coordinator's rule holds: no new per-pixel default until the phone's ?bench=foot rows are in.
   After the branches meet (the coordinator's call): the pool's pcThinLayer to W3's pcWStrokes, pcFallMilk and the FALL_
