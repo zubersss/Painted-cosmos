@@ -1038,7 +1038,10 @@ export function createWorld(scene) {
       const gold = lowSun * active.bu.uDayness.value * (1 - moon) * (1 - ov) * goldK;
       const L = active.bu.uLight.value;
       OIL.uShaftC.value.set(L.x * L.x, L.y * L.y, L.z * L.z).lerp(_ct.set(1.0, 0.82, 0.50), 0.75 * gold);
-      SHADOW.shaft = moon > 0.5 ? 0 : (0.55 + 0.45 * lowSun);
+      // (?shaftlow=1, the phone's candidate, 30 Nov: the light in the air only while the sun is low, fading out as it climbs
+      // past about 30 degrees and gone from about 60: the shafts were weakest at a high sun anyway, and where this is 0 the
+      // post pass skips its whole march on a uniform. Off: as it was.)
+      SHADOW.shaft = moon > 0.5 ? 0 : LOOK.shaftLow ? lowSun : (0.55 + 0.45 * lowSun);
     }
     for (const o of scene.children) {
       const kind = o.userData && o.userData.pcCaster;
