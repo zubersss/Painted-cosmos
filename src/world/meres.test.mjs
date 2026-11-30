@@ -11,7 +11,7 @@ import { execFileSync } from 'node:child_process';
 import { MODE, overlayOil } from '../data/mode.js';
 import { LOOKS } from '../data/looks.js';
 MODE.oil = true; overlayOil(LOOKS);
-const { getSurface, makeSample, NOLQ, setMeres } = await import('./surface.js');
+const { getSurface, makeSample, NOLQ, setMeres, setMarshFields } = await import('./surface.js');
 
 const S = getSurface('earth');
 const wi = S.biomes.findIndex((b) => b.terrain === 'wetland');
@@ -95,4 +95,18 @@ test('the switch off leaves the world as it was, to the bit (PC_MERES_PROOF=1)',
     for (const k of F) { f32[0] = o[k] || 0; hsh = Math.imul(hsh ^ u32[0], 16777619) >>> 0; }
   }
   assert.equal(hsh.toString(16), 'aa5d7220', 'recorded on farview before the switch was written');
+});
+
+test('the marsh in fields (?marshfields=1): two tones one value step apart, nothing off the wetland moves', () => {
+  const F = ['h', 'lq', 'r', 'g', 'b', 'r2', 'g2', 'b2'];
+  setMarshFields(false);
+  const off = DRY.map((p) => { S.sample(p[0], p[1], p[2], o, true); return F.map((k) => o[k]); });
+  setMarshFields(true);
+  const on = DRY.map((p) => { S.sample(p[0], p[1], p[2], o, true); return F.map((k) => o[k]); });
+  // (the wetland's land, off the pools: how much lies in the ochre fields, by the wash's value)
+  let hi = 0, n = 0;
+  for (const p of WET) { S.sample(p[0], p[1], p[2], o, true); if (o.lq !== NOLQ && o.lq > o.h) continue; n++; if (Math.max(o.r, o.g, o.b) > 0.70) hi++; }
+  setMarshFields(false);
+  assert.deepEqual(on, off, 'a point off the wetland is the same with the fields on');
+  assert.ok(hi / n > 0.3 && hi / n < 0.7, 'the ochre fields take ' + (hi / n).toFixed(2) + ' of the land');
 });

@@ -26,6 +26,12 @@ const GLADES = (() => { try { const v = new URLSearchParams(location.search).get
 // _generic). In Node it is off unless PC_MERES=1 is set (for the tests that must run with it on).
 let MERES = (() => { try { return new URLSearchParams(location.search).get('meres') === '1'; } catch (e) { try { return process.env.PC_MERES === '1'; } catch (e2) { return false; } } })();
 export function setMeres(v) { MERES = !!v; }      // (tests only)
+// THE MARSH IN FIELDS (the look director's step (C) for the far land; ?marshfields=1, OFF by default): the misty wetland's
+// land between the meres laid in a few larger fields of two tones one value step apart, reed ochre and wet olive, with
+// crisp ragged edges, in the near wash and the far colour alike (wetland recipe in _generic). Off in Node unless asked.
+let MARSH_FIELDS = (() => { try { return new URLSearchParams(location.search).get('marshfields') === '1'; } catch (e) { try { return process.env.PC_MARSHFIELDS === '1'; } catch (e2) { return false; } } })();
+export function setMarshFields(v) { MARSH_FIELDS = !!v; }      // (tests only)
+const MARSH_OCHRE = dilute(mixc(pig('yellowOchre'), pig('oliveGreen'), 0.4), 0.22), MARSH_OLIVE = dilute(mixc(pig('oliveGreen'), pig('viridian'), 0.2), 0.16);
 
 const _cf = {};
 
@@ -999,6 +1005,14 @@ class Surface {
     let tt = clamp(t + v, 0, 1);
     if (tt < 0.5) { set3(b, pal.low); mix3(b, pal.mid, tt * 2); }
     else { set3(b, pal.mid); mix3(b, pal.high, tt * 2 - 1); }
+    // (THE MARSH IN FIELDS, ?marshfields=1, the oil look: from a mile the land between the wetland's pools was a busy
+    // mosaic of small strokes in many pale tones, SEEN in the mile survey; the look director: a few larger fields with ONE
+    // value step, crisp edges, no blur. A field of about 170 m, its edge ragged by a 45 m noise, chooses reed ochre (V
+    // 0.79) or wet olive (V 0.62); the wash under it keeps a fifth of its own say)
+    if (MARSH_FIELDS && MODE.oil && k === 'wetland') {
+      const fn = A.n3(X / 170 + 5.0, Y / 170 - 2.0, Z / 170 + 8.0) + 0.25 * C.n3(X / 45 - 3.0, Y / 45 + 6.0, Z / 45);
+      mix3(b, fn > 0 ? MARSH_OCHRE : MARSH_OLIVE, 0.8);      // (one or the other, whole: the edge as crisp as the samples)
+    }
     // a second and third wash laid in patches over the first (looks.js `t.patch`: lichen on
     // basalt, moss on an island's top, frost drifts on ice): the ground's own handwriting,
     // near (a few metres) and middle (tens of metres), before form and frost are laid in
