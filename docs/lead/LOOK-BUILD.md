@@ -580,3 +580,20 @@ the owner first. Not started.
   comparable if taken at the same point after the load. In the game it eases over 40 s. For the owner's motion check:
   watch whether the sea's strokes swim or pivot when the wind veers.
 - Waiting: the owner's ?bench=foot table on branch speed; W3's fix for the sea's hard stroke edges.
+
+## State at 11:00, 30 Nov (the new sea, ?wsea)
+
+- THE FAR SEA'S HARD EDGES: W3 fixed the stroke picker and the cells' edges (water-paint b3a0bd7, 8791c7b); 1 km closed
+  by leaving water out of the far local contrast: ?farconwater=0 (look-director-speed 1f99db0, post.js, define
+  PC_FARC_NOWATER). The far contrast is an unsharp mask made for the land; on water it only hardened stroke edges.
+  RULING: ?wsea and ?farconwater=0 go TOGETHER. Hard edges now (W3's measure, lower softer): 40/47/43/51/32/42 against
+  v37's 49/46/49/52/37/47.
+- THE SPREAD: leaving the far contrast off water flattened the sea (strait 150 m sd 0.147 to 0.118). RULING: restore the
+  spread in the paint, not by the far contrast; E-W2 did (water-sea 54785bb): strait 150 m sd 0.153 p95 0.87, band
+  28.8, 1 km 0.104 (v37 0.124, accepted: v37's figure carries the far contrast's push, and a calmer sea at a mile is
+  aerial perspective). Seen: no checker, no mosaic.
+- LAST STEP ASKED: the new sea reads a paler, greyer blue than v37 in every row (its values match; its saturation does
+  not). Asked E-W2 for median S within about 0.03 of v37's per row, deep strokes a true deep blue, lights a clean pale
+  blue. Then ?wsea passes from my side; the default waits for the phone's rows and a motion check (strokes swimming or
+  pivoting as the wind veers). Program cost with ?wsea: 10,101 against the default water's 8,433; on the phone the sea
+  may stay on v37's paint (E-W2's bench row, water-sea a1872d1).
