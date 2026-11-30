@@ -55,6 +55,10 @@ v39.5.4 merged (5948130). The owner's Adreno phone refused the ground at 19.2k (
   default after the water lead's one-water check. The next lever, calming the strokes' hue on the wetland's land past
   about 300 m, is shader work: PARKED until the owner's foot table is in, then behind a switch, counted, far colour
   only if it can be.
+- THE SHORT UNIFORM LIST for the water patches: MEASURED not worth it (on foot 5.6 water draws a frame x 58 uniforms,
+  about 25 microseconds a frame by the ground's own measure), dropped, nothing pushed. The ground's (A2's item) is live.
+- STANDING BY for the owner's ?bench=foot table (the coordinator sends what it says about the ground). Only work that
+  makes the phone's frame cheaper until then.
 - Waiting: the boulders with B (PROP_FRAG is shared paint; the coordinator's leave).
 
 **STATE (25 Nov, after midnight): THE MILE SURVEY** (the coordinator's item 2; sheets in docs/shots/painter/farview/
