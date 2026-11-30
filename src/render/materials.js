@@ -1981,12 +1981,17 @@ void main() {
       // them. PHYSICS' sea map round the player bends the waves toward a shore with no limit (refraction, which its waves
       // need), and from 1 km its bend laid the strokes in rings round a bay and in swirls along a coast (E-W2's 1 km sheet).
       // The cap is the paint's own, on the sea only (oS); the map is left as it is.
+      // AND NO FAN FROM THE AIR (the look director, 30 Nov: "not thin curving lines across the whole bay"): from about a
+      // kilometre a narrow bay is a hundred pixels across and the turn toward its shores changed faster across it than a
+      // stroke can follow, so each stroke's rows bent with it into thin curving lines fanning across the bay (E-W2's scratch
+      // test: with still water forced there nothing changed, with the strokes held to the wind's own way the fan went). So
+      // the turn is eased out from 600 m to 1.2 km from the eye; nearer, the strokes still turn round a headland as before.
       {
         vec3 D0 = pcPhysWaterDir(uPhysWaterDir); D0 -= up * dot(D0, up);
         if (dot(D0, D0) > 1e-12 && oS > 0.0) {
           D0 = normalize(D0);
           float a0 = atan(dot(cross(D0, D3w), up), dot(D0, D3w));
-          a0 = mix(a0, clamp(a0, -0.61, 0.61), oS);
+          a0 = mix(a0, clamp(a0, -0.61, 0.61), oS) * (1.0 - smoothstep(600.0, 1200.0, dist));
           D3w = D0 * cos(a0) + cross(up, D0) * sin(a0);
         }
       }
