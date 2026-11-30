@@ -534,11 +534,18 @@ export function attachBench(pc) {
         if (priced && all) for (const [b, nm] of [[K.noMarch, 'water: no reflection march'], [K.noWaves, 'water: no waves per pixel']]) out.push([pre + nm + sfx, put(m0 | b), back]);
         return out;
       };
+      // THE SEA READ ONCE (render/materials.js SEA_ONCE_GLSL, ?seaonce; the coordinator, 30 Nov): a define, so the row builds
+      // every water program again the other way from how the run started, and back ('program': calm() waits for both). On a
+      // phone whose driver already merged the sea map's repeated reads, the two read the same.
+      const SO1 = !!(M0w && M0w.water && M0w.water.seaonce);
+      const soSet = (on) => () => { for (const m of mats(/^pc-water/)) { if (on) m.defines.PC_SEA_ONCE = 1; else delete m.defines.PC_SEA_ONCE; m.needsUpdate = true; } };
+      const soRows = (pre, sfx) => (M0w && M0w.water ? [[pre + (SO1 ? 'sea map read at every call' : 'sea map read once') + sfx, soSet(!SO1), soSet(SO1), 'program']] : []);
       for (const view of ['bank', 'shore', ...Object.keys(WV).filter((k) => WV[k].place)]) {
         waterRows.push([AS + ', ' + view + ' view', () => goView(view), null, { alone: true }]);
         waterRows.push([view + ' view: no water drawn', () => show(/^pc-water/, false), () => show(/^pc-water/, true)]);
         for (const r of extra) if (r && r.view === view) waterRows.push([view + ' view: ' + r.name, r.on, r.off]);
         if (view === 'bank') waterRows.push(...wcRows(view + ' view: ', '', true));
+        if (view === 'bank') waterRows.push(...soRows(view + ' view: ', ''));
       }
       // (from 400 m, 45 degrees down, at the landing: the air table's own place, where 'no water drawn' saved at least 4.2 ms;
       //  then down again, the landing's own place kept for what follows)
@@ -546,6 +553,7 @@ export function attachBench(pc) {
         waterRows.push([AS + ', 400 m up, 45 deg down', async () => { foot = null; await goView(); await lift(400, 45); }, null, { alone: true }]);
         waterRows.push(['no water drawn (400 m up)', () => show(/^pc-water/, false), () => show(/^pc-water/, true)]);
         waterRows.push(...wcRows('', ' (400 m up)', true));
+        waterRows.push(...soRows('', ' (400 m up)'));
         waterRows.push([AS + ', down from 400 m', async () => { await land(); foot = null; }, null, { alone: true }]);
       }
     }
