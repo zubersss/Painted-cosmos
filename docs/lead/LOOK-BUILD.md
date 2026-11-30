@@ -604,3 +604,35 @@ the owner first. Not started.
   v37's narrow level stripes against the new sea's broad slanting patches. E-W2 writes the proposal with both side by
   side, ?wsea=0 the opt-out, the phone's bench row, the size (9,022 with ?wsea against 7,826 default, measured 30 Nov after W3 slimmed the program; earlier 10,101 vs 8,433 were older counts) and the motion check. Waits for the
   owner's foot table.
+
+## HAND-OVER at the owner's pause (00:00, 1 Dec)
+
+The owner has paused all work (the coordinator, 30 Nov 23:50). Nothing is running; both branches are committed and
+pushed. To resume, read this section first.
+
+BRANCHES OF MINE
+- look-director (HEAD of this file): ?midlight (the lit middle distance, darks held; accepted by the coordinator) and
+  ?skymile (the sky from a mile, step 10; good enough for the owner). Both OFF, compiled only when on (PC_MIDLIGHT,
+  PC_SKYMILE). Counts on v39.5.4's ground/sky: +108 and +243. They go to the owner AFTER the ground question, as two
+  switches. Stills: build/midlight/midlight3_darksheld_*, build/skymile/skymile10_*.
+- look-director-speed (from look-proto dc353fa3, v39.5.5): ?sunonce=1 (ground 15,924 -> 15,632), ?shaftlow=1 (JS only),
+  the bench rows for those and for ?farcon=0, merged by the coordinator into branch speed (b39d015); then ?farconwater=0
+  (1f99db0, post.js, define PC_FARC_NOWATER): the far local contrast leaves water out. NOT yet merged into speed: it
+  goes WITH ?wsea (the new sea), see below. Stills: docs/shots/painter/look-director/speed/.
+
+PASSED AND WAITING FOR THE OWNER'S ?bench=foot TABLE (the coordinator's freeze on new per-pixel defaults)
+- ?wsea + ?farconwater=0 (the new sea): passed from my side (water-sea a6d6b55; proposal in docs/notes/water.md on
+  water-bodies 1d6c8f3; owner's side-by-side on water-sea 60e707c). Size 9,022 with it against 7,826. The owner chooses
+  between v37's narrow level stripes and the new broad slanting patches; motion check on the phone.
+- The runoff (?runoff=1: dry bed, storm runnel, runnel in sun): ready from the look's side (water-paint 30e555b).
+- C's ?crowndeep (yes to default), the meres + ?marshfields v2 (one switch later, after E's one-water check).
+- E's ?fwgold (already default in the oil look), W3's ?wcur, ?wflow, sun path 0.8 (all passed).
+- Phone cuts passed for the bench: E's mirror 128 (64 in reserve), 256, 512, 1024; W3's ?wlace; ?seaonce (now default
+  at the coordinator's word, 0 px).
+
+OPEN WHEN WORK RESUMES
+- The owner's ?bench=foot table decides the phone's settings (my three rows, C's, E's, W3's).
+- Reviews owed to me: B (ox-eye drifts at 8-16 m, the stone pair with my four conditions), A2 (near-eye shade, bush
+  leaves). C's next lever on the marsh fields (calm the strokes' hue past 300 m) waits for the table.
+- A note for anyone judging sea stills: in the gallery with t=0 the sea's stroke direction still follows physics' live
+  wind (two stills of one page differ unless taken at the same point after load); pin the clock before every grab.
