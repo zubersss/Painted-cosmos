@@ -45,6 +45,9 @@ export const CANOPY_DAB = (() => { try { const q = new URLSearchParams(location.
 export const ROCK_DEBUG = (() => { try { const v = +new URLSearchParams(location.search).get('rockdebug'); return isFinite(v) && v > 0 ? v : 0; } catch (e) { return 0; } })();
 // ?canfloor=: the smallest a canopy dab may be, in pixels (2.6); 0 takes the floor out (for an A/B still).
 export const CANOPY_FLOOR = (() => { try { const q = new URLSearchParams(location.search); const v = q.has('canfloor') ? +q.get('canfloor') : 2.6; return isFinite(v) && v >= 0 ? Math.min(v, 12) : 2.6; } catch (e) { return 2.6; } })();
+// ?crowndeep=1 (the look director, after the lime at 150 m; OFF by default): the painted crowns' body and cap a step deeper
+// where the 3D trees stand among them, up to about 450 m (PC_CAN_DEEP in pcCanopyAt); beyond, as before
+export const CROWN_DEEP = (() => { try { return new URLSearchParams(location.search).get('crowndeep') === '1'; } catch (e) { return false; } })();
 export const CANOPY_DEBUG = (() => { try { return new URLSearchParams(location.search).get('candebug') === '1'; } catch (e) { return false; } })();
 // ?farshadow=1 (A1's far crowns' shadows, render/shadow.js FAR_SHADOW on trees-far; the same rule read here): the canopy's
 // dabs read the shadow map too (PC_FAR_SHADOW in pcCanopyAt). Off by default.
@@ -246,6 +249,14 @@ void pcCanopyAt(vec3 P, vec2 ch, float stand, float needle, vec3 floorC, float l
       float xr = 0.60; reg = 3;
       if (dot(dc, dc) < capR * capR) { xr = 0.80; reg = 2; }
       else if (along < mix(-0.20, -0.42, sunUp)) { xr = 0.42; reg = 4; }
+      #ifdef PC_CAN_DEEP
+        // (THE PAINTED CROWNS AMONG THE 3D TREES, ?crowndeep=1, the look director: at 150 m the painted crowns stood beside
+        // the 3D crowns, which carry their own inner shade, and read as a lime layer between them -- their bodies V 0.81,
+        // S 0.69 against the 3D crowns' V 0.58, S 0.55, MEASURED with ?candebug=1 as the mask. Where the 3D trees stand
+        // among them the body and the cap are laid a step deeper; from about 500 m, where the canopy alone carries the
+        // wood, as the look director passed it)
+        xr -= (reg == 2 ? 0.16 : reg == 3 ? 0.13 : 0.0) * (1.0 - smoothstep(400.0, 500.0, length(vView)));
+      #endif
       // (which way the piece of the crown faces the sky: its top fully, its flank half, chunks.js pcUp)
       pcUp = reg == 4 ? 0.55 : 0.90;
       // and the shadow of a taller neighbour on it (the crown on top itself is never taller than h: it is h)

@@ -21,14 +21,11 @@ import { bloomTint } from './bloom.js';
 // old woods): the oil look's woods open in WHOLE GLADES of grass between the stands, with a short ragged edge, instead of
 // thinning softly, the stands a little closer, never by the landing (forest recipe). Off in Node (no address: the tests).
 const GLADES = (() => { try { const v = new URLSearchParams(location.search).get('glades'); return v !== '0' && v !== 'false'; } catch (e) { return false; } })();
-// THE FLOOR INSIDE THE STANDS (the far view, the look director after the glades; ?standfloor=1, OFF by default): the wood's
-// floor between the crowns a step deeper and less acid, the glades as they are (forest recipe). Off in Node.
 // THE MERES (the far view, with the look director and the water's lead; ?meres=1, OFF by default): the misty wetland's
 // water gathered into a few large meres instead of a lace of small pools, the same share of water (wetland recipe in
 // _generic). In Node it is off unless PC_MERES=1 is set (for the tests that must run with it on).
 let MERES = (() => { try { return new URLSearchParams(location.search).get('meres') === '1'; } catch (e) { try { return process.env.PC_MERES === '1'; } catch (e2) { return false; } } })();
 export function setMeres(v) { MERES = !!v; }      // (tests only)
-const STAND_FLOOR = (() => { try { const v = new URLSearchParams(location.search).get('standfloor'); return v === '1' || v === 'true'; } catch (e) { return false; } })();
 
 const _cf = {};
 
@@ -517,15 +514,10 @@ class Surface {
     }
     const pz = smoothstep(-0.12, 0.34, nA(x * fp - 23.0, y * fp + 41.0, z * fp + 9.0) + (b.h - L) * 0.018 - 0.1) * smoothstep(7, 30, s);
     const v1 = nC(x * fv - 3.0, y * fv, z * fv + 21.0);
-    // (THE FLOOR INSIDE THE STANDS, ?standfloor=1: every bit of the wood's floor took a share of the light grass by a noise,
-    // up to half, glade or not, and that light grass is a yellow-lime: from the air it lay as lime confetti round the crowns,
-    // the look director at 150 m. Inside a stand (no glade) the share is cut to a third and the floor takes a share of the
-    // moss, the wood's own deeper green, so it reads as the floor in the crowns' shade; the glades keep their grass.)
-    const inS = STAND_FLOOR && MODE.oil ? 1 - glade : 0;
     set3(b, pal.grassMid);
-    mix3(b, pal.grassLight, clamp(glade * 0.8 + (v1 * 0.4 + 0.1) * (1 - 0.67 * inS), 0, 1));
+    mix3(b, pal.grassLight, clamp(glade * 0.8 + v1 * 0.4 + 0.1, 0, 1));
     mix3(b, pal.litter, clamp(pz * (1 - glade * 0.85) * (0.72 + v1 * 0.3), 0, 1));
-    mix3(b, pal.moss, Math.max(smoothstep(15, 4.5, s) * 0.55 * (1 - glade * 0.5), 0.32 * inS));
+    mix3(b, pal.moss, smoothstep(15, 4.5, s) * 0.55 * (1 - glade * 0.5));
     mix3(b, pal.mud, smoothstep(w0 + 1.0, w0 + 0.1, s) * 0.8);
     // (the oil look's rivers: a sand bar is pale sand, bare; c.bar from _riversOil)
     const bar = c.bar || 0;
