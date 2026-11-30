@@ -31,7 +31,7 @@ export function setMeres(v) { MERES = !!v; }      // (tests only)
 // crisp ragged edges, in the near wash and the far colour alike (wetland recipe in _generic). Off in Node unless asked.
 let MARSH_FIELDS = (() => { try { return new URLSearchParams(location.search).get('marshfields') === '1'; } catch (e) { try { return process.env.PC_MARSHFIELDS === '1'; } catch (e2) { return false; } } })();
 export function setMarshFields(v) { MARSH_FIELDS = !!v; }      // (tests only)
-const MARSH_OCHRE = dilute(mixc(pig('yellowOchre'), pig('oliveGreen'), 0.4), 0.22), MARSH_OLIVE = dilute(mixc(pig('oliveGreen'), pig('viridian'), 0.2), 0.16);
+const MARSH_OCHRE = dilute(mixc(pig('yellowOchre'), pig('oliveGreen'), 0.4), 0.30), MARSH_OLIVE = dilute(mixc(pig('oliveGreen'), pig('viridian'), 0.25), 0.10);
 
 const _cf = {};
 
@@ -90,6 +90,7 @@ class Surface {
     // (THE MERES' WATER, ?meres=1, the water's lead: the wetland's liquid was paler and more of a mirror than the woods', so
     // from the air the meres took the pale sky while the rivers stayed blue; with the meres the wetland takes the woods'
     // own water (the autumn wood's), so meres, rivers and lakes read as one water. Read where the liquid is read, below)
+    this._wetI = this.biomes.findIndex((b) => b.terrain === 'wetland');      // (?marshfields: the wetland, if the world has one)
     this.liqM = this.liq.map((L, i) => this.biomes[i].terrain === 'wetland' ? Object.assign({}, L, { color: [0.68, 0.78, 0.84], refl: 0.72 }) : L);
     this._gw = new Float64Array(4); this._gl = new Float64Array(4);
     this.hasFlora = this.biomes.some((b) => (b.tall && b.tall.length) || b.hang);
@@ -1005,14 +1006,6 @@ class Surface {
     let tt = clamp(t + v, 0, 1);
     if (tt < 0.5) { set3(b, pal.low); mix3(b, pal.mid, tt * 2); }
     else { set3(b, pal.mid); mix3(b, pal.high, tt * 2 - 1); }
-    // (THE MARSH IN FIELDS, ?marshfields=1, the oil look: from a mile the land between the wetland's pools was a busy
-    // mosaic of small strokes in many pale tones, SEEN in the mile survey; the look director: a few larger fields with ONE
-    // value step, crisp edges, no blur. A field of about 170 m, its edge ragged by a 45 m noise, chooses reed ochre (V
-    // 0.79) or wet olive (V 0.62); the wash under it keeps a fifth of its own say)
-    if (MARSH_FIELDS && MODE.oil && k === 'wetland') {
-      const fn = A.n3(X / 170 + 5.0, Y / 170 - 2.0, Z / 170 + 8.0) + 0.25 * C.n3(X / 45 - 3.0, Y / 45 + 6.0, Z / 45);
-      mix3(b, fn > 0 ? MARSH_OCHRE : MARSH_OLIVE, 0.8);      // (one or the other, whole: the edge as crisp as the samples)
-    }
     // a second and third wash laid in patches over the first (looks.js `t.patch`: lichen on
     // basalt, moss on an island's top, frost drifts on ice): the ground's own handwriting,
     // near (a few metres) and middle (tens of metres), before form and frost are laid in
@@ -1186,6 +1179,19 @@ class Surface {
     // (the flora lane, the oil look only: a flower drift's colour in the ground, and the sward's own shade at its roots;
     // world/bloom.js. With the look off, ?bloom=0 and ?grass2=0, or no data, it returns at once and writes nothing.)
     if (full) bloomTint(this, o, x, y, z, top);
+    // (THE MARSH IN FIELDS, ?marshfields=1, the oil look: from a mile the land between the wetland's pools was a busy
+    // mosaic of small strokes in many pale tones, SEEN in the mile survey; the look director: a few larger fields with ONE
+    // value step, crisp edges, no blur. A field of about 170 m, its edge ragged by a 45 m noise, chooses reed ochre or wet
+    // olive, laid LAST, over the flower drifts' tint as well (laid before it, the drifts' red and ochre blotches and the
+    // small pools hid the fields even in the flat wash, SEEN), on the land only, by the wetland's own weight here; the near
+    // wash and the far colour alike)
+    if (full && MARSH_FIELDS && MODE.oil && this._wetI >= 0 && o.w[this._wetI] > 0.0015 && !(o.lq !== NOLQ && o.lq > o.h)) {
+      const R = this.R, X = x * R, Y = y * R, Z = z * R;
+      const fn = this.nA.n3(X / 170 + 5.0, Y / 170 - 2.0, Z / 170 + 8.0) + 0.25 * this.nC.n3(X / 45 - 3.0, Y / 45 + 6.0, Z / 45);
+      const fc = fn > 0 ? MARSH_OCHRE : MARSH_OLIVE, k = 0.85 * o.w[this._wetI];
+      o.r += (fc[0] - o.r) * k; o.g += (fc[1] - o.g) * k; o.b += (fc[2] - o.b) * k;
+      o.r2 += (fc[0] - o.r2) * k; o.g2 += (fc[1] - o.g2) * k; o.b2 += (fc[2] - o.b2) * k;
+    }
     return o;
   }
 
