@@ -351,6 +351,25 @@ export function createPainter(renderer) {
       // (the lighter paint on or off, and the flat modes: shared.js uOilL)
       if (o.lite != null) OIL.uOilL.value.x = o.lite ? 1 : 0;
       if (o.flat != null) OIL.uOilL.value.y = +o.flat || 0;
+      // (the phone's candidates from the look director, 30 Nov; each set either way, so a row can ask it against how the
+      //  run started: the ground's light once a pixel (a define on the ground's programs, recompiled), the light in the
+      //  air only while the sun is low, and the far land's local contrast)
+      if (o.sunOnce != null) {
+        for (const m of MATERIALS) {
+          if (!(m.userData && m.userData.pcMake && m.userData.pcMake.kind === 'terrain')) continue;
+          const on = !!o.sunOnce, was = !!(m.defines && m.defines.PC_SUNONCE);
+          if (on === was) continue;
+          m.defines = m.defines || {};
+          if (on) m.defines.PC_SUNONCE = 1; else delete m.defines.PC_SUNONCE;
+          m.needsUpdate = true;
+        }
+      }
+      if (o.shaftLow != null) LOOK.shaftLow = o.shaftLow ? 1 : 0;
+      if (o.farLC != null && post.mOil && post.mOil.uniforms.uFarC) {
+        const u = post.mOil.uniforms.uFarC.value;
+        if (post._farC0 == null) post._farC0 = u.x;
+        u.x = o.farLC ? post._farC0 : 0;
+      }
     },
     get lite() { return OIL.uOilL.value.x > 0.5; },
     dispose() { post.dispose(); if (shadow) shadow.dispose(); },
