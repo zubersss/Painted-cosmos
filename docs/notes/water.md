@@ -352,6 +352,14 @@ THE CUTS (bits of one uniform, uWCut; compiled in with ?wcut= or ?bench=water, e
   nothing ends at the same last step (on the screen: step 12; off it: the step before it left, as a line leaves the screen
   once): the same answer. Where the ray meets something (a bank's trees from far off) it is found at the next odd step.
 - ?wcut=1 all three; any other number its own sum of bits.
+- F's PHONE LIST (30 Nov 02:00: name what could be cheaper on the phone alone, with costs): the shipped water program
+  (wpaint=1) is 6,535 instructions, 8 loops (r2 tools/shadercount; each part dropped by folding its switch to a constant,
+  design-water's tree): the per-pixel waves 698; the sea's white (foam, surf, far-sea, streaks) 513 (far-sea swell strokes
+  156 with 6 reads in a 2-step loop; gale streaks 85); the reflection march 139 static but 12 loop steps of projection and
+  read on every water pixel from the air; the churn's lace 1,170 and 3 loops (W3's); the flat colour 636. SENT to F with
+  judgements: 128 the phone's march (built); 64 a reserve; the far-sea strokes past ~300 m and the gale streaks
+  droppable on the phone; the waves per pixel past ~150 m on calm water a candidate (the largest, the riskiest; not built);
+  the lace past ~30 m for W3.
 - THE PHONE TIER'S TWO (30 Nov, the coordinator: the phone at its floor; candidates for tier 0, rows in ?bench=foot too):
   64 the reflection's march in half its steps everywhere; 128 beyond 60 m only the march's last step (pcReflectLast: one
   projection and one lookup for twelve; the same answer where the ray meets nothing, as from the air; a far bank's trees
