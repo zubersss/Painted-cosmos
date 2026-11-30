@@ -547,14 +547,17 @@ whether the performance work is one more version or a redesign.** Their own row 
 
 ## 3. State right now (update this before you stop)
 
-**STATE 30 Nov ~01:40 (first account): THE PHONE DRAWS THE WHOLE GROUND. The owner's ?canopy=1&glerr=1 box on v39.5.4:
+**STATE 30 Nov ~06:30 (first account): THE PHONE DRAWS THE WHOLE GROUND. The owner's ?canopy=1&glerr=1 box on v39.5.4:
 "ground guard: nothing taken out", "shader failures: none", the ground drawn. On the plain link the guard ahead had left
 out the rock faces and the cliffs were walls of vertical stripes (the owner: "glitches when I move around"). The owner
 also: "fps is horribly slow" (the controller already at tier 0, scale 0.85).
-- v39.5.5 (look-proto dc353fa3, PULL REQUEST #52 OPEN, NOT MERGED: the permission check refused the merge without the
-  owner's word in this conversation; the owner was asked). The guard ahead leaves out only the canopy on the phone.
-  Gated (as-if-phone alpine pair seen, guard states, suites, static/unit, boots). Once merged: check Pages and main's
-  build.txt.
+- v39.5.6 = v39.5.5 + the speed release (look-proto 5d1a3718 = branch speed; PULL REQUEST #52 OPEN, NOT MERGED: the
+  permission check refused the merge without the owner's word in this conversation; the owner was asked). v39.5.5: the
+  guard ahead leaves out only the canopy on the phone (rock faces back). v39.5.6: the phone's candidate cuts behind
+  switches (?sunonce ?far1layer ?can1 ?shaftlow ?farcon=0 ?wcut bits), each a row in ?bench=foot. Gated: default
+  programs identical to v39.5.5 after preprocessing; on foot 0 px against v39.5.4; bench=foot runs end to end; suites,
+  static/unit, boots. Once merged: check Pages and main's build.txt; then the owner's foot table decides the phone's
+  defaults (next version).
 - NEXT: the owner's on-foot table (?look=oil&canopy=1&bench=foot) prices the ground on the phone; then cut what costs
   most, phone only, as cheaper settings (the desktop sets the look). v39.6 (v396 8b0da814) and v39.7 (v397 6add3f94)
   carry v39.5.5 and stay held until the speed is understood: both add work (drifts, glades).
