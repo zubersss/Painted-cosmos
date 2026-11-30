@@ -37,6 +37,18 @@ v39.5.4 merged (5948130). The owner's Adreno phone refused the ground at 19.2k (
   the roof is the FAR branch): a crown's dab 0.18 of a light step deeper up to 400 m, back by 500 m. PASSED by the look
   director WITH THE DEFAULT (0516323 sheets): painted crowns V 0.81 -> 0.63 beside the 3D crowns' 0.58; 420 m views
   0 px. +18 instructions on. NEXT: make it the default (?crowndeep=0 opt-out) and fix the amount as a constant.
+- THE PHONE'S SPEED COMES FIRST (the coordinator, 30 Nov: the owner's phone linked the whole slimmed ground on v39.5.4
+  and ran it "horribly slow" at its lowest tier; NO NEW DEFAULT THAT ADDS PER-PIXEL WORK until the phone's ?bench=foot
+  is in, so ?crowndeep's default WAITS). Branch phone-cuts from look-proto dc353fa3 (v39.5.5), head 7afcb41: ?far1layer
+  (PC_FAR1: beyond 60 m the second ground layer skipped where under FAR1_K = 0.5 of the pixel is still bare; skipped
+  always it left smooth washes on open sand, SEEN) and ?can1 (PC_CAN1: the painted canopy in one dab size). Each compiled
+  in only when named (=0 compiled but off) or under ?bench=foot / ?bench=air, by uniforms in render/farground.js PHONE_U
+  that the speed test's rows turn (src/core/bench.js, committed as pilot at the coordinator's request). +17 and +14
+  instructions, 0 off. F works on the same loop (?sunonce, branch look-director-speed, inside chunks.js pcSunAtSoft);
+  both of us added bench rows after 'the lighter paint': keep both in a merge.
+- THE MERES: the water lead says ?meres=1 is fine for the water (the strokes on wide water and the meres' paleness near the
+  horizon are the water paint's, W3's); the look director: the bank reads as marsh again. Step (C), the fields (drafted
+  in my scratchpad as marshfields.py, ?marshfields=1), waits behind the speed work.
 - Waiting: the boulders with B (PROP_FRAG is shared paint; the coordinator's leave).
 
 **STATE (25 Nov, after midnight): THE MILE SURVEY** (the coordinator's item 2; sheets in docs/shots/painter/farview/
