@@ -626,8 +626,9 @@ WAITS ON THE OWNER'S PHONE.**
 - SLIM-BLOOM (C) PROVED AND IN v39.6: the drifts 2,389 -> 438 and the crown dab trimmed. v396 is now a72584ae: whole
   ground 15,784 (was 18,351; v39.5.4 15,924). 0 px against v39.6 on foot, high river, alpine noon and the wood from 200 m.
   v397 31a7b254 carries it (whole 15,888); v39.7's off-set gate against v39.6: 0 px on foot, high river, 200 m.
-- WAITING FOR THE OWNER after the ground question, as separate switches: F's ?midlight (darks held) and ?skymile
-  (step 10), look-director 8c78437a, both off.
+- WAITING FOR THE OWNER after the foot table, as separate choices: F's ?midlight (darks held) and ?skymile (step 10),
+  look-director 8c78437a, both off; E-W2's new sea (?wsea=1 with ?farconwater=0; stills on water-sea 60e707c; water
+  program 9,022 against the phone's 4,588 today).
 - THE LIVE FAULT: on the owner's phone (Adreno 740) v39.5 draws NO GROUND (two screenshots, docs/shots/owner/). Read
   from the phone's own v39.5 tables: 'no ground drawn' and 'ground one flat colour' cost +0.4 ms from the air where
   v38 read -39 and -8.9: the ground's program does not run there, at any tier. No desktop or software GPU shows it;
