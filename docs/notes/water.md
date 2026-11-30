@@ -720,6 +720,10 @@ Branch `water-bodies` = lane 0 + look-proto v37.1 + `origin/design-water` (W1's 
   fragment 9,022 to 8,632, vertex 1,753 to 1,325. The conflicts a merge meets in materials.js: the vDep line (water-sea
   has the runoff code, not the PC_WCUT_TIER block), the pcWCut(32) line, the PC_SEA_ONCE define in makeWaterMaterial;
   in mode.js the seaonce key and its reading. (`scount/cnt3.sh` STAGE=vert counts a vertex program.)
+- **THE SEA MAP READ ONCE IS LIVE (30 Nov):** v39.5.7 (pull request #53, b7d8ffe), from this lane's find, D's twins and E's
+  wiring; the coordinator's gate: high river and on foot 0 px against v39.5.6, water fragment 4,588 to 4,199, vertex 1,687
+  to 1,259. The owner's foot table will show the saving on the phone. When water-sea meets it, the ?wsea program takes it
+  through the same macros (counted: 9,022 to 8,632 and 1,753 to 1,325).
 - NEXT: the owner's answer via the coordinator; the owner's foot table and side-by-side choice; then the motion check on the owner's
   device. Later (the coordinator's call): the pool's pcThinLayer to W3's pcWStrokes, pcFallMilk and FALL_ into
   waterchunk.js. (sent; F said it passes ?wsea if c7 shows what the knobs showed). After the pass: ?wsea proposed
