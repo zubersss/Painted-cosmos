@@ -16,7 +16,7 @@ The weather group lands the rain field (its section 9.3: `fields.rain` at 32 a f
 **30 Nov 05:20, WATER-PHONE (the coordinator's packaging for the speed release):** branch water-phone from look-proto
 dc353fa (v39.5.5): 571ea3d (?wcut, bits 1 2 4 64 128, their plumbing, the rows in ?bench=foot and ?bench=water; 0 px over
 2/255 against v39.5.5 at the high-river frame, each checkout with its own lab) and 5c83f2b (F's 256, 512, 1024). Suites 328
-/ 127 / 449. The release set if ?bench=foot shows the water heavy: ?wcut=1 for everyone, ?wcut=1927 on tier 0, 64 in reserve.
+/ 127 / 449. Then (30 Nov 15:00) e3b38cd (D's sea read once) and 8e1298d (its wiring, bit 2048), suites 328 / 127 / 452. The release set if ?bench=foot shows the water heavy: ?wcut=1 for everyone, ?wcut=1927 on tier 0, 64 in reserve.
 Anything new for the phone goes on BOTH design-water and water-phone.
 E-W2 (30 Nov 03:00, 04:17): the water at ?wsea=1 is 8,494 instructions (v37's 4,591); its six sea-only parts 304 together,
 none worth dropping on the phone (E-W2's judgement); the phone's lever for the new sea is the sea on v37's paint (uWSea 0).
@@ -40,6 +40,15 @@ how the run started, so the owner's ?bench=foot prices it whichever way the page
 WATER_FRAG and WATER_GLSL text identical to v39.5.5's (macros expanded; both branches). COUNTED (r2 tools/shadercount,
 stream view): the water program 4,588 to 4,199 (-389, 8.5 %), texture reads 58 to 34 (the sea map's 24); the shipped
 ?wpaint=1 program 6,535 to 6,145 (-390). (E-W2's estimate was -341 and 36 to 12.)
+SEEN (design-water's own lab, the stream view, ?physics=1&wtime=200&pre=30, the 9 mm sea with its map; the page's clock
+frozen so a frame repeats: performance.now held, frames grabbed until two in a row match): the define flipped on and off
+in one page, the drawn water material checked to be on the read-once program. CALM: 0 pixels differ, on and off. ROUGH
+(1.8 m forced into the uniforms before each draw, to exercise the sea's numbers; a test, not a look): read-once against
+v37's 15 px at 2 levels, where two frames of the same build differ by 5 to 20 px at 2 to 3 (the paint's feedback never
+quite settles in that sea). Same picture. Sheet: water-cuts/seaonce-ab.jpg. Not checked in a picture: the ?wpaint=1
+program (the same four calls, the same macros; counted only).
+WATER-PHONE COUNTED (8e1298d, the same view): 4,588 plain, 4,199 with 2048, 5,057 the tier-0 set (1927), 4,511 the tier-0
+set with the sea read once (3975): under v37's own program with every phone cut on. All compile as WebGL 2.
 
 **30 Nov 02:00, THE PHONE (the coordinator):** the whole slimmed ground links and draws on v39.5.4 but frames are
 "horribly slow" (the owner): the controller at its floor, tier 0 scale 0.85. The coordinator asked for ?bench=foot with
