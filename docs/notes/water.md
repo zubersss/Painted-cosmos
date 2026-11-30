@@ -13,6 +13,14 @@ review before a step is called done, a short message to the coordinator (session
 The weather group lands the rain field (its section 9.3: `fields.rain` at 32 a face, mm/h, 2 Hz, `rainAt`,
 `rainBetween`, a GPU channel `pcRainAt`): use theirs for rain (the design's `uRainCells[8]` and `rainAt` are replaced).
 
+**30 Nov 02:00, THE PHONE (the coordinator):** the whole slimmed ground links and draws on v39.5.4 but frames are
+"horribly slow" (the owner): the controller at its floor, tier 0 scale 0.85. The coordinator asked for ?bench=foot with
+?canopy=1 (its water rows price the water with the ground running). UNTIL IT IS IN: NO NEW DEFAULT THAT ADDS PER-PIXEL WORK.
+?wcut is READY (a one-line default, data/mode.js W.wcut); asked the coordinator whether to hold the far line's gold (a
+dozen operations on far-line pixels at the golden hour) until then; offered a stronger tier-0 cut (the march halved
+everywhere on the phone, or skipped past 60 m) behind its own bit and row once the foot table says where the water's time
+goes. Passed to W3 and E-W2 (their paint's extras stay behind their switches).
+
 **STATE (29 Nov, 21:40), NEWEST FIRST.** design-water HEAD b88a90a and after (pushed). v39.7 (branch v397) carries d7d3fc0.
 - WAITING ON THE OWNER'S PHONE: ?bench=water, 34 rows (all run headless, none failed): the new paint against v37's at the
   bank, the shore and the first view; ?wcut's three cuts (F PASSED ?wcut=1 as the default IF the phone shows a saving),
