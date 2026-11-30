@@ -13,7 +13,7 @@ import { FLORA_GLSL } from '../physics/flora.glsl.js';
 import { WATER_GLSL } from '../physics/water.js';
 import { VERT_PARS, VERT_END, FRAG_PARS, FOG_BANK, PAINT, AIR_FN } from './chunks.js';
 import { SPRAY_GLSL } from './dabtex.js';
-import { WATERCHUNK_GLSL, WPAINT, wpaintOn, wseaOn, benchWPaint, wakesOn, WAKE_U, runoffOn, RUNOFF_U, WATER_MATS, waterflowOn, WFLOW_U } from './waterchunk.js';      // (the water's new paint, ?wpaint=2, and the player's rings, ?wakes=2: lanes W3, W4)
+import { WATERCHUNK_GLSL, WPAINT, wpaintOn, wseaOn, wnewOnly, benchWPaint, wakesOn, WAKE_U, runoffOn, RUNOFF_U, WATER_MATS, waterflowOn, WFLOW_U } from './waterchunk.js';      // (the water's new paint, ?wpaint=2, and the player's rings, ?wakes=2: lanes W3, W4)
 import { WAKE2_GLSL } from '../physics/water.js';
 
 // THE LOOK AT THREE HUNDRED YARDS (the owner, 2026-11-22: "better lighting ... i want things to look high quality and
@@ -2122,6 +2122,7 @@ void main() {
       aoc3 = vec3(ao4.w - ao4.z, wocR);
     } else
     #endif
+    #ifndef PC_WNEWONLY
     {
     vec2 woc = pcStrokeOct(dist * 1.1, uOilPx.z * 1.1);
     // (long thin dashes, and the deep ones well deeper: short and all pale, a stream was a strip of pale flat patches,
@@ -2164,6 +2165,9 @@ void main() {
     }
     pcThinLayer(sch, sdx, sdy, woc.x, 11.0, vBody, 60.0, 4.0, wr1, wds, wown, wr2);
     }
+    #else
+    { wr1 = vec3(0.5, 0.99, 0.99); wr2 = wr1; wown = 1.0; wds = vec2(0.0); }      // (every water on the new paint: render/waterchunk.js wnewOnly)
+    #endif
     // (water is deeper and bluer than the air over it: looking toward the sun a stream took the pale sky whole and a
     // wide share of its dashes were the sun's own, and the river was a pale gravel road through the grass: the stills
     // of 2026-11-16. Its body is half the water's own wash laid heavy and blue, whatever the sky gives it, and the sun's path is a narrow run of marks.)
@@ -2552,7 +2556,7 @@ export function makeWaterMaterial(bodyU, skyU) {
   if (runoffOn()) { m.defines.PC_RUNOFF = 1; m.uniforms.uRunoff = RUNOFF_U.uRunoff; }
   // (the water's new paint, ?wpaint=2 with the oil look: compiled in behind one uniform the speed test can turn off;
   // without the switch the program is v37's, to the letter. render/waterchunk.js)
-  if (wpaintOn()) { m.defines.PC_WPAINT = 1; m.uniforms.uWPaint = WPAINT.uWPaint; m.uniforms.uWSea = WPAINT.uWSea; m.uniforms.uWTurn = WPAINT.uWTurn; m.uniforms.uWLace = WPAINT.uWLace; if (wseaOn()) m.defines.PC_WSEA = 1; }
+  if (wpaintOn()) { m.defines.PC_WPAINT = 1; m.uniforms.uWPaint = WPAINT.uWPaint; m.uniforms.uWSea = WPAINT.uWSea; m.uniforms.uWTurn = WPAINT.uWTurn; m.uniforms.uWLace = WPAINT.uWLace; if (wseaOn()) m.defines.PC_WSEA = 1; if (wnewOnly()) m.defines.PC_WNEWONLY = 1; }
   if (wpaintOn() && waterflowOn()) { m.defines.PC_WFLOW = 1; m.uniforms.uWFlowTex = WFLOW_U.uWFlowTex; m.uniforms.uWFlowO = WFLOW_U.uWFlowO; m.uniforms.uWFlowOn = WFLOW_U.uWFlowOn; }
   // (the speed test's rows for the new paint, either way from how the run started: render/waterchunk.js benchWPaint)
   // (the list holds a water material as long as it lives: one a world with water, made once with its ground; if one is ever

@@ -25,6 +25,10 @@ const lv = (v) => Math.max(0, Math.min(2, v | 0));
 // (the sea's own part of the new paint -- its pointed strokes, their turn -- compiled in only when the sea takes the new
 // paint: ?wsea >= 1, or ?wpaint=2 alone)
 export function wseaOn() { const W = MODE.water; return !!(MODE.oil && W && (W.wsea || 0) >= 1); }
+// (EVERY WATER ON THE NEW PAINT, the sea and the rivers both: v37's stroke path is then never taken and is left out of the
+// water program, PC_WNEWONLY -- 596 of its instructions, the coordinator's slimming after F closed the far sea's hold, 30 Nov.
+// Kept for a speed test, whose rows switch the paint back to v37's at run time, and with ?wkeep=1: MODE.water.wkeep)
+export function wnewOnly() { const W = MODE.water; return wseaOn() && lv(W.wpaint) >= 1 && !W.wkeep; }
 export function wpaintOn() {
   const W = MODE.water;
   const on = !!(MODE.oil && W && Math.max(W.wpaint, W.wsea || 0) >= 1);
@@ -86,7 +90,7 @@ export const WATER_MATS = [];
 let benched = false;
 function compileWPaint(level) {
   for (const m of WATER_MATS) {
-    if (level >= 1) { m.defines.PC_WPAINT = 1; m.uniforms.uWPaint = WPAINT.uWPaint; m.uniforms.uWSea = WPAINT.uWSea; m.uniforms.uWTurn = WPAINT.uWTurn; m.uniforms.uWLace = WPAINT.uWLace; if (wseaOn()) m.defines.PC_WSEA = 1; } else { delete m.defines.PC_WPAINT; delete m.defines.PC_WSEA; }
+    if (level >= 1) { m.defines.PC_WPAINT = 1; m.uniforms.uWPaint = WPAINT.uWPaint; m.uniforms.uWSea = WPAINT.uWSea; m.uniforms.uWTurn = WPAINT.uWTurn; m.uniforms.uWLace = WPAINT.uWLace; if (wseaOn()) m.defines.PC_WSEA = 1; if (wnewOnly()) m.defines.PC_WNEWONLY = 1; } else { delete m.defines.PC_WPAINT; delete m.defines.PC_WSEA; delete m.defines.PC_WNEWONLY; }
     m.needsUpdate = true;
   }
   WPAINT.uWPaint.value = level >= 1 ? level : 0;
@@ -228,29 +232,6 @@ float pcWEdge(float s, float sg, float uP, float dudy, float yP, float sO, float
   }
   return e;
 }
-// The stroke of the row beside (s: 1 above, -1 below) at the turned chart point q, as pcThinR lays that row: a band
-// across THIS row's units (lo, hi), its numbers and place in the pile (the water's middle numbers and -1 where it is not
-// there: not the cell's, or thinned away), how far the nearer end of its column is (pixels: measured across the column's
-// slanted end by the chart's own gradients gqx, gqy -- across the rows' squeeze the lean moves an end further a pixel than
-// the stroke's own length does, and measured along the stroke alone the end was blended over a fraction of a pixel, part
-// of F's stairs at 1 km) and the stroke past that end.
-void pcWBeside(vec2 q, float row, float s, float y, float asp, float kT, float sq, vec2 gqx, vec2 gqy, float fine, vec3 oc, vec2 d, vec2 n, float wL,
-               vec2 p0, float bph, vec2 ch, float C, vec2 cell, vec2 mC,
-               out float lo, out float hi, out vec3 id, out float pr, out float eX, out vec3 cn) {
-  float r = row + s;
-  vec4 c = pcWRowCol(q, r, asp);
-  vec3 hr = pcHash3(vec2(r, 7.31));
-  id = pcHash3(vec2(c.y + 0.37, r + 0.71));
-  float u = (c.x - c.z) / max(c.w - c.z, 1e-4), ln = (hr.z - 0.5) * 2.6;
-  float sO = (fract(id.y * 5.31 + id.x * 2.17) - 0.5) * 2.0 * kT, dudy = ln / (asp * max(c.w - c.z, 1e-4));
-  lo = pcWEdge(s, -1.0, u, dudy, y, sO, asp, sq); hi = pcWEdge(s, 1.0, u, dudy, y, sO, asp, sq);
-  bool left = c.x - c.z < c.w - c.x;
-  eX = (left ? c.x - c.z : c.w - c.x) / max(length(gqx + ln * gqy) / asp, 1e-6);
-  pr = fract(id.x * 7.13 + id.z * 3.71);
-  vec2 ctr = vec2(((c.z + c.w) * 0.5 - (hr.x * 17.0 + 0.5 * r)) * asp, r + 0.5);
-  if (!pcWThere(ctr, id, fine, oc, p0, bph, wL, d, n, ch, C, cell, mC)) { id = vec3(0.5, 0.99, 0.99); pr = -1.0; }
-  cn = eX < 0.5 ? pcWNext(r, c.y, c.z, c.w, left, asp, fine, oc, d, n, wL, p0, bph, ch, C, cell, mC) : vec3(0.5, 0.99, 0.99);
-}
 // Which of the three bands (0 this row's, 1 above, 2 below) is at z across the rows: the highest of those over z, or,
 // over none, the nearest (a gap goes to the stroke on each side of its middle).
 int pcWBandAt(float z, vec3 lo, vec3 hi, vec3 pr) {
@@ -350,7 +331,7 @@ float pcWCand(vec2 ch, vec2 cell, float C, vec2 mC, vec2 d, vec2 n, vec2 tdx, ve
     // (its own column's two ends, as pcThinR cuts it: asked only within a pixel of an edge of its row or column)
     float lnO = (pcHash3(vec2(row, 7.31)).z - 0.5) * 2.6, isx = asp / max(length(gqx + lnO * gqy), 1e-6);
     vec4 cO = pcWRowCol(q, row, asp);
-    float eL = (cO.x - cO.z) * isx, eR = (cO.w - cO.x) * isx, cOy = cO.y, cOz = cO.z, cOw = cO.w;
+    float eL = (cO.x - cO.z) * isx, eR = (cO.w - cO.x) * isx;
     float rch = kT * asp * 0.5 + sq;      // (how far into this row a stroke of the row beside can reach)
     // (deep: away from its taper too, where its band at the pixel's place along it stands for its edges)
     if (!th && y - hs > aLo + 0.05 && y + hs < aHi - 0.05 && min(eL, eR) >= 0.5 && min(uv.x, 1.0 - uv.x) * asp > 1.8 && y - hs > rch && y + hs < 1.0 - rch) {
@@ -368,14 +349,25 @@ float pcWCand(vec2 ch, vec2 cell, float C, vec2 mC, vec2 d, vec2 n, vec2 tdx, ve
       // on each side and no pixel between.
       vec3 body = vec3(0.5, 0.99, 0.99);
       float rFine = fine ? 1.0 : 0.0;
-      vec3 idO = th ? body : rndO, cnO = body;
-      if (min(eL, eR) < 0.5) cnO = pcWNext(row, cOy, cOz, cOw, eL < eR, asp, rFine, oc, d, n, wL, p0, bph, ch, C, cell, mC);
-      vec3 idA, cnA, idB, cnB; float loA, hiA, prA, eXA, loB, hiB, prB, eXB;
-      pcWBeside(q, row, 1.0, y, asp, kT, sq, gqx, gqy, rFine, oc, d, n, wL, p0, bph, ch, C, cell, mC, loA, hiA, idA, prA, eXA, cnA);
-      pcWBeside(q, row, -1.0, y, asp, kT, sq, gqx, gqy, rFine, oc, d, n, wL, p0, bph, ch, C, cell, mC, loB, hiB, idB, prB, eXB, cnB);
-      float dudyO = lnO / (asp * max(cOw - cOz, 1e-4));
-      aLo = pcWEdge(0.0, -1.0, uv.x, dudyO, y, sO, asp, sq); aHi = pcWEdge(0.0, 1.0, uv.x, dudyO, y, sO, asp, sq);
-      vec3 lo = vec3(aLo, loA, loB), hi = vec3(aHi, hiA, hiB), pr = vec3(th ? -1.0 : pri, prA, prB);
+      // (the three rows in one loop, 0 this row, 1 above, -1 below: each its stroke at this point as pcThinR lays that row
+      // -- for this row, the pixel's own -- as a band across this row's units, its edges where they lie along it (pcWEdge),
+      // whether it is there (the pixel's own by the test above; a row beside's by pcWThere, the same test at its own
+      // centre), how far its column's nearer end is in pixels, across the column's slant)
+      vec3 lo, hi, pr, eX, ids[3]; vec4 cols[3];
+      for (int k = 0; k < 3; k++) {
+        float sk = k == 0 ? 0.0 : (k == 1 ? 1.0 : -1.0), r = row + sk;
+        vec4 c = pcWRowCol(q, r, asp);
+        vec3 hr = pcHash3(vec2(r, 7.31)), id = pcHash3(vec2(c.y + 0.37, r + 0.71));
+        float u = (c.x - c.z) / max(c.w - c.z, 1e-4), ln = (hr.z - 0.5) * 2.6;
+        float sS = (fract(id.y * 5.31 + id.x * 2.17) - 0.5) * 2.0 * kT, dudy = ln / (asp * max(c.w - c.z, 1e-4));
+        lo[k] = pcWEdge(sk, -1.0, u, dudy, y, sS, asp, sq); hi[k] = pcWEdge(sk, 1.0, u, dudy, y, sS, asp, sq);
+        bool left = c.x - c.z < c.w - c.x;
+        eX[k] = (left ? c.x - c.z : c.w - c.x) / max(length(gqx + ln * gqy) / asp, 1e-6);
+        pr[k] = fract(id.x * 7.13 + id.z * 3.71);
+        bool there = k == 0 ? !th : pcWThere(vec2(((c.z + c.w) * 0.5 - (hr.x * 17.0 + 0.5 * r)) * asp, r + 0.5), id, rFine, oc, p0, bph, wL, d, n, ch, C, cell, mC);
+        if (!there) { id = body; pr[k] = -1.0; }
+        ids[k] = id; cols[k] = vec4(c.yzw, left ? 1.0 : 0.0);
+      }
       int L0 = pcWBandAt(y, lo, hi, pr), L1 = L0;
       float dz = 9.0;
       // (the places it may change: each band's two edges, and the middle of the gap between any two)
@@ -385,11 +377,16 @@ float pcWCand(vec2 ch, vec2 cell, float C, vec2 mC, vec2 d, vec2 n, vec2 tdx, ve
         float e = abs(z - y);
         if (e < hs && e < dz) { int l = pcWBandAt(z < y ? z - 1e-4 : z + 1e-4, lo, hi, pr); if (l != L0) { dz = e; L1 = l; } }
       }
-      float eX0 = L0 == 0 ? min(eL, eR) : (L0 == 1 ? eXA : eXB);
-      vec3 s1 = L0 == 0 ? idO : (L0 == 1 ? idA : idB), s2 = s1;
+      float eX0 = eX[L0];
+      vec3 s1 = ids[L0], s2 = s1;
       float w1 = 1.0;
-      if (eX0 < 0.5 && eX0 < dz / sq) { s2 = L0 == 0 ? cnO : (L0 == 1 ? cnA : cnB); w1 = 0.5 + eX0; }
-      else if (dz < hs) { s2 = L1 == 0 ? idO : (L1 == 1 ? idA : idB); w1 = 0.5 + dz / sq; }
+      // (across the nearer end of the centre stroke's column, the next stroke of its row, looked up only here)
+      if (eX0 < 0.5 && eX0 < dz / sq) {
+        vec4 cl = cols[L0];
+        s2 = pcWNext(row + (L0 == 0 ? 0.0 : (L0 == 1 ? 1.0 : -1.0)), cl.x, cl.y, cl.z, cl.w > 0.5, asp, rFine, oc, d, n, wL, p0, bph, ch, C, cell, mC);
+        w1 = 0.5 + eX0;
+      }
+      else if (dz < hs) { s2 = ids[L1]; w1 = 0.5 + dz / sq; }
       gWFOn = 1.0; gWFr = s1; gWFrN = s2; gWFo = w1;
       own = w1; rndN = s2;
     }

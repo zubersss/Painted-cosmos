@@ -526,6 +526,19 @@ s23-far-sea-1km-4x (before, b3a0bd7, now, v37): a small step from b3a0bd7. PROVE
 paint. COST with ?wsea=1: 9,316 -> 10,101 instructions, loops 17 -> 28. NOT REACHED: 1 km as drawn is 58 against F's 52;
 with the far contrast skipped on water (F's own proposal, post.js) it would stand at about 51. The rest is not yet
 explained: v37's edges score under a clean one-pixel blend's 39 % at 1 km.
+**F CLOSED THE 1 km HOLD (30 Nov): ?wsea and ?farconwater=0 go TOGETHER** (F's far contrast leaves water out,
+look-director-speed 1f99db0; with it the new sea scores 51 / 45 / 46 against v37's 47 / 52 / 57). ?wsea passes after F's
+last look at E-W2's 1 km crop (the busy-mosaic question, F's item 2). The pairing is F's and the coordinator's to wire.
+**THE SEA PROGRAM SLIMMED (30 Nov; the coordinator's guard: slim, nothing on top).** With ?wsea=1: 10,101 -> 8,796
+instructions (r2's tools/shadercount), loops 28 -> 22. (1) The three rows in ONE loop in pcWCand (each row's band, its
+there-or-not test, its column end), the stroke past a column end looked up once, only for the band that needs it: -709.
+(2) PC_WNEWONLY (waterchunk.js wnewOnly): when the sea and the rivers both take the new paint, v37's stroke path is never
+taken and is left out: -596. Kept for any speed test (?bench=..., whose rows switch the paint back to v37's at run time)
+and with ?wkeep=1 (a still against v37 in the same page): MODE.water.wkeep, src/data/mode.js. What is left of the sea's
+own part (1,668: 8,796 against 7,128 with PC_WSEA taken out of the same program), by stubbing in the dumped text: the stroke past a column end ~210, the
+there-or-not test at a stroke's centre ~265, the pile across cells ~220, the band lookup ~160, the edges taken where they
+lie ~65. PROVEN: the three stations at most 2/255 against 8791c7b; with ?wsea=1 the bank and the river from 150 m 0
+pixels; the default program the same text (7,724).
 **ONE WAY A STROKE CELL: THE RIVER'S OWN (29 Nov; F's wedges, E's ruling).** F lifted the hold on the first view (81988b5)
 and put the wedges first: in the game's first view the middle reach's strokes fanned out in sectors. CAUSE: each cell
 turned its rows about its middle by the PIXEL's current, so where a river bends a cell's rows bunched into fans. E ruled:
