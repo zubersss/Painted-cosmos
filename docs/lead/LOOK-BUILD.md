@@ -596,11 +596,11 @@ the owner first. Not started.
   not). Asked E-W2 for median S within about 0.03 of v37's per row, deep strokes a true deep blue, lights a clean pale
   blue. Then ?wsea passes from my side; the default waits for the phone's rows and a motion check (strokes swimming or
   pivoting as the wind veers). Program cost with ?wsea: 10,101 against the default water's 8,433; on the phone the sea
-  may stay on v37's paint (E-W2's bench row, water-sea a1872d1).
+  may stay on v37's paint (E-W2's bench row, water-sea a1872d1). (Corrected later: 9,022 against 7,826 after W3's slimming.)
 - 14:10: ?wsea + ?farconwater=0 PASSED from my side (water-sea a6d6b55 colour and pale share; 54785bb values; W3's
   8791c7b edges). Every number on v37's: near pale share 27.8 / 28.5 % (v37 26.5 / 29.8), median S 0.447 / 0.443,
   sd 0.157 / 0.187, p95 0.88 / 0.87, band 28.9; far rows within 0.03 of v37's S (1 km coast 0.042 over, accepted: v37's
   water among the islands is lighter); hard edges at or better than v37. What remains is design, the owner's choice:
   v37's narrow level stripes against the new sea's broad slanting patches. E-W2 writes the proposal with both side by
-  side, ?wsea=0 the opt-out, the phone's bench row, the size (10,101 against 8,433) and the motion check. Waits for the
+  side, ?wsea=0 the opt-out, the phone's bench row, the size (9,022 with ?wsea against 7,826 default, measured 30 Nov after W3 slimmed the program; earlier 10,101 vs 8,433 were older counts) and the motion check. Waits for the
   owner's foot table.
