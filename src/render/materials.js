@@ -1574,6 +1574,11 @@ void main() {
   // THE RUNNELS COME AND GO WITH THE RAIN (?runoff=1, the water group's lead's contract): water that exists only in the wet
   // is shown only as deep as the world's wetness fills it; in the dry the carved gully is bare
   vDep -= (1.0 - uRunoff.x) * vCap;
+  // (and its edge broken, not ruled: the mesh's depth runs straight across each triangle, and a full runnel ended in two
+  // ruled lines, a path, the look director's storm hold, 29 Nov. Water of the rain's thinner than up to 1.5 cm, by two
+  // scales of the noise, is left out, so the edge wavers in and out along its length; mid-stream it is deeper and whole.
+  // A shift scaled by the rain's own depth there did nothing: that depth is nil at the very edge)
+  vDep -= (texture(uNoise3D, vBody / 0.9).r * 0.6 + texture(uNoise3D, vBody / 0.31).g * 0.4) * 0.015 * step(1e-4, vCap) * step(0.05, uRunoff.x);
   #endif
   if (vDep < 0.0 || vDepth < -0.38 + (texture(uNoise3D, vBody / 2.1).g - 0.5) * 0.14) discard;
   #ifdef PC_WCUT
@@ -2349,9 +2354,31 @@ void main() {
     // eased over its first 4 cm: a runnel's rain-only water is only a few centimetres deep, and eased over 0.2 m it was
     // laid half mud and half blue, which mixed to a grey, S 0.16, measured)
     float mudR = smoothstep(0.0, 0.04, vCap) * min(1.0, uRunoff.x * 1.6) * 0.92;
-    // (and each stroke a little lighter or darker by its own number: laid by lightness alone the mud was one flat sand-
-    // coloured strip, S 0.29 V 0.60, measured)
-    c = mix(c, vec3(0.46, 0.34, 0.19) * (0.70 + 0.60 * dot(c, vec3(0.30, 0.59, 0.11))) * (0.84 + 0.32 * wr1.x), max(mudR, uRunoff.z * vSwell * 0.75) * liq);
+    float mudK = max(mudR, uRunoff.z * vSwell * 0.75) * liq;
+    if (mudK > 0.0) {
+      // (and each stroke a little lighter or darker by its own number: laid by lightness alone the mud was one flat sand-
+      // coloured strip, S 0.29 V 0.60, measured)
+      // THE STORM'S RUNNEL AS WATER, NOT A PATH (the look director's hold, 29 Nov, by the water group's lead, who measured
+      // it hue 28, S 0.47, V 0.42: "a flat brown path"): darker than the bank, an ochre grey (hue 34 to 38, S about 0.30,
+      // V 0.30 to 0.36), the strokes along the flow showing (a fifth either way by their number, blended across their
+      // edges by the pixel's share, where the top stroke's number alone stepped at each edge), a few long thin cool grey
+      // streaks about 0.15 over the body running with it, and the rain's rings on it.
+      float sN = mix(wr2.x, wr1.x, wown);
+      vec3 mudC = vec3(0.36, 0.303, 0.202) * (0.72 + 0.56 * dot(c, vec3(0.30, 0.59, 0.11))) * (0.80 + 0.40 * sN);
+      vec3 mudL = vec3(dot(mudC, vec3(0.30, 0.59, 0.11)) + 0.15) * vec3(0.95, 0.99, 1.06);
+      #ifdef PC_WPAINT
+      if (wpL > 0.5 && mudR > 0.05) {
+        // (the streaks: strokes of the lace's size, twenty-four times as long as wide, one in sixteen of them)
+        vec3 sr1, sr2; float sown;
+        pcWStrokes(wch, wdx, wdy, aDir, aSpd, ao4.x, 24.0, aoc3, sr1, sr2, sown);
+        mudC = mix(mudC, mudL, mix(step(0.94, sr2.x), step(0.94, sr1.x), sown) * mudR);
+      }
+      // (the rain's rings, as the new colour lays them on any water, here in the streaks' grey)
+      float rainM = 25.0 * uWx.w * (1.0 - smoothstep(35.0, 60.0, dist));
+      if (wpL > 0.5 && rainM > 0.2) mudC = mix(mudC, mudL, pcRainRings(wch, rainM, uTime, max(dist * uOilPx.x, 1e-3)) * 0.8);
+      #endif
+      c = mix(c, mudC, mudK);
+    }
     #endif
   }
   #endif

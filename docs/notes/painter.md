@@ -363,6 +363,35 @@ level (vOpen 0.75 and over) the sea now has what it had before 81988b5: the ligh
 0.75). E-W2's scratch test of the same: strait p95 0.82 -> 0.87, coast 0.81 -> 0.86. MEASURED here against the last
 commit (?wsea=1, phone settings): the sea from 150 m at 15.4 h, water crop, p95 0.808 -> 0.855, spread 0.110 -> 0.133
 (F's bar 0.14, v37 0.150), mean value 0.649 -> 0.646; the landing's river bank at 17.6 h (golden), 0 pixels changed.
+**THE STEPPED NEAR BANK FROM 150 m: FOUND AND FIXED (30 Nov; F's note of 24 Nov).** A debug map of the paint's stillness
+(scratch only) showed it: the river at 150 m was laid about 0.6 still across its middle and 0 at its banks, in steps one
+coarse triangle (12 to 25 m) wide, and fully still in blocks on a bend's outer bank. Forcing the stillness off, or keeping
+only the paint's own coherence test, gave a smooth bank; the MESHER'S still byte alone brought the steps back. The byte
+took rivers.js's own c.still (deep x 0.6 in a river's middle, 0 at its banks) and two old tests made for v37's rivers (a
+pool where water reaches 27 m both ways across the current; still where a wet vertex has no current), each decided per
+vertex. 0.6 is past two of the paint's switches at 0.5 (the strokes' length, the flow texture's own), so the band between
+was a seam in steps. NOW (patchgen's water section): where the flow tree has a river (rivers.js currentAt within its half
+width and 12 m) and no lake of a basin (S.hydro.lakeWidthAt 0), the byte is 0, a current; lakes, ponds and the sea keep
+every old rule; ?wcur=0 the old rules. E's c.still is untouched. MEASURED against the last commit (noon, phone settings,
+river crops): 150 m specks 9.5 -> 8.3 %, edges 46 -> 45 %, value 0.753 -> 0.750, spread 0.145 -> 0.160; 10 m over the
+landing specks 5.9 -> 3.4 %, edges 42 -> 39 %; on foot specks 7.3 -> 4.4 %, edges 46 -> 39 %, value 0.659 -> 0.654.
+SEEN: s16-stepped-bank-150m-ab (2x, last commit left): the band gone, the strokes run round the bend; s16-river-10m-ab and
+s16-river-on-foot-ab (last commit above): at 10 m the right-hand reach, laid as a still pool in big cross strokes behind a
+white seam, now runs one way with the main river (FOR F: a change in the confluence's look); on foot a little lighter,
+fewer dark specks. Test (waterpaint.test): over the reach north of the landing, every tree-river vertex of the level-4 and
+-5 patches is a current (the old rules laid 77 of 517 fully still). NOT yet seen: the game's first view.
+**F's ARCS IN THE BAY (30 Nov)**: gone on the merge with E-W2's 35-degree cap (water-sea 516f44a), there on water-paint
+alone: s15-arcs-merge-ab (merge above).
+**THE STORM RUNNEL (30 Nov; F's hold by E: "a flat brown path")**, ?runoff=1 only. The mud an ochre grey, the flow strokes
++-20 % by their number (blended across their edges: the top stroke's number alone stepped at each edge), a few long thin
+cool-grey streaks (+0.15, a lace-sized layer 24:1, one in sixteen), the rain's rings on it at the default level. MEASURED at
+E's station (P0 +153.1/+9.6, eye 2.5 m, ?wx=storm, the water state pinned 0.97/0.09/0.15): hue 38, S 0.35, V 0.35 (was
+28 / 0.47 / 0.42; F: 34-38 / about 0.30 / 0.30-0.36). NOT DONE: (1) the ruled edge: a debug map of the depth shows the
+runnel more than 10 cm deep to its very edge (a flat-bottomed strip meeting the gully's straight wall), so no threshold
+on the water's depth can break it (the 1.5 cm one in the code nibbles the last pixel); asked E for a wavering carve or the
+runnel's cross-section so the mesher can taper its depth. (2) The rings are NOT SEEN: in the gallery ?wx=storm leaves the
+water's weather uniform uWx at zero (the forced sky does not reach the water), so they need ?physics=1 weather to check.
+s16-storm-runnel-and-depth (3x: the runnel; its depth, yellow = over 10 cm).
 **ONE WAY A STROKE CELL: THE RIVER'S OWN (29 Nov; F's wedges, E's ruling).** F lifted the hold on the first view (81988b5)
 and put the wedges first: in the game's first view the middle reach's strokes fanned out in sectors. CAUSE: each cell
 turned its rows about its middle by the PIXEL's current, so where a river bends a cell's rows bunched into fans. E ruled:

@@ -54,7 +54,8 @@ const _col = new Float32Array(E * E * CS);
 const _fs = [0, 0];     // (the stand and its needle share at a sample: world/farstand.js)
 const _bl = new Float32Array(E * E * 3);      // (the flower drift at a sample, FV6(b): its cover and its palette index; kept apart from _col so it takes no sample slot)
 let _s = null;
-let _stillGrid = new Float32Array(0), _stillSamp = null;      // (scratch: the water's section, how still, on a coarse grid)
+let _stillGrid = new Float32Array(0), _stillSamp = null, _rivFlag = new Uint8Array(0);      // (scratch: the water's section, how still, on a coarse grid; which vertices a river of the tree runs through)
+const _rivCur = { x: 0, y: 0, z: 0, d: 0, hw: 0 };      // (scratch: the river tree's answer, rivers.js currentAt)
 
 function b8(v) { v = v * 255 + 0.5; return v < 0 ? 0 : v > 255 ? 255 : v | 0; }
 function sstep(a, b, x) { const t = (x - a) / (b - a); return t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t); }
@@ -416,6 +417,33 @@ export function stepPatch(job, deadline) {
           wturb[(j * V + i) * 4 + 2] = Math.round(255 * op);
         }
       }
+      // A RIVER OF THE TREE IS A CURRENT, NOT A POOL (the look director's stepped near bank from 150 m, 29 Nov). The two
+      // tests below were made for v37's rivers, at most about 44 m wide: the flow tree's rivers (world/rivers.js) run
+      // wider at their bends, so the outer bank of a wide bend was found "wide every way" and laid still; and a wet vertex
+      // on a bank with no current of its own was still as well. Each is a yes or no at a vertex, and on a patch seen from
+      // 150 m the vertices are 12 to 25 m apart: the still water's edge ran in steps along the bank, its strokes laid along
+      // the wind's crests against the river's own. FOUND with a debug map of the paint's stillness (the mesher's byte
+      // alone brought the steps back, the paint's own coherence test alone did not). So where the tree has a river within
+      // its half width and 12 m (the flow texture's own reach, render/waterflow.js), the water is the river's current:
+      // still 0. Not the surface's own stillness either: rivers.js lays a river's deep middle 0.6 still and its banks 0, and
+      // that fall, over one triangle 12 to 25 m wide at each bank, was the stepped band itself (the debug map: the mesher's
+      // byte 0.6 across the river, nil at the banks, in steps; 0.6 is past the paint's switches at 0.5, the strokes' length
+      // and the flow texture's own). A river's middle now runs one way a stroke cell like the rest of it. A lake of a basin
+      // (S.hydro.lakeWidthAt over 0) keeps all of the old rules.
+      const net = MODE.water.wcur !== 0 && S.rivers && typeof S.rivers.currentAt === 'function' ? S.rivers : null;      // (?wcur=0: the old rules)
+      if (_rivFlag.length < V * V) _rivFlag = new Uint8Array(V * V);
+      const riv = _rivFlag;
+      riv.fill(0, 0, V * V);
+      if (net) {
+        for (let j = 0; j < V; j++) for (let i = 0; i < V; i++) {
+          const k = (j + 1) * E + (i + 1);
+          if (!(_lq[k] > -1e5 && _lq[k] > _hh[k] - 0.5)) continue;
+          const l0 = Math.sqrt(_px[k] * _px[k] + _py[k] * _py[k] + _pz[k] * _pz[k]) || 1, x = _px[k] / l0, y = _py[k] / l0, z = _pz[k] / l0;
+          if (!net.currentAt(x, y, z, _rivCur) || _rivCur.d > _rivCur.hw + 12) continue;
+          if (LW && (LW.lakeWidthAt(x, y, z) || 0) > 0) continue;
+          riv[j * V + i] = 1;
+        }
+      }
       const st = (_stillSamp && _stillSamp.w.length >= S.nB) ? _stillSamp : (_stillSamp = makeSample(S.nB));
       const gs = Math.max(1, Math.round(6 / cellM)), G = Math.ceil((V - 1) / gs) + 1;
       if (_stillGrid.length < G * G) _stillGrid = new Float32Array(G * G);
@@ -424,7 +452,7 @@ export function stepPatch(job, deadline) {
       for (let gj = 0; gj < G; gj++) for (let gi = 0; gi < G; gi++) {
         const i = Math.min(V - 1, gi * gs), j = Math.min(V - 1, gj * gs), k = (j + 1) * E + (i + 1);
         let v = 0;
-        if (wetCur(k)) {
+        if (wetCur(k) && !riv[j * V + i]) {
           // the place, its two tangent axes as surface.js hands the current in, and the way across the current
           const l0 = Math.sqrt(_px[k] * _px[k] + _py[k] * _py[k] + _pz[k] * _pz[k]), x = _px[k] / l0, y = _py[k] / l0, z = _pz[k] / l0;
           let ux, uy, uz;
@@ -445,8 +473,8 @@ export function stepPatch(job, deadline) {
       }
       for (let j = 0; j < V; j++) for (let i = 0; i < V; i++) {
         const k = (j + 1) * E + (i + 1), q = (j * V + i) * 4;
-        let sv = _col[k * CS + 23];
-        if (_lq[k] > -1e5 && _lq[k] > _hh[k] - 0.5) {
+        let sv = riv[j * V + i] ? 0 : _col[k * CS + 23];
+        if (_lq[k] > -1e5 && _lq[k] > _hh[k] - 0.5 && !riv[j * V + i]) {
           if (_col[k * CS + 17] === 0 && _col[k * CS + 18] === 0) sv = 1;
           else {
             const gx = Math.min(i / gs, G - 1), gy = Math.min(j / gs, G - 1), x0 = Math.min(G - 2, Math.floor(gx)), y0 = Math.min(G - 2, Math.floor(gy));

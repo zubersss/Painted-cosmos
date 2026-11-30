@@ -21,6 +21,8 @@ test('the switches: the watercolour game has none; the oil look has the reviewed
   P = waterFromSearch('?wsea=1'); assert.equal(P.wpaint, 1); assert.equal(P.wsea, 1);
   assert.equal(W.wturn, 10, 'the sea\'s strokes each turned up to 10 degrees on the screen by default');
   assert.equal(waterFromSearch('?wturn=0').wturn, 0, '?wturn=0: none');
+  assert.equal(W.wcur, 1, 'a river of the flow tree is a current in the still byte by default');
+  assert.equal(waterFromSearch('?wcur=0').wcur, 0, '?wcur=0: the old pool and still rules');
   assert.equal(W.wakes, 1);
   // (the oil look's defaults, 24 Nov: rivers of the tree with bends, lakes, ponds, puddles, fjord, and the falls since the
   //  paint's curtain fix passed the look director)

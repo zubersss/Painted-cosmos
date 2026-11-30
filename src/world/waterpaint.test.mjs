@@ -97,3 +97,38 @@ test('with the sea on the new paint (?wsea=1) a coarse patch that holds a little
     assert.ok(found, 'a coarse coast patch without water under v37 has its sea with ?wsea=1');
   } finally { waterFromSearch(''); }
 });
+
+test('a river of the flow tree is a current, not a pool, on coarse patches too (the look director\'s stepped bank from 150 m)', async () => {
+  waterFromSearch('?look=oil');
+  try {
+    const WH = await import('./waterhooks.js');
+    await WH.loadWater(); MODE.oil = true; WH.ensureWater('earth');
+    const net = S.rivers;
+    assert.ok(net && typeof net.currentAt === 'function', 'the flow tree\'s rivers');
+    // the reach the 150 m view looks down on, north of the landing: every water vertex of the level-4 and level-5 patches
+    // that the tree calls its river (within its half width and 12 m, no lake of a basin) is a current (still byte 0); the
+    // old rules laid them 0.6 still in the middle and 0 at the banks, and 77 of them fully still, in steps along a bank
+    const cur = { x: 0, y: 0, z: 0, d: 0, hw: 0 };
+    let n = 0, over = 0;
+    for (const level of [4, 5]) {
+      const seen = new Set();
+      for (let e = -400; e <= 400; e += 80) for (let nn = 100; nn <= 900; nn += 80) {
+        const d = off(P0, e, nn), f = dirToFace(d[0], d[1], d[2], {}), span = 2 / (1 << level);
+        const ix = Math.floor((f.u + 1) / span), iy = Math.floor((f.v + 1) / span), key = f.face + ':' + ix + ':' + iy;
+        if (seen.has(key)) continue; seen.add(key);
+        const P = buildPatchData(S, f.face, level, ix, iy);
+        if (!P.water) continue;
+        const V = PATCH_N + 1, t = P.water.turb, dep = P.water.depth, pos = P.water.positions, o = P.origin;
+        for (let q = 0; q < V * V; q++) {
+          if (!(dep[q] > 0)) continue;
+          const x = pos[q * 3] + o[0], y = pos[q * 3 + 1] + o[1], z = pos[q * 3 + 2] + o[2], l = Math.hypot(x, y, z);
+          if (!net.currentAt(x / l, y / l, z / l, cur) || cur.d > cur.hw + 12) continue;
+          if ((S.hydro.lakeWidthAt(x / l, y / l, z / l) || 0) > 0) continue;
+          n++; if (t[q * 4 + 3] > 0) over++;
+        }
+      }
+    }
+    assert.ok(n > 200, 'river vertices found: ' + n);
+    assert.equal(over, 0, 'river vertices laid still at all: ' + over + ' of ' + n);
+  } finally { waterFromSearch(''); }
+});
