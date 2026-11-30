@@ -424,6 +424,19 @@ no forced sky reaches the water's weather (asked D, the weather lane, for a plac
 eye). MEASURED, storm: the strip hue 39, S 0.33, V 0.31 (F: 34-38 / ~0.30 / 0.30-0.36) but the bank beside it in this
 storm light is V 0.14, so the strip is still LIGHTER than the bank: F's two asks (V 0.30-0.36, darker than the bank) cannot
 both hold here; asked F which wins. The rings: a few small grey broken rings with the veil pinned; not seen in motion.
+**THE STORM RUNNEL A STEP UNDER THE LAND (30 Nov; F's ruling (a): "water under a storm sits a step under the land beside
+it in any weather ... about 0.8 of the bank's lit value, never above it, the cool-grey streaks the only things lighter;
+hue 36-39, S about 0.30").** The mud's value now comes from the land's own paint under this light: pcTone of a bank's
+olive-brown at the ground's light level (half-lambert, the storm's shade), the mud at 0.6 of that estimate (measured: the
+estimate stood about a third over the bank as drawn, in storm and fair light alike, so 0.6 of it is about 0.8 of the
+bank) and never over 0.72 of it; hue and saturation laid ahead of the grading after it (hue 29.5 S 0.40 in fair light to
+24.5 and 1.0 in the storm, for about 37 and 0.30 out). Streaks and rings 0.13 over the mud, under 0.9 of the sky's value.
+MEASURED at E's station (medians of six strip samples and three bank samples; grass blades cross the strip near the eye):
+storm hue 38, S 0.29, V 0.11 against a bank of 0.15; fair light hue 34, S 0.29, V 0.19, under the sunlit grass (about 0.5)
+and level with the grass in shade. SEEN: s18-runnel-storm-fair-sheet (storm above, fair below: dry at eye, wet at eye, wet
+from 6 m -- 10 m is inside the crowns in this dense wood) and s18-runnel-storm-fair-3x (the strip at 3x, storm left with
+its rain rings and a streak, fair right). With ?wx=storm the gallery DOES rain on the water (uWx w 0.92: D; I had read
+another world's water material), so these rings are the real rain at the default level, though not seen in motion.
 **ONE WAY A STROKE CELL: THE RIVER'S OWN (29 Nov; F's wedges, E's ruling).** F lifted the hold on the first view (81988b5)
 and put the wedges first: in the game's first view the middle reach's strokes fanned out in sectors. CAUSE: each cell
 turned its rows about its middle by the PIXEL's current, so where a river bends a cell's rows bunched into fans. E ruled:

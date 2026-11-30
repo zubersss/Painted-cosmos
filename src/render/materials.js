@@ -2385,9 +2385,30 @@ void main() {
       // V 0.30 to 0.36), the strokes along the flow showing (a fifth either way by their number, blended across their
       // edges by the pixel's share, where the top stroke's number alone stepped at each edge), a few long thin cool grey
       // streaks about 0.15 over the body running with it, and the rain's rings on it.
+      // A STEP UNDER THE LAND BESIDE IT, IN ANY WEATHER (the look director's ruling, 30 Nov: "water under a storm sits a
+      // step under the land beside it"; the first try's fixed value, 0.31, stood over a bank of 0.14 in the storm's light,
+      // a tan path in a dark wood). The bank's value under this light is the ground's own paint of a bank's colour (an
+      // olive-brown, the damp grass and earth of a gully) at the light the sun gives the land here (pcTone at the ground's
+      // level, half-lambert and the storm's shade), and the mud is laid at 0.8 of it, its strokes a little either way but
+      // never over the bank; an ochre grey, hue 37, S 0.30. The light the mud took from the water's own colour before was
+      // the sky's mirror, lighter than the land under a pale storm sky.
       float sN = mix(wr2.x, wr1.x, wown);
-      vec3 mudC = vec3(0.36, 0.303, 0.202) * (0.72 + 0.56 * dot(c, vec3(0.30, 0.59, 0.11))) * (0.80 + 0.40 * sN);
-      vec3 mudL = vec3(dot(mudC, vec3(0.30, 0.59, 0.11)) + 0.15) * vec3(0.95, 0.99, 1.06);
+      float xB = dot(up, uSunDirL) * 0.5 + 0.5;
+      vec3 bankC = pcTone(vec3(0.36, 0.34, 0.20), pcLevel(mix(min(xB, 0.44), xB, 1.0 - uWx.x), 0.05));
+      float bankV = max(max(bankC.r, bankC.g), bankC.b);
+      // (0.6 of the estimate, measured: the estimate is the light of pcTone alone and stood about a third over the real bank
+      // in storm and in fair light alike, so 0.6 of it is about 0.8 of the bank as drawn; and the mud's own saturation goes
+      // up with the storm, whose grading after this takes most of a dark colour's: laid at S 0.30 the strip came out 0.04,
+      // grey, where the bank beside it kept 0.31)
+      // (hue and saturation laid ahead of the grading after this, measured: at hue 37 S 0.32 in fair light and 0.60 in the
+      // storm the strip came out hue 45-48, S 0.24 and 0.17; at hue 28 S 0.90 in the storm 43 and 0.25, at hue 20 S 1.0 27 and
+      // 0.30, and at hue 28 S 0.40 in fair light 35 and 0.30; so laid at hue 29.5 S 0.40 in fair light, to hue 24.5 S 1.0 in
+      // the storm, for about 37 and 0.30 in both)
+      float mudV = min(0.6 * bankV * (0.88 + 0.24 * sN), 0.72 * bankV), mudS = mix(0.40, 1.0, uWx.x), mudH = mix(0.49, 0.41, uWx.x);
+      vec3 mudC = mudV * vec3(1.0, 1.0 - mudS * (1.0 - mudH), 1.0 - mudS);
+      // (the streaks and the rain's rings: the only things lighter than the bank, a cool grey 0.13 over the mud and never
+      // as light as the sky itself -- thin lines of sky, not white stripes)
+      vec3 mudL = vec3(min(mudV + 0.13, 0.9 * max(max(skyc.r, skyc.g), skyc.b))) * vec3(0.95, 0.99, 1.06);
       #ifdef PC_WPAINT
       if (wpL > 0.5 && mudR > 0.05) {
         // (the streaks: strokes of the lace's size, twenty-four times as long as wide, one in sixteen of them)
