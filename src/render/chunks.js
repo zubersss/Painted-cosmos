@@ -902,6 +902,33 @@ float pcSunAt(vec3 bodyPos, float canopy, float lift, float w) {
 // pools of light between them, and no single leaf's gap is a fleck of light: asked of the fine map, the floor under a
 // crown was a spatter of single lit dabs, and the shadows of bare trunks, ruled lines (the critic's "bar code").
 // r: the stroke's number.
+#ifdef PC_SUNONCE
+// THE GROUND'S LIGHT ONCE A PIXEL (?sunonce=1, the phone's candidate; the coordinator, 30 Nov: the owner's phone draws
+// the ground but slowly). The ground's stroke loop asks the sun for every stroke layer and again for the bare ground:
+// up to three times a pixel, each a shadow-map read or up to three noise reads of the leaf dapple. With this on, the
+// texture work is done once, at the first stroke the pixel asks for, and every later layer reuses it; each stroke still
+// takes its own threshold by its own number (r), so the shade's edge stays broken stroke by stroke. Loss: the light is
+// read at one stroke's centre for all the pixel's layers, so a shadow edge can cut a stroke. Compiled only for the
+// ground and only when on (shared.js register): off, the program is the same.
+vec4 gSunOnce = vec4(-1.0);      // (x the map's cover, y how far inside the map, z the dapple; x < 0: not yet taken)
+float pcSunAtSoft(vec3 bodyPos, float canopy, float lift, float w, float r) {
+  if (gSunOnce.x < 0.0) {
+    gSunOnce = vec4(0.0, 0.0, 1.0, 0.0);
+    if (uShK.x >= 0.004) {
+      vec3 q = (uShM * vec4(bodyPos, 1.0)).xyz;
+      vec2 a = abs(q.xy);
+      gSunOnce.y = (1.0 - smoothstep(uShK.w, 0.97, max(a.x, a.y))) * uShK.x;
+      if (gSunOnce.y >= 0.004) {
+        vec2 f = textureLod(uShAir, q.xy * 0.5 + 0.5, 0.5).rg;
+        gSunOnce.x = f.r * step(f.g / max(f.r, 1e-3) - 0.0006, q.z);
+      } else gSunOnce.y = 0.0;
+    }
+    if (gSunOnce.y <= 0.996) gSunOnce.z = pcDappleS(bodyPos, canopy, lift, w);
+  }
+  float lit = step(gSunOnce.x, 0.40 + 0.26 * r);
+  return gSunOnce.y > 0.996 ? lit : mix(gSunOnce.z, lit, gSunOnce.y);
+}
+#else
 float pcSunAtSoft(vec3 bodyPos, float canopy, float lift, float w, float r) {
   if (uShK.x >= 0.004) {
     vec3 q = (uShM * vec4(bodyPos, 1.0)).xyz;
@@ -917,6 +944,7 @@ float pcSunAtSoft(vec3 bodyPos, float canopy, float lift, float w, float r) {
   }
   return pcDappleS(bodyPos, canopy, lift, w);
 }
+#endif
 ${SUN_VIEW_SRC}#endif
 
 // The shade the explorer and the ship lay on the ground: a soft-edged glaze under and beside
