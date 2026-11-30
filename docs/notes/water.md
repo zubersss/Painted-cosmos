@@ -705,6 +705,14 @@ Branch `water-bodies` = lane 0 + look-proto v37.1 + `origin/design-water` (W1's 
   run-up's early return, each function's own test of the map), so a compiler can merge them only by hoisting. A saving
   for PHYSICS to weigh (their file): e.g. a once-a-pixel `pcPhysSeaAt(g)` whose results the four take. Scratch:
   `scount/share.py` (the five replacements), `scount/cnt2.sh`. Sent to E and F, copy the coordinator.
+- **THE READ-ONCE CHANGE, CROSSED AND SETTLED (30 Nov):** the coordinator first asked this lane to build it (branch
+  water-read1 from look-proto 5d1a3718: physics/water.js pcPhysSeaRead plus taking forms of the five, the old forms
+  wrappers; the water material reading once a vertex and once a pixel), then STOPPED it: D had already built one at E's
+  ask (design-weather 4ea334b, pcPhysSeaRead and twins behind PC_SEA_ONCE, equal over 4,096 pixels), and E wires it.
+  water-read1 stays on origin UNMERGED and UNPROVED (cd68b54 [physics], 9c9242b [painter]; the pixel proof was stopped
+  before any still), nothing to merge. Measured on it, for the record: the live high-river water program fragment 4,588
+  to 4,247 instructions and 36 to 12 reads, VERTEX 1,687 to 1,322 and 44 to 12 (told D and the coordinator: the vertex
+  program has the same repeated reads).
 - NEXT: the owner's answer via the coordinator; the owner's foot table and side-by-side choice; then the motion check on the owner's
   device. Later (the coordinator's call): the pool's pcThinLayer to W3's pcWStrokes, pcFallMilk and FALL_ into
   waterchunk.js. (sent; F said it passes ?wsea if c7 shows what the knobs showed). After the pass: ?wsea proposed
