@@ -379,7 +379,10 @@ SEEN: s16-stepped-bank-150m-ab (2x, last commit left): the band gone, the stroke
 s16-river-on-foot-ab (last commit above): at 10 m the right-hand reach, laid as a still pool in big cross strokes behind a
 white seam, now runs one way with the main river (FOR F: a change in the confluence's look); on foot a little lighter,
 fewer dark specks. Test (waterpaint.test): over the reach north of the landing, every tree-river vertex of the level-4 and
--5 patches is a current (the old rules laid 77 of 517 fully still). NOT yet seen: the game's first view.
+-5 patches is a current (the old rules laid 77 of 517 fully still). THE GAME'S FIRST VIEW (phone settings, held; ?wcur=0
+above, the default below: s16-first-view-wcur-ab): the near reach laid one way along the river where the old rules fanned
+it; near-reach crop value 0.664 -> 0.659, saturation 0.344 -> 0.342, cream-gold strokes 21 % in both, specks 4.0 -> 3.2 %,
+edges 46.5 -> 44.6 %.
 **F's ARCS IN THE BAY (30 Nov)**: gone on the merge with E-W2's 35-degree cap (water-sea 516f44a), there on water-paint
 alone: s15-arcs-merge-ab (merge above).
 **THE STORM RUNNEL (30 Nov; F's hold by E: "a flat brown path")**, ?runoff=1 only. The mud an ochre grey, the flow strokes
