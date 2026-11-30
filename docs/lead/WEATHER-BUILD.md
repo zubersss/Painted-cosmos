@@ -728,12 +728,17 @@ A separate session builds W1 CLOUDS once the look director's sky ceiling (touch 
     v39.5.6. The owner's on-foot speed table on the phone will show the saving.
 - **Suites:** physics 452, world and looks 150, unit 328.
 
-## NEXT
+## NEXT (state at the owner's pause, 30 Nov; nothing running, nothing uncommitted)
 
-1. **The look director's second review** of the veils (W3.6), and their decision on region (a glaze keeping the region
-   under it, or region 7).
-2. (W3.3's remainder, the rain box from the map's corners: built as W3.7, with a very small effect.)
-3. **Then the water group's turn on `physics/index.js`** (touch T6): the rain field is in place for them
-   (`fields.rain`: `cells`, `cellsX`, `now`, `GLSL`, `rainAt`, `rainBetween`, `throughfall`).
-4. W1 CLOUDS is another session's; the storm cannot be seen as a cloud until it lands, and the veils hang from nothing
-   until then.
+- **Where things stand:** design-weather 61b27e0 = look-proto v39.5.6 + the sea read once (live since v39.5.7) + notes.
+  - All of the weather is on look-proto: the release (v39.3, oil look's default, `?weather=old` the opt-out), W1's
+    clouds with the anvil wedge (v39.4), the sea read once (v39.5.7).
+- **Open, waiting on others:**
+  1. **Gust bands** (W3.12, off by default, `?gustbands=1` only). `pcGustBand` and `uPhysGust` are on look-proto (v39.3).
+     - The look director's binding is on look-director 43540c5. Once it is on look-proto, C lands the ground step
+       (`T_gust_ground_materials_js.patch.txt`, accepted) and A1 the far crowns (accepted).
+     - Then the look director decides whether the bands join the defaults.
+  2. **Lightning's light on the land:** storms.flash, for the look director to lay in the shared light.
+- **Known:** physics powers.test.mjs 'the cost' (a timing budget) flakes on a busy machine. It fails on v39.2 too.
+- **When work resumes:** read the coordinator's word first. This session takes direction from the coordinator and works
+  only on design-weather.
