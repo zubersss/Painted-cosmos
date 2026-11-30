@@ -21,6 +21,10 @@ Anything new for the phone goes on BOTH design-water and water-phone.
 E-W2 (30 Nov 03:00, 04:17): the water at ?wsea=1 is 8,494 instructions (v37's 4,591); its six sea-only parts 304 together,
 none worth dropping on the phone (E-W2's judgement); the phone's lever for the new sea is the sea on v37's paint (uWSea 0).
 Its row 'shore view: the sea on v37's paint' (offered with ?wsea=1) is on water-sea a1872d1, waterhooks.js only.
+E-W2 (30 Nov 14:12): F PASSED the new sea (?wsea=1 with ?farconwater=0, water-sea a6d6b55; the default program unchanged);
+the default proposal (the owner's side-by-side, the phone row, 9,022 against 7,826 instructions, the motion check) waits
+for the owner's foot table. Asked E-W2 next (measurement only): whether the water program's four sea-map reads are shared
+by the compiler, and what one shared read would save (for PHYSICS, if it does not).
 
 **30 Nov 02:00, THE PHONE (the coordinator):** the whole slimmed ground links and draws on v39.5.4 but frames are
 "horribly slow" (the owner): the controller at its floor, tier 0 scale 0.85. The coordinator asked for ?bench=foot with
