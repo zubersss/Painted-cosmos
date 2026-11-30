@@ -558,6 +558,10 @@ also: "fps is horribly slow" (the controller already at tier 0, scale 0.85).
 - NEXT: the owner's on-foot table (?look=oil&canopy=1&bench=foot) prices the ground on the phone; then cut what costs
   most, phone only, as cheaper settings (the desktop sets the look). v39.6 (v396 8b0da814) and v39.7 (v397 6add3f94)
   carry v39.5.5 and stay held until the speed is understood: both add work (drifts, glades).
+- THE SPEED CANDIDATES (being built, all from look-proto dc353fa3, each behind a switch compiled only when on, with a
+  bench=foot row): F ?sunonce=1 (the ground's light once a pixel: up to 3 suns and ~9 reads a pixel today), ?shaftlow=1,
+  ?farlc=0; C ?far1layer=1, ?can1=1; E the tier-0 water cut and ?wcut. A speed release (v39.5.6) carries the switches and
+  rows so the owner's next foot table prices each; the cuts that pay become the phone's defaults.
 **STATE 29 Nov ~22:00 (first account): `main` is v39.5.4 (pull request #51, merge 1ea1a8f; look-proto d385516f; Pages
 success): THE SLIMMED GROUND, on top of v39.5.3's guard ahead. v39.6 (v396 e0cfe692) and v39.7 (v397 f8051969) now
 carry it, PROVED 0 px against their own earlier stills, and C's slimmed drifts (v39.6 whole 15,784). EVERYTHING ELSE
