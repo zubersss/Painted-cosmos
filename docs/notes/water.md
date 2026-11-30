@@ -625,9 +625,15 @@ Branch `water-bodies` = lane 0 + look-proto v37.1 + `origin/design-water` (W1's 
   stays about 0.10 (v37 0.124): deepening barely moves it, as the far sea's value is set mostly after the strokes.
   Committed on water-sea 54785bb (water-paint 3b8e93f merged first): deep strokes x0.88, light x1.07 capped at value
   0.90, far calm values at half weight; a step past the measured setting for room. Sea only, all inside PC_WSEA (the
-  default program's text after the preprocessor unchanged). Check render on 54785bb + 1f99db0's post.js: load `c7`.
+  default program's text after the preprocessor unchanged). CHECK RENDER on 54785bb + 1f99db0's post.js (load `c7`,
+  stills water-sea ec0d9d5: `sea-check-six-rows-v37-54785bb.jpg`, `sea-check-1km-open-2x-v37-before-54785bb.jpg`),
+  MEASURED v37 / before / now: strait 150 m sd 0.147 / 0.118 / 0.153, p95 0.88 / 0.83 / 0.87; band 34.3 / 21.7 / 28.8;
+  coast 400 m 0.126 / 0.092 / 0.118; 1 km 0.124 / 0.091 / 0.104 (F accepts about 0.10 at 1 km as aerial perspective, if
+  no checker and no grey sheet); medians within 0.05 of v37's; slivers and hard edges as before the value fix. SEEN: no
+  checker, no grey sheet; the new sea still a paler, greyer blue than v37 (its colour, not its values; not asked).
+  Sent to F for the pass on ?wsea (with ?farconwater=0).
   Scratch: `w2/meas3.py d4 n5 ... c7`, `w2/sheet4.py`, views `w2/views6s.json`, `w2/viewssv.json` (the 24-shot sweep).
-- NEXT: c7's numbers and stills to F (six rows, the 1 km crop); then ?wsea passes (F). After the pass: ?wsea proposed
+- NEXT: F's word on c7 (sent; F said it passes ?wsea if c7 shows what the knobs showed). After the pass: ?wsea proposed
   as default with its phone bench row ("the sea on v37's paint", waterhooks.js) and a motion check on the owner's device;
   the coordinator's rule holds: no new per-pixel default until the phone's ?bench=foot rows are in.
   After the branches meet (the coordinator's call): the pool's pcThinLayer to W3's pcWStrokes, pcFallMilk and the FALL_
