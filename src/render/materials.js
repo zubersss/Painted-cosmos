@@ -2319,7 +2319,17 @@ void main() {
         float mC = max(c.r, max(c.g, c.b)), mL = max(clight.r, max(clight.g, clight.b)), mD = max(cdeep.r, max(cdeep.g, cdeep.b));
         float sC = (mC - min(c.r, min(c.g, c.b))) / max(mC, 1e-4), sL = (mL - min(clight.r, min(clight.g, clight.b))) / max(mL, 1e-4), sD = (mD - min(cdeep.r, min(cdeep.g, cdeep.b))) / max(mD, 1e-4);
         float kC = min((sC + max(0.46 - sC, 0.0) * 0.45 * sv2) / max(sC, 1e-3), 1.5), kL = min((sL + max(0.24 - sL, 0.0) * 0.45 * sv2) / max(sL, 1e-3), 1.5), kD = min((sD + max(0.78 - sD, 0.0) * sv2) / max(sD, 1e-3), 1.5);
-        c = max(vec3(mC) - (vec3(mC) - c) * kC, 0.0); clight = max(vec3(mL) - (vec3(mL) - clight) * kL, 0.0); cdeep = max(vec3(mD) - (vec3(mD) - cdeep) * kD, 0.0); }
+        c = max(vec3(mC) - (vec3(mC) - c) * kC, 0.0); clight = max(vec3(mL) - (vec3(mL) - clight) * kL, 0.0); cdeep = max(vec3(mD) - (vec3(mD) - cdeep) * kD, 0.0);
+        // FEWER PALE STROKES NEAR THE EYE (the look director, 30 Nov: at 150 m the strait and the coast still read paler and
+        // more washed than v37, the view seen most; pale strokes, S under 0.25, 38 % of the strait against v37's 27 %, from
+        // the new paint's light share, which grows with the fresnel term). Near only, full to 250 m and gone by 420 m, so the
+        // rows from 400 m and 1 km are as passed: the light strokes' threshold a step higher (measured on knobs: +0.06 gave
+        // 34 %, +0.12 gave 26.8 % but the strait's spread 0.153 to 0.140), and the spread the fewer lights took given back
+        // by the near lights a step lighter (never over value 0.90) and the near deep strokes a step deeper.
+        float nzK = (1.0 - smoothstep(250.0, 420.0, dist)) * sv2;
+        wThL += 0.09 * nzK;
+        vec3 lN2 = clight * 1.03; float mN2 = max(lN2.r, max(lN2.g, lN2.b)); lN2 *= mN2 > 0.90 ? 0.90 / mN2 : 1.0;
+        clight = mix(clight, max(clight, lN2), nzK); cdeep *= 1.0 - 0.04 * nzK; }
       #endif
     }
     #endif
