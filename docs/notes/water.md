@@ -18,6 +18,9 @@ dc353fa (v39.5.5): 571ea3d (?wcut, bits 1 2 4 64 128, their plumbing, the rows i
 2/255 against v39.5.5 at the high-river frame, each checkout with its own lab) and 5c83f2b (F's 256, 512, 1024). Suites 328
 / 127 / 449. The release set if ?bench=foot shows the water heavy: ?wcut=1 for everyone, ?wcut=1927 on tier 0, 64 in reserve.
 Anything new for the phone goes on BOTH design-water and water-phone.
+E-W2 (30 Nov 03:00, 04:17): the water at ?wsea=1 is 8,494 instructions (v37's 4,591); its six sea-only parts 304 together,
+none worth dropping on the phone (E-W2's judgement); the phone's lever for the new sea is the sea on v37's paint (uWSea 0).
+Its row 'shore view: the sea on v37's paint' (offered with ?wsea=1) is on water-sea a1872d1, waterhooks.js only.
 
 **30 Nov 02:00, THE PHONE (the coordinator):** the whole slimmed ground links and draws on v39.5.4 but frames are
 "horribly slow" (the owner): the controller at its floor, tier 0 scale 0.85. The coordinator asked for ?bench=foot with
