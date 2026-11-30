@@ -352,6 +352,20 @@ THE CUTS (bits of one uniform, uWCut; compiled in with ?wcut= or ?bench=water, e
   nothing ends at the same last step (on the screen: step 12; off it: the step before it left, as a line leaves the screen
   once): the same answer. Where the ray meets something (a bank's trees from far off) it is found at the next odd step.
 - ?wcut=1 all three; any other number its own sum of bits.
+- THE PHONE TIER'S TWO (30 Nov, the coordinator: the phone at its floor; candidates for tier 0, rows in ?bench=foot too):
+  64 the reflection's march in half its steps everywhere; 128 beyond 60 m only the march's last step (pcReflectLast: one
+  projection and one lookup for twelve; the same answer where the ray meets nothing, as from the air; a far bank's trees
+  are not found; a ray that leaves the screen first takes nothing). Compiled in only with them asked (PC_WCUT_TIER:
+  ?wcut with 64 or 128, e.g. ?wcut=199 all five, or any speed test). ?bench=foot and the whole table now compile the cuts
+  (data/mode.js benchw 1: not the pricing rows, which are the water table's, benchw 2), so the foot table carries the bank's
+  and 400 m's cut rows: each of the three, all three, and the two tier rows on top of the three.
+  COUNTED (r2 tools/shadercount): no cuts 4,588; ?wcut=1 4,687 (+99); ?wcut=199 4,812 (+224); ?bench=foot 4,812;
+  ?bench=water 4,926. All compile as WebGL 2 text.
+  SEEN (gallery, the same page, uWCut 7 against 7+64 and 7+128; noise between two identical frames 0-4 px over 12 levels;
+  water-cuts/wcut-tier0-ab.jpg): 64, halved everywhere: first view 7,208 px over 12 levels (2,783 over 24), 10 m over the
+  confluence 32,433 (11,149) -- the near reflections found at coarser steps; from 400 m 0 (cut 4 halves it there already).
+  128, the last step past 60 m: first view 812 (200), 10 m 6 (0), 400 m 1,548 (452). At the sheet's size neither reads
+  as a change of picture; 64 moves the near reflections' pattern most, and only the phone in motion can say if it steps.
 - PROGRAM SIZE (29 Nov, after v396's merge; r2 tools/shadercount, instructions after inlining): the water program 4,588
   without the cuts (v37's), 4,687 with ?wcut=1 (the three cuts: +99), 4,806 with ?bench=water (the cuts and the three
   pricing rows: +218). The pricing rows compile in only with ?bench=water (PC_WCUT_PRICE), so a ?wcut=1 default carries +99.

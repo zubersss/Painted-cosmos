@@ -526,16 +526,22 @@ export function attachBench(pc) {
       // three, the other way from how the run started, and three rows that only price a part of the water's paint (one flat
       // colour: all of it; no reflection march; no waves per pixel); at the landing's first view all three and the flat
       // colour. ?bench=water compiles the cuts in at whatever ?wcut says (data/mode.js benchw)
-      let WC = null;
-      try { const mm = await import('../render/materials.js'); WC = mm.WCUT && mm.WCUT_U ? { K: mm.WCUT, U: mm.WCUT_U.uWCut } : null; } catch { WC = null; }
+      let WC = null, M0w = null;
+      try { const mm = await import('../render/materials.js'); WC = mm.WCUT && mm.WCUT_U ? { K: mm.WCUT, U: mm.WCUT_U.uWCut } : null; M0w = (await import('../data/mode.js')).MODE; } catch { WC = null; }
+      // (the cuts' rows only where the water program carries them: ?wcut, or a speed test that compiles them in)
+      if (WC && !(M0w && M0w.oil && M0w.water && (M0w.water.wcut || M0w.water.benchw))) WC = null;
       const wcRows = (pre, sfx, all) => {
         if (!WC) return [];
         const K = WC.K, m0 = WC.U.value | 0, out = [], put = (v) => () => { WC.U.value = v; }, back = () => { WC.U.value = m0; };
         if (all) for (const [b, nm] of [[K.lava, 'lava work skipped'], [K.calm, 'calm foam skipped'], [K.march, 'far reflection march halved']]) out.push([pre + (m0 & b ? 'without cut: ' : 'cut: ') + nm + sfx, put(m0 ^ b), back]);
         const full = (m0 & K.cuts) === K.cuts;
         out.push([pre + (full ? 'no water cuts' : 'all three water cuts') + sfx, put(full ? m0 & ~K.cuts : m0 | K.cuts), back]);
-        out.push([pre + 'water one flat colour' + sfx, put(m0 | K.flat), back]);
-        if (all) for (const [b, nm] of [[K.noMarch, 'water: no reflection march'], [K.noWaves, 'water: no waves per pixel']]) out.push([pre + nm + sfx, put(m0 | b), back]);
+        // (the phone tier's two, the coordinator 30 Nov, each on top of the three cuts: what tier 0 would run)
+        if (all && K.halfAll) for (const [b, nm] of [[K.halfAll, 'tier-0 cut: march halved everywhere'], [K.lastStep, 'tier-0 cut: march, its last step past 60 m']]) out.push([pre + (m0 & b ? 'without ' : '') + nm + ' (with the three)' + sfx, put((m0 | K.cuts) ^ b), back]);
+        // (the rows that only price a part: the water table's, ?bench=water, where they are compiled in)
+        const priced = M0w && M0w.water && M0w.water.benchw >= 2;
+        if (priced) out.push([pre + 'water one flat colour' + sfx, put(m0 | K.flat), back]);
+        if (priced && all) for (const [b, nm] of [[K.noMarch, 'water: no reflection march'], [K.noWaves, 'water: no waves per pixel']]) out.push([pre + nm + sfx, put(m0 | b), back]);
         return out;
       };
       for (const view of ['bank', 'shore', ...(WV.first ? ['first'] : []), ...Object.keys(WV).filter((k) => WV[k].place)]) {

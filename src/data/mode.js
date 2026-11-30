@@ -82,7 +82,10 @@ export function waterFromSearch(search) {
   // (the speed test's water table, ?bench=water: the far water line's data packed and its paint compiled in whatever the
   //  switch says, and the water's cuts compiled in, each behind one uniform, so the table can ask them either way from how
   //  the run started; core/bench.js)
-  W.benchw = q.get('bench') === 'water' ? 1 : 0;
+  // (2 the water table, ?bench=water: the cuts and their pricing rows; 1 the foot table and the whole one, ?bench=foot or
+  //  ?bench=1: the cuts alone, so the phone tier's rows are priced with the ground running -- the coordinator, 30 Nov)
+  const bq = q.has('bench') ? (q.get('bench') || '1').toLowerCase() : '';
+  W.benchw = bq === 'water' ? 2 : (bq === 'foot' || bq === '1') ? 1 : 0;
   W.on = !!(W.rivers || W.lakes || W.ponds || W.puddles || W.swell || W.falls || W.fjord || W.runoff || W.mount);
   return W;
 }

@@ -1504,6 +1504,10 @@ varying vec3 vWake;
 // nothing, as from the air it does). Rows that only PRICE
 // a part, never a candidate: 8 the water one flat colour, 16 no reflection march, 32 no waves per pixel -- compiled in
 // only for the speed test (PC_WCUT_PRICE, ?bench=water), so ?wcut=1 as a default carries the three cuts alone.
+// THE PHONE TIER'S TWO (the coordinator, 30 Nov: the phone at its floor; candidates for tier 0, priced in ?bench=foot too):
+// 64 the reflection's march in half its steps everywhere; 128 beyond 60 m only the march's last step (one lookup for
+// twelve: where the ray meets nothing -- from the air, everywhere -- it is the same answer; a far bank's trees are not
+// found, and a ray that leaves the screen first takes nothing, where the march took a sliver by the screen's edge).
 uniform float uWCut;
 bool pcWCut(int b) { return (int(uWCut + 0.5) & b) != 0; }
 bool pcWHalf = false;
@@ -1545,6 +1549,23 @@ vec3 pcReflect(vec3 P, vec3 R) {
   vec2 e = min(uv, 1.0 - uv);
   return vec3(uv, conf * smoothstep(0.0, 0.08, min(e.x, e.y)));
 }
+#ifdef PC_WCUT_TIER
+// (cut 128: the march's last step alone, the same test as each of its steps)
+vec3 pcReflectLast(vec3 P, vec3 R) {
+  float t = 0.7 * 342.72;      // (0.7 x 1.7^11: the twelfth step's reach)
+  vec3 p = P + R * t;
+  vec4 cp = projectionMatrix * vec4(p, 1.0);
+  if (cp.w <= 0.0) return vec3(0.5, 0.5, 0.0);
+  vec2 q = cp.xy / cp.w * 0.5 + 0.5;
+  if (q.x < 0.0 || q.x > 1.0 || q.y < 0.0 || q.y > 1.0) return vec3(0.5, 0.5, 0.0);
+  float sd = exp2(texture(uPrevTex, q).a * (uAux8 > 0.5 ? 32.0 : 1.0)) - 1.0;
+  float rd = -p.z, conf = 0.55;
+  if (sd < rd && rd - sd < max(2.5, t * 0.9)) conf = 1.0;
+  if (sd > 4.0e5) conf = 1.0;
+  vec2 e = min(q, 1.0 - q);
+  return vec3(q, conf * smoothstep(0.0, 0.08, min(e.x, e.y)));
+}
+#endif
 
 void main() {
   #include <logdepthbuf_fragment>
@@ -1636,10 +1657,20 @@ void main() {
   // (only with the eye 60 m and more above the water: from the air the march meets nothing anyway; from the ground a far
   // bank's trees found one step later could step as the eye moves -- the look director's caution, 22:44)
   pcWHalf = pcWCut(4) && dist > 150.0 && length(vBody + vToCam) - length(vBody) > 60.0;
+  #ifdef PC_WCUT_TIER
+  // (the phone tier's two, compiled in only with them asked: ?wcut with 64 or 128, or a speed test)
+  pcWHalf = pcWHalf || pcWCut(64);
+  bool wLast = pcWCut(128) && dist > 60.0;
+  #else
+  const bool wLast = false;
+  #endif
   #if defined(PC_WCUT) && defined(PC_WCUT_PRICE)
   vec3 hit = pcWCut(16) ? vec3(0.5, 0.5, 0.0) : pcReflect(vView, Rv);      // (16: the row that prices the march)
   #else
   vec3 hit = pcReflect(vView, Rv);
+  #endif
+  #ifdef PC_WCUT_TIER
+  if (wLast && !pcWCut(16)) hit = pcReflectLast(vView, Rv);
   #endif
   #else
   vec3 hit = pcReflect(vView, Rv);
@@ -2120,7 +2151,7 @@ void main() {
 // The three PRICING bits (flat, noMarch, noWaves) are the speed test's, never a candidate, and compiled in only with
 // ?bench=water (PC_WCUT_PRICE): ?wcut=1 as a default carries the three cuts alone. Compiled in with the switch, or
 // for the speed test's water table (?bench=water) at whatever the switch says; without either, v37's program to the letter.
-export const WCUT = { cuts: 7, lava: 1, calm: 2, march: 4, flat: 8, noMarch: 16, noWaves: 32 };
+export const WCUT = { cuts: 7, lava: 1, calm: 2, march: 4, flat: 8, noMarch: 16, noWaves: 32, halfAll: 64, lastStep: 128 };
 export const WCUT_U = { uWCut: { value: 0 } };
 
 export function makeWaterMaterial(bodyU, skyU) {
@@ -2157,7 +2188,8 @@ export function makeWaterMaterial(bodyU, skyU) {
   // (the water's cuts: WCUT above)
   if (MODE.oil && MODE.water && (MODE.water.wcut || MODE.water.benchw)) {
     m.defines.PC_WCUT = 1; m.uniforms.uWCut = WCUT_U.uWCut;
-    if (MODE.water.benchw) m.defines.PC_WCUT_PRICE = 1;      // (the three pricing rows: the speed test's only)
+    if (MODE.water.benchw >= 2) m.defines.PC_WCUT_PRICE = 1;      // (the three pricing rows: the water table's only)
+    if (MODE.water.benchw || (MODE.water.wcut & (WCUT.halfAll | WCUT.lastStep))) m.defines.PC_WCUT_TIER = 1;      // (the phone tier's two)
     WCUT_U.uWCut.value = MODE.water.wcut === 1 ? WCUT.cuts : Math.max(0, MODE.water.wcut | 0);
   }
   m.userData.pcPainted = true;
