@@ -26,10 +26,12 @@ const GLADES = (() => { try { const v = new URLSearchParams(location.search).get
 // _generic). In Node it is off unless PC_MERES=1 is set (for the tests that must run with it on).
 let MERES = (() => { try { return new URLSearchParams(location.search).get('meres') === '1'; } catch (e) { try { return process.env.PC_MERES === '1'; } catch (e2) { return false; } } })();
 export function setMeres(v) { MERES = !!v; }      // (tests only)
-// THE MARSH IN FIELDS (the look director's step (C) for the far land; ?marshfields=1, OFF by default): the misty wetland's
+// THE MARSH IN FIELDS (the look director's step (C) for the far land; with ?meres=1, OFF by default): the misty wetland's
 // land between the meres laid in a few larger fields of two tones one value step apart, reed ochre and wet olive, with
 // crisp ragged edges, in the near wash and the far colour alike (wetland recipe in _generic). Off in Node unless asked.
-let MARSH_FIELDS = (() => { try { return new URLSearchParams(location.search).get('marshfields') === '1'; } catch (e) { try { return process.env.PC_MARSHFIELDS === '1'; } catch (e2) { return false; } } })();
+// (ONE SWITCH WITH THE MERES, the look director after v2: ?meres=1 lays the fields too; ?marshfields=0 or =1 overrides it
+// for a pair)
+let MARSH_FIELDS = (() => { try { const v = new URLSearchParams(location.search).get('marshfields'); return v == null ? MERES : v === '1'; } catch (e) { try { return process.env.PC_MARSHFIELDS != null ? process.env.PC_MARSHFIELDS === '1' : MERES; } catch (e2) { return false; } } })();
 export function setMarshFields(v) { MARSH_FIELDS = !!v; }      // (tests only)
 const MARSH_OCHRE = dilute(mixc(pig('yellowOchre'), pig('oliveGreen'), 0.4), 0.30), MARSH_OLIVE = dilute(mixc(pig('oliveGreen'), pig('viridian'), 0.25), 0.10);
 

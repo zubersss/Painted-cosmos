@@ -50,8 +50,11 @@ v39.5.4 merged (5948130). The owner's Adreno phone refused the ground at 19.2k (
   horizon are the water paint's, W3's); the look director: the bank reads as marsh again. Step (C), the fields, ?marshfields=1
   (off; surface.js sample(), laid LAST after the drifts' tint, on the wetland's land; no shader cost; proved in Node,
   meres.test.mjs) SEEN v2 (dff160d sheets marshfields2_*): plain fields in the flat wash; in paint broader olive and
-  ochre zones but each stroke keeps its hue; on the bank almost no change. Asked the look director whether that is
-  enough or the strokes' hue over the wetland's land should calm (shader work: behind a switch, counted).
+  ochre zones but each stroke keeps its hue; on the bank almost no change. The look director: KEEP v2, and the meres
+  and the fields go TOGETHER as one switch (?meres=1 lays both; ?marshfields=0|1 overrides for a pair) for a later
+  default after the water lead's one-water check. The next lever, calming the strokes' hue on the wetland's land past
+  about 300 m, is shader work: PARKED until the owner's foot table is in, then behind a switch, counted, far colour
+  only if it can be.
 - Waiting: the boulders with B (PROP_FRAG is shared paint; the coordinator's leave).
 
 **STATE (25 Nov, after midnight): THE MILE SURVEY** (the coordinator's item 2; sheets in docs/shots/painter/farview/
