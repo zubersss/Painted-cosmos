@@ -718,8 +718,12 @@ A separate session builds W1 CLOUDS once the look director's sky ceiling (touch 
   - The water lead's counts at the high-river frame: fragment 4,588 to 4,199 instructions (texture reads 58 to 34);
     vertex 1,687 to 1,259 (reads 44 to 12).
   - With `?seaonce=0` the preprocessed programs are byte for byte v39.5.6's.
-  - The 0-pixel proof against v39.5.6 (the high-river frame with the sea map live, and the shore) was rendering when
-    they wrote; its result is theirs to report.
+  - **The picture, PROVEN by the water lead (30 Nov):**
+    - Against v39.5.6 with no physics: the high-river frame 0 pixels differ; the shore view 0 over 2/255 (43 pixels at
+      1 to 2 levels).
+    - With the sea map live (physics on; two loads of one build differ by 14,585 pixels, so PC_SEA_ONCE was switched off
+      and on in one page): high-river 0 over 2/255; the shore 3 pixels at 1 level.
+    - Head water-seaonce 1b305b4, sent to the coordinator. W3.14 is closed.
 - **Suites:** physics 452, world and looks 150, unit 328.
 
 ## NEXT
