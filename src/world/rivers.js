@@ -69,7 +69,15 @@ export const RIVER_DEF = {
   mountA1: 6,      //   there (nodes: the mountain's own flow runs into a hundred small valleys, each draining about forty),
   mountSink: 0.5,  //   and how far its water stands under the mountain's large-scale height (metres), and the deepest gorge
   mountCut: 10,    //   it cuts through a rise across it (metres; past that it runs dry over it)
-  runnel: 2,       // ?runoff=1: a runnel's bed and water this many times narrower than the twig it replaces (F: 1-2 m in a storm)
+  runnel: 3.5,     // ?runoff=1: a runnel's bed and water this many times narrower than the twig it replaces (F: 1-2 m in a storm;
+                   //   2 with the twig's steep bank until 30 Nov, 3.5 with the gentler bank below: the same widths, measured)
+  runnelWaver: 0.8, // ?runoff=1: how much a runnel's width wavers along it, times the noise (about +-0.37 at p10/p90: +-30 %,
+                   //   over some 7 m; 0 a ruled strip)
+  runnelBank: 0.35, // ?runoff=1: its bank's slope where its water meets it, times 1.5 (1: the twig's own 3.0 over the narrowing).
+                   //   Gentler, so the water thins to nothing over a band the paint can break, where a steep wall drew a ruled
+                   //   line (the look director, 29 Nov; W3's depth map, 30 Nov). MEASURED over 120 runnels (runoff.test.mjs's
+                   //   sampling): widths p10 0.8, p50 1.9, p90 2.6 m (were 1.1, 1.8, 2.2); the water's last 0.10 m of depth to
+                   //   its edge over p50 0.16 m (was 0.10), p90 0.44
   blend: 8,        // metres: where two rivers meet, their levels are blended over the segments this close to the nearest, by
                    // distance (exp(-extra / blend)), so they meet in a ramp of a few per cent (0: off)
   blendDir: 1.5,   // metres: and their currents over this, so each river's strokes stay straight to where they meet (the look
@@ -918,8 +926,12 @@ class RiverNet {
         qs = qt + (qs - qt) * smoothstep(28, 45, qs);
         // (?runoff=1: a runnel is narrower than the twig it replaces -- F, 24 Nov: 1 to 2 m in a storm, a forest runnel and
         //  not a brook -- its bed and water `runnel` times narrower, its banks as steep as before)
-        const tw = ro ? o.runnel : 1;
-        lay(qs * tw, 0.5 * mask * (1 - smoothstep(10, ro ? 125 : 85, parent)), 3.0 / tw, 2);
+        // (?runoff=1: a runnel's width wavers along it, and its bank meets its water at a gentler slope: the runnel's edge
+        //  was a ruled line, a steep wall the water met at full depth -- the look director, 29 Nov, and W3's depth map, 30 Nov)
+        const fw = R / 7, tw = ro ? o.runnel * (o.runnelWaver > 0 ? 1 + o.runnelWaver * nC(x * fw - 31.7, y * fw + 12.9, z * fw + 5.3) : 1) : 1;
+        // (the bank's slope: the twig's 3.0 over the runnel's own narrowing as before; with runnelBank under 1, a gentler one set
+        //  by the runnel's base narrowing alone, so narrowing it further for its width does not soften the bank again)
+        lay(qs * tw, 0.5 * mask * (1 - smoothstep(10, ro ? 125 : 85, parent)), ro && o.runnelBank !== 1 ? 1.5 * o.runnelBank : 3.0 / tw, 2);
       }
     }
     c.pool = deep; c.bar = bar; c.barZone = zone; c.bankD = bankD;

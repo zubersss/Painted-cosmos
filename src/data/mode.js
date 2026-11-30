@@ -41,6 +41,7 @@ export const MODE = { oil: false, powers: false, calm: false, beasts: 0, water: 
 //   ?bends=0       with ?rivers=tree: the wide rivers wander as the streams do, without their S-bends (for the A/B)
 //   ?mount=1       with ?rivers=tree: MOUNTAIN STREAMS: torrents down the mountains' flanks into their valleys and on into
 //                  the wood's rivers (world/mountain.js; the mountains' own flow, the drainage field as it is)
+//   ?fwgold=0      with ?look=oil: the far water line without its golden hour (on by default since 29 Nov)
 //   ?wcut=1        with ?look=oil: the water program's cuts (render/materials.js WCUT; 0, the default: v37's program)
 // A NUMBER or 0 for each: 0 is off.
 // THE DEFAULT IN THE OIL LOOK (the owner, 24 Nov: "No do make it look different i give you access": what has passed review
@@ -78,9 +79,11 @@ export function waterFromSearch(search) {
   //  that from 1 km up a river narrower than the ground's vertices lie apart still reads; a paint switch, it changes no
   //  ground. On by default in the oil look since the look director passed it, 24 Nov 18:22; ?farwater=0 the opt-out)
   W.farwater = n('farwater', d);
-  // (the golden hour in the far water line, ?fwgold=1: the line takes the water's own gold toward a low sun, so the line and
-  //  the lake beside it turn gold together; render/farground.js. Off until the look director has seen it)
-  W.fwgold = n('fwgold', 0);
+  // (the golden hour in the far water line: toward a low sun the line takes half the water's own warm shift and a step of
+  //  value, so it turns with the lake beside it and stays the brightest thread on the land; away from the sun it is as it
+  //  was; render/farground.js. The look director's ruling, 29 Nov 21:24: soften, lighten, then the default in the oil look;
+  //  ?fwgold=0 the opt-out; the watercolour game off)
+  W.fwgold = n('fwgold', d);
   // (THE WATER'S CUTS, ?wcut=1 with the oil look (the coordinator, 24 Nov 21:36: the owner's phone found the water the second
   //  largest cost, 5.3 ms at the brook's bank and at least 4.2 ms from 400 m): the water program's work cut where it shows
   //  nothing or nearly nothing -- render/materials.js WCUT. 0, the default: v37's water program to the letter)

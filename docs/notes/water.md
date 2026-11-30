@@ -13,6 +13,49 @@ review before a step is called done, a short message to the coordinator (session
 The weather group lands the rain field (its section 9.3: `fields.rain` at 32 a face, mm/h, 2 Hz, `rainAt`,
 `rainBetween`, a GPU channel `pcRainAt`): use theirs for rain (the design's `uRainCells[8]` and `rainAt` are replaced).
 
+**STATE (29 Nov, 21:40), NEWEST FIRST.** design-water HEAD b88a90a and after (pushed). v39.7 (branch v397) carries d7d3fc0.
+- WAITING ON THE OWNER'S PHONE: ?bench=water, 34 rows (all run headless, none failed): the new paint against v37's at the
+  bank, the shore and the first view; ?wcut's three cuts (F PASSED ?wcut=1 as the default IF the phone shows a saving),
+  all three, and the pricing rows (flat colour, no march, no waves) at the bank and from 400 m; the far line from 1 km.
+  Then: flip ?wcut=1 to the default (mode.js W.wcut) if the rows show a saving; say what the pricing rows point at next.
+- 3773788: c.capOnly only with ?runoff (the puddles' leak into C's dry bed: it WAS the v39.7 gate's 37 px, the
+  coordinator's re-render; merged into v397 as ad8ac026);
+  rivers.js currentAt for W3's one way a stroke cell (W3 writes aFlowC behind wpaint >= 1; ruling sent 29 Nov);
+  ?fwgold=1 the far line's golden hour (built, compiles; needs a better still before F).
+- RUNOFF: SEEN ON v39.7 (29c3f74, water-runoff/v397-runnel-dry-storm.jpg). F (21:03): DRY PASS (the empty gully, the
+  damp darker bed, no blue ghost); STORM HOLD THE DEFAULT: a lit tan path, not water -- for W3: darker than the bank (V
+  0.30-0.36, S about 0.30, hue 34-38), it must move (strokes along the flow, a few long thin cool-grey light streaks about
+  +0.15 over the body, the rain rings), a broken edge (no ruled lines, no outline). THEN THIS SESSION: the same pair again
+  (dry / storm, eye 2.5 m; the place in the section below) and one from about 10 m, on a v397-or-later checkout with its
+  own lab.
+- THE RUNNEL'S RULED EDGE (W3, 30 Nov: a flat-bottomed strip, the water more than 10 cm deep to a straight wall, so the
+  paint has no band to break): fixed IN THE CARVE (rivers.js, ?runoff=1 only), as the water lead chose over tapering the
+  depth in the mesher (the ground and the water then tell the same story, dry or wet): runnelWaver 0.8 (the width +-30 %
+  along it over some 7 m), runnelBank 0.35 (the bank meets the water at 1.5 x 0.35 where it was 3.0 / 2), runnel 3.5 (was 2,
+  so the widths hold). MEASURED over 120 runnels: widths p10 0.8, p50 1.9, p90 2.6 m (were 1.1, 1.8, 2.2); the water's last
+  0.10 m of depth to its edge over p50 0.16 m, p90 0.44 (were 0.10, 0.30). runoff.test.mjs holds p50 >= 0.12. NOT SEEN yet:
+  W3 renders the storm runnel with it after merging design-water.
+- THE GOLD on the far line: F ruled soften, lighten, then default: MADE and SEEN (toward the sun the line +0.06 in value,
+  half the warm shift; away from it nothing moves), DEFAULT in the oil look, ?fwgold=0 the opt-out.
+- C's ?meres=1 (the misty wetland's pools as fewer, larger meres, 29 Nov): AGREED, C makes it (surface.js _generic is C's).
+  Nothing of the water's depends on the wetland's pattern (drainage reads waterBaseAt, the large-scale height only; rivers
+  and hydro act in the wood only; the far line reads the rivers; W3's sea byte is by level). Told C to watch the contract
+  test's ship stand, the wetland's stations, and PHYSICS' fetch table (misty_wetland 40 m). C's A/B (farview fcf2331,
+  docs/shots/painter/farview/meres/): EDGES fine (bank, 420 m, 1 km). The dark diagonal strokes on the wide meres from
+  420 m are v37's paint (farview is v39.5, wpaint 0): to be judged with W3's paint (v39.7's default). ONE WATER FROM A
+  MILE (F's wish): the wetland's liquid is paler and more mirror (looks/earth.js misty_wetland [0.74, 0.82, 0.84] refl
+  0.9) than the woods' ([0.68, 0.78, 0.84] refl 0.72), so from the air the meres take the pale sky; proposed to C: under
+  ?meres=1 the wetland takes the woods' liquid. F AGREED (23:59): judge the strokes with W3's paint; under ?meres=1 the
+  wetland takes the woods' liquid (refl 0.72); if it loses its misty pale character on foot, keep that in the mist and the
+  reeds, not in a different water. C WROTE IT (30 Nov 00:11, farview): under ?meres=1 the wetland takes the woods' liquid
+  in surface.js's two liquid reads (the far colour, and qr/qg/qb/qk for the water mesh); off unchanged to the bit; a fifth
+  of the water stays in small reed pools (F's note). Left alone: world/index.js biomeInks (the near kits' bed ink, about
+  0.03 in red: not worth it). Waiting on C's A/B with wpaint=1 (bank, 1 km, the green wood's river in frame).
+- W3's FLOW TEXTURE (one way a stroke cell) is BUILT on water-paint (2b6e774, e4e37ce): render/waterflow.js, 128 x 12 m
+  texels round the eye from currentAt, the five conditions met (from 400 m it changes 0 px: the river takes the pixel's own
+  way up there anyway); its confluence A/B is with F. ?bench=water now runs a lane's rows for view '400' too (W3's 'river
+  strokes the pixel's own way'). Tests in Node: set MODE.oil again after loadWater (render/shared.js reads the address).
+
 **STATE (24 Nov, 18:45), the short of it.** THE WATER IS LIVE in v39.3 (look-proto 87053ed; merged here 48f1809). Before that, v39.2 shipped WITHOUT the water (the coordinator pulled it at its gate for two
 faults, both now answered); the water goes into v39.3 with the weather. design-water HEAD 792d1f1 = v39.2 (look-proto c7d8d9e)
 merged in (df7c3ba: the ground sample 25 floats, the water's still at 23, the far view's snow at 24; W3's runoff cap and swell
@@ -246,12 +289,16 @@ build only where the look asks: 221040b).
   ?runoff, but the PUDDLES (?puddles=1, on by default) set c.cap too, so it was 1 at every puddle, and C's recipe
   (farview 8aba44c, in v39.7) acts on it: near a river its bed is damp earth, and on a far patch -- where the river's band
   is widened by the patch's footing, `this.foot` -- a puddle tens of metres from a river took the damp bed's colour for the
-  far blue line. FIXED: c.capOnly only with ?runoff=1. RENDERED, the gate's own frame (1024x480) on v397 as merged and on
-  v397 with the gate, two loads: 371 px differ, none by more than 4 levels (two loads' noise): THE LEAK IS NOT THE 37 PX in
-  this frame (no puddle there lies within a far patch's band of a river). Since the water's data (surface, rivers, hydro:
-  only C's recipe and the glades changed, the glades off in the gate) and both programs are unchanged by default, water
-  pixels there can change only by what lies over them: the far crowns (trees-far's impostors and the dynres anchor) are
-  my reading, NOT proven; a bisect is two loads a pair.
+  far blue line. FIXED: c.capOnly only with ?runoff=1 (merged into v397 as ad8ac026). IT WAS THE 37 PX: the coordinator's
+  re-render at the gate's own frame (936x372): v39.7 with the fix against v39.6, 0 px over 2 levels; v39.7 before against
+  after the fix, exactly the 37 px (max 63) at x 38-76, y 285-304 -- a small pool at the far left, a flat pale green in
+  v39.6 and light blue before the fix. v39.7 fully proved (every visible change has its own switch).
+  A FLAWED RENDER, WITHDRAWN: I first reported "the leak is not the 37 px" from two renders that were BOTH served from
+  this checkout (tools/lab.mjs serves the checkout ITS OWN SCRIPT lives in, not the folder it is started from: run a
+  worktree's own `node tools/lab.mjs` from inside it). Corrected to the coordinator the same evening; the true A/B on a
+  v397 checkout with its own lab is below when it lands. The same mistake spoiled my first "v39.7 runnel" stills (they
+  were design-water, which has no PC_RUNOFF paint: the runnel full and clear blue in the dry). (My 1024x480 renders
+  could not have shown it anyway: both were the same code.)
 - currentAt(x, y, z, out), world/rivers.js (for W3, who asked which: the averaged current of the patch's own vertices, or
   the river's own): the river of the tree's own way downstream at any place, blended where two meet exactly as sample()
   does, in the tangent plane. So the mesher can find each water vertex's stroke cell (the paint's cell is a function of
@@ -259,6 +306,16 @@ build only where the look asks: 221040b).
   (an average over a patch's own vertices would differ across a patch's edge and pop with the level), truer at a meeting.
   TESTED (rivers.test.mjs): the same way as the sample at 4595 of 4595 river points, 104 of them round the landing's
   meeting of waters.
+
+- THE RUNOFF ON v39.7 (ad8ac02, a v397 checkout with its own lab; W3's runoff paint and C's dry bed both in it), SEEN:
+  a rain-only runnel 155 m east of the landing (found by script: cap 0.6, all its water rain-only; the old near view's
+  stream is permanent since the landing's spring), eye 2.5 m, the hydrograph pinned (water-runoff/v397-runnel-dry-storm.jpg).
+  DRY (fair, wet 0): an empty gully, its bed dark damp earth, no water and no blue ghost -- right. STORM (rain, wet 0.97,
+  rise 0.09 m, mud 0.15): the runnel full of muddy water, the strip H 28 S 0.47 V 0.42 (V 0.26-0.50 across its strokes);
+  the look director's target was H about 37, S 0.35, V about 0.5 -- a little redder, stronger and darker. MY READING: in
+  the storm it reads more as a flat brown path than as running water (its strokes are faint, no light on it): for F and
+  W3. Checked in the page: PC_RUNOFF compiled in every water material, uRunoff the hydrograph's own, the near patches
+  carry aWater2 with their rain-only depth. From 150 m the runnels are under the trees either way.
 
 ### THE WATER'S CUTS, ?wcut= (24 Nov 21:40-; the coordinator: the owner's phone tables, v39.5)
 
@@ -287,6 +344,9 @@ THE CUTS (bits of one uniform, uWCut; compiled in with ?wcut= or ?bench=water, e
   nothing ends at the same last step (on the screen: step 12; off it: the step before it left, as a line leaves the screen
   once): the same answer. Where the ray meets something (a bank's trees from far off) it is found at the next odd step.
 - ?wcut=1 all three; any other number its own sum of bits.
+- PROGRAM SIZE (29 Nov, after v396's merge; r2 tools/shadercount, instructions after inlining): the water program 4,588
+  without the cuts (v37's), 4,687 with ?wcut=1 (the three cuts: +99), 4,806 with ?bench=water (the cuts and the three
+  pricing rows: +218). The pricing rows compile in only with ?bench=water (PC_WCUT_PRICE), so a ?wcut=1 default carries +99.
 THE ROWS THAT ONLY PRICE A PART (never candidates): 8 the water one flat colour (all of its paint), 16 no reflection march,
 32 no waves per pixel. They say where the water's time goes, so the next cut, if one is needed, goes at the right part.
 ?bench=water: at the brook's bank and from 400 m (the air table's own place: the landing, 45 degrees down) each cut, all
@@ -427,8 +487,23 @@ showed NO water with the water branch (`docs/shots/painter/water-air/gate-high-a
   as it gates the water's. One uniform, FARWATER_U.uFarWaterGold, for the A/B in one page. RENDERED (compiles), 16.6 h,
   the sun 17.7 degrees up: from 1 km facing south 570 px move a few levels warmer (R +3, B -7), 3 by more than 24 -- the
   line is two or three pixels wide there and mostly the mirror's share is small after the liquid's tint; the 'toward the
-  sun' still at 24 degrees down was mostly sky on this small planet. Not a still to show the look director yet: next, a
-  view 300 m up toward a lower sun with the weather frozen (&clouds3d=0&cloudshadow=0), the lake beside the line.
+  sun' still at 24 degrees down was mostly sky on this small planet. SEEN (29 Nov), 17.3 h, the sun 8.9 degrees up, the
+  weather frozen, 600 m from the landing on the far side from the sun, looking toward it (water-air/farwater-gold-800m-
+  ab.jpg, with 3x crops): from 800 m, 465 px change by more than 24 levels, the line's pixels R +12 G +8 B -6 -- the line
+  goes from a cool grey-lavender to a warm pale cream, nearer the lake beside it (itself a pale cream-grey at this hour),
+  and with less contrast against the warm wood. From 300 m only 13 px (the line starts at 250 m). Sent to F to rule.
+- F's RULING (21:24): soften it and lighten it, then make it the default: half the warm shift; toward the sun only a step
+  of value (+0.06-0.08, under the lake's own light strokes); away from the sun the line as it was. MADE (pcFarWaterLay):
+  both warm mixes at half weight and times `side` (smoothstep(-0.2, 0.7) of the eye's way against the sun: 0 looking
+  away), and fwLift = 0.08 * side * pcGold() added to the mirror's colour (0.07 first: the line's median value +0.055).
+  SEEN (water-air/farwater-gold2-800m-toward-away.jpg, 17.3 h, sun 8.9 degrees up, weather frozen): toward the sun the
+  line's value p50 0.71 -> 0.77, p90 0.80 -> 0.84 (the lake's own light strokes p90 0.87), its warm gap R-B +6 where it was
+  +18; a lighter cream-grey thread that holds against the wood; looking away from the sun 1 px of 348192 over 12 levels.
+  DEFAULT in the oil look since (F's ruling), ?fwgold=0 the opt-out; sent to F with the stills. F PASSED it (22:47).
+  ITS COST IN THE GROUND'S PROGRAM (the coordinator asked; r2 tools/shadercount, the default alpine page, instructions
+  after inlining): whole 19,234 with the gold, 19,173 with ?fwgold=0: the gold is +61; the whole far line (PC_FARWATER
+  with it) +186. (design-water has not taken v39.5.4's slimmed ground, so its whole is ~19.2k, not v39.6's 15.8k: the
+  difference is what counts.)
   v39.3 (look-proto 87053ed, the water live) merged in (48f1809): C's flower drifts from the air (aBloom, ?bloomfar) beside the
   line's aFarW; with both on 14 of the 16 attributes. Its 3D clouds now cover much of the 1 km views: later A/Bs with &wx=fair.
 
@@ -745,6 +820,10 @@ Branch `water-bodies` = lane 0 + look-proto v37.1 + `origin/design-water` (W1's 
 - Camera places for the falls views: `fallsView(S)` and the scratch `fallcams.mjs` (sea60, sea150, air400, bank, E7).
 
 ## Stations and tools
+
+- THE LAB SERVES ITS OWN CHECKOUT: `node /abs/path/tools/lab.mjs serve` serves the tree that lab.mjs is in, whatever the
+  current folder. To render another branch, make a worktree and run THAT worktree's `node tools/lab.mjs` from inside it
+  (29 Nov: four renders were spoiled this way before it was seen).
 
 The stations E0..E12 are in the design's appendix B; the camera helper for the gallery in appendix A (`window.__off`,
 `window.__goto`, put into the page with `tools/lab.mjs eval`). On this machine the gallery loads in about 30 s and a frame

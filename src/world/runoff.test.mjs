@@ -100,22 +100,35 @@ test('a runnel is narrow: 1 to 2 m of water in a storm (F, 24 Nov), wider only w
   const at = (e, n) => { let x = sp.x + (ex * e + nx * n) / R, y = sp.y + (ny * n) / R, z = sp.z + (ez * e + nz * n) / R; const l = Math.hypot(x, y, z); S.sample(x / l, y / l, z / l, o, false); return o; };
   const rain = (q) => q.lq !== NOLQ && q.lq > q.h && q.cap >= 0.3;
   let seed = 3; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const widths = []; let capOnly = 0, capN = 0, capBad = 0;
+  const widths = [], tapers = []; let capOnly = 0, capN = 0, capBad = 0;
   for (let i = 0; i < 400000 && widths.length < 120; i++) {
     const e = (rnd() * 2 - 1) * 1500, n = (rnd() * 2 - 1) * 1500, s0 = at(e, n);
     if (!(s0.cap >= 0.59 && s0.lq > s0.h + 0.05 && s0.swell < 0.15)) continue;   // (a runnel: swell 0.1; a basin 0.6, a stream more)
     // (the recipe is told where ALL the water is rain-only -- surface.js c.capOnly, for C's dry bed; where a runnel crosses a
     //  hollow deeper than its cap, a pool stays in the dry and the flag is 0 there)
     if (S.biomes[o.top].terrain === 'forest' && o.w[o.top] > 0.999) { capN++; if ((S._ctx.capOnly === 1) !== (s0.cap >= s0.lq - s0.h)) capBad++; else if (S._ctx.capOnly === 1) capOnly++; }
-    let best = 1e9;
+    let best = 1e9, bA = 0;
     for (let a = 0; a < 8; a++) {
       const an = a * Math.PI / 8, de = Math.sin(an), dn = Math.cos(an);
       let w = 0;
       for (const sg of [1, -1]) for (let t = 0.1; t <= 8; t += 0.1) if (!rain(at(e + de * t * sg, n + dn * t * sg)) || t > 7.95) { w += t; break; }
-      best = Math.min(best, w);
+      if (w < best) { best = w; bA = an; }
     }
     widths.push(best);
+    // (the edge, for one runnel in three: how far the water's last 0.10 m of depth runs to its edge, along the narrowest way)
+    if (widths.length % 3 === 0) {
+      const de = Math.sin(bA), dn = Math.cos(bA);
+      for (const sg of [1, -1]) {
+        let t10 = null, t0 = null;
+        for (let t = 0; t <= 6; t += 0.01) { const q = at(e + de * t * sg, n + dn * t * sg), d = q.lq !== NOLQ ? q.lq - q.h : -1; if (d >= 0.10) t10 = t; if (d <= 0) { t0 = t; break; } }
+        if (t10 != null && t0 != null) tapers.push(t0 - t10);
+      }
+    }
   }
+  tapers.sort((a, b) => a - b);
+  // (NOT A RULED EDGE: the runnel's width wavers along it and its bank meets its water gently, so the water thins over a band
+  //  the paint can break -- the look director, 29 Nov; rivers.js runnelWaver, runnelBank. The steep wall gave p50 0.10 m)
+  assert.ok(tapers.length >= 30 && tapers[Math.floor(tapers.length / 2)] >= 0.12, 'the water thins to its edge over p50 ' + (tapers[Math.floor(tapers.length / 2)] || 0).toFixed(3) + ' m (' + tapers.length + ' edges)');
   widths.sort((a, b) => a - b);
   const p = (q) => widths[Math.floor(q * (widths.length - 1))];
   assert.ok(widths.length >= 100, 'runnels found: ' + widths.length);
