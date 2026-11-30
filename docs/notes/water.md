@@ -13,6 +13,12 @@ review before a step is called done, a short message to the coordinator (session
 The weather group lands the rain field (its section 9.3: `fields.rain` at 32 a face, mm/h, 2 Hz, `rainAt`,
 `rainBetween`, a GPU channel `pcRainAt`): use theirs for rain (the design's `uRainCells[8]` and `rainAt` are replaced).
 
+**30 Nov 05:20, WATER-PHONE (the coordinator's packaging for the speed release):** branch water-phone from look-proto
+dc353fa (v39.5.5): 571ea3d (?wcut, bits 1 2 4 64 128, their plumbing, the rows in ?bench=foot and ?bench=water; 0 px over
+2/255 against v39.5.5 at the high-river frame, each checkout with its own lab) and 5c83f2b (F's 256, 512, 1024). Suites 328
+/ 127 / 449. The release set if ?bench=foot shows the water heavy: ?wcut=1 for everyone, ?wcut=1927 on tier 0, 64 in reserve.
+Anything new for the phone goes on BOTH design-water and water-phone.
+
 **30 Nov 02:00, THE PHONE (the coordinator):** the whole slimmed ground links and draws on v39.5.4 but frames are
 "horribly slow" (the owner): the controller at its floor, tier 0 scale 0.85. The coordinator asked for ?bench=foot with
 ?canopy=1 (its water rows price the water with the ground running). UNTIL IT IS IN: NO NEW DEFAULT THAT ADDS PER-PIXEL WORK.
