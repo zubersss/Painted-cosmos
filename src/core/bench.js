@@ -517,7 +517,14 @@ export function attachBench(pc) {
         const full = (m0 & K.cuts) === K.cuts;
         out.push([pre + (full ? 'no water cuts' : 'all three water cuts') + sfx, put(full ? m0 & ~K.cuts : m0 | K.cuts), back]);
         // (the phone tier's two, the coordinator 30 Nov, each on top of the three cuts: what tier 0 would run)
-        if (all && K.halfAll) for (const [b, nm] of [[K.halfAll, 'tier-0 cut: march halved everywhere'], [K.lastStep, 'tier-0 cut: march, its last step past 60 m']]) out.push([pre + (m0 & b ? 'without ' : '') + nm + ' (with the three)' + sfx, put((m0 | K.cuts) ^ b), back]);
+        if (all && K.halfAll) {
+          for (const [b, nm] of [[K.halfAll, 'tier-0 cut: march halved everywhere'], [K.lastStep, 'tier-0 cut: march, its last step past 60 m'],
+            [K.farSea, 'tier-0 cut: far-sea strokes fade past 300 m'], [K.gale, 'tier-0 cut: no gale streaks'], [K.farWaves, 'tier-0 cut: no waves past 150 m on calm water']]) {
+            if (b) out.push([pre + (m0 & b ? 'without ' : '') + nm + ' (with the three)' + sfx, put((m0 | K.cuts) ^ b), back]);
+          }
+          // (and the look director's tier-0 set together: 128, 256, 512 and 1024 on top of the three -- 64 is the reserve)
+          if (K.phone) out.push([pre + 'tier-0 set (the three, 128, 256, 512, 1024)' + sfx, put(m0 | K.cuts | K.phone), back]);
+        }
         // (the rows that only price a part: the water table's, ?bench=water, where they are compiled in)
         const priced = M0w && M0w.water && M0w.water.benchw >= 2;
         if (priced) out.push([pre + 'water one flat colour' + sfx, put(m0 | K.flat), back]);
