@@ -501,10 +501,42 @@ export function attachBench(pc) {
         try { placed = surf ? r.place(surf) : null; } catch { placed = null; }
         if (placed && placed.dir) WV[r.view] = { place: r.place, placed };
       }
+      // THE WATER'S CUTS (render/materials.js WCUT, ?wcut=; the coordinator, 24 Nov 21:36: "look for a cut in the water's
+      // fragment work, mostly from the air ... Give each cut a row"): at the brook's bank and from 400 m each cut and all
+      // three, the other way from how the run started, and three rows that only price a part of the water's paint (one flat
+      // colour: all of it; no reflection march; no waves per pixel: the water table's only), and the phone tier's two on top of
+      // the three. ?bench=water and ?bench=foot compile the cuts in at whatever ?wcut says (data/mode.js benchw)
+      let WC = null, M0w = null;
+      try { const mm = await import('../render/materials.js'); WC = mm.WCUT && mm.WCUT_U ? { K: mm.WCUT, U: mm.WCUT_U.uWCut } : null; M0w = (await import('../data/mode.js')).MODE; } catch { WC = null; }
+      // (the cuts' rows only where the water program carries them: ?wcut, or a speed test that compiles them in)
+      if (WC && !(M0w && M0w.oil && M0w.water && (M0w.water.wcut || M0w.water.benchw))) WC = null;
+      const wcRows = (pre, sfx, all) => {
+        if (!WC) return [];
+        const K = WC.K, m0 = WC.U.value | 0, out = [], put = (v) => () => { WC.U.value = v; }, back = () => { WC.U.value = m0; };
+        if (all) for (const [b, nm] of [[K.lava, 'lava work skipped'], [K.calm, 'calm foam skipped'], [K.march, 'far reflection march halved']]) out.push([pre + (m0 & b ? 'without cut: ' : 'cut: ') + nm + sfx, put(m0 ^ b), back]);
+        const full = (m0 & K.cuts) === K.cuts;
+        out.push([pre + (full ? 'no water cuts' : 'all three water cuts') + sfx, put(full ? m0 & ~K.cuts : m0 | K.cuts), back]);
+        // (the phone tier's two, the coordinator 30 Nov, each on top of the three cuts: what tier 0 would run)
+        if (all && K.halfAll) for (const [b, nm] of [[K.halfAll, 'tier-0 cut: march halved everywhere'], [K.lastStep, 'tier-0 cut: march, its last step past 60 m']]) out.push([pre + (m0 & b ? 'without ' : '') + nm + ' (with the three)' + sfx, put((m0 | K.cuts) ^ b), back]);
+        // (the rows that only price a part: the water table's, ?bench=water, where they are compiled in)
+        const priced = M0w && M0w.water && M0w.water.benchw >= 2;
+        if (priced) out.push([pre + 'water one flat colour' + sfx, put(m0 | K.flat), back]);
+        if (priced && all) for (const [b, nm] of [[K.noMarch, 'water: no reflection march'], [K.noWaves, 'water: no waves per pixel']]) out.push([pre + nm + sfx, put(m0 | b), back]);
+        return out;
+      };
       for (const view of ['bank', 'shore', ...Object.keys(WV).filter((k) => WV[k].place)]) {
         waterRows.push([AS + ', ' + view + ' view', () => goView(view), null, { alone: true }]);
         waterRows.push([view + ' view: no water drawn', () => show(/^pc-water/, false), () => show(/^pc-water/, true)]);
         for (const r of extra) if (r && r.view === view) waterRows.push([view + ' view: ' + r.name, r.on, r.off]);
+        if (view === 'bank') waterRows.push(...wcRows(view + ' view: ', '', true));
+      }
+      // (from 400 m, 45 degrees down, at the landing: the air table's own place, where 'no water drawn' saved at least 4.2 ms;
+      //  then down again, the landing's own place kept for what follows)
+      if (WC) {
+        waterRows.push([AS + ', 400 m up, 45 deg down', async () => { foot = null; await goView(); await lift(400, 45); }, null, { alone: true }]);
+        waterRows.push(['no water drawn (400 m up)', () => show(/^pc-water/, false), () => show(/^pc-water/, true)]);
+        waterRows.push(...wcRows('', ' (400 m up)', true));
+        waterRows.push([AS + ', down from 400 m', async () => { await land(); foot = null; }, null, { alone: true }]);
       }
     }
     // ---- IS THIS DEVICE HELD AT ITS REFRESH? (see MK at the top of this file) ----------------------------------
