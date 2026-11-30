@@ -745,6 +745,13 @@ export function attachBench(pc) {
       onFoot,
       [AS + ', last', null, null],
     ];
+    // (THE PHONE'S CUTS, render/farground.js PHONE_U, 30 Nov: each row asks its cut the other way from how the run started,
+    //  ?far1layer=1 / ?can1=1 or not; under ?bench=foot (and ?bench=air for the canopy) both are compiled in for it)
+    const PQ = new URLSearchParams(location.search), far1 = PQ.get('far1layer') === '1', can1 = PQ.get('can1') === '1';
+    const phoneU = async (k, v) => { try { (await import('../render/farground.js')).PHONE_U[k].value = v; } catch { /* none */ } };
+    const far1K = async () => { try { return (await import('../render/farground.js')).FAR1_K; } catch { return 0.5; } };
+    const FAR1ROW = [far1 ? 'far ground in two layers' : 'far ground in one layer', async () => phoneU('uFar1On', far1 ? 0 : await far1K()), async () => phoneU('uFar1On', far1 ? await far1K() : 0)];
+    const CAN1ROW = [can1 ? 'canopy in two dab sizes' : 'canopy in one dab size', () => phoneU('uCan1On', can1 ? 0 : 1), () => phoneU('uCan1On', can1 ? 1 : 0)];
     // ?bench=air[,h]: the air table (FV7, docs/lead/FARVIEW-DESIGN.md on r2), held h metres up (400 if not said),
     // 45 degrees down. The other air lanes' switches (canopy, the far water, the meadow, the rock, the air's top)
     // join here as rows when they exist.
@@ -759,6 +766,7 @@ export function attachBench(pc) {
         // (the far view's canopy painted into the ground, FV2: render/farground.js; the same picture as ?canopy=0)
         ['canopy painted off (FV2)', async () => { try { (await import('../render/farground.js')).CANOPY_BENCH.off = true; } catch { /* none */ } },
           async () => { try { (await import('../render/farground.js')).CANOPY_BENCH.off = false; } catch { /* none */ } }],
+        CAN1ROW,      // (the phone's cut: the painted canopy in one dab size or two, the other way from how the run started)
         // (the ground's short uniform list, world/terrain.js UPLIST, the far-view lane: off = three re-sends the ground
         //  material's whole uniform list every patch, as before 24 Nov; derived 1 to 2 ms of main-thread time on the phone)
         ['ground uniforms re-sent whole every patch', async () => { try { (await import('../world/terrain.js')).UPLIST.on = false; } catch { /* none */ } },
@@ -785,6 +793,7 @@ export function attachBench(pc) {
       ['trees cast no shadow', () => treeMeshes((o) => o.layers.disable(2)), () => treeMeshes((o) => o.layers.enable(2))],
       ['no light in the air', () => B({ shaft: false }), () => B({ shaft: true })],
       [lite0 ? 'the full paint' : 'the lighter paint', () => B({ lite: !lite0 }), () => B({ lite: lite0 })],
+      FAR1ROW, CAN1ROW,
       [AS, null, null],
       ['no near trees', () => show(/^pc-prop-tall/, false), () => show(/^pc-prop-tall/, true)],
       T0.bark, T0.noFar,

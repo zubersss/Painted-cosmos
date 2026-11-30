@@ -6,7 +6,7 @@ import * as THREE from 'three';
 // THE GROUND SEEN FROM THE AIR (group C, the far view): the canopy painted into the ground. Its shader text, its uniforms
 // and its switch (?canopy=) live in render/farground.js; the hooks in the ground's shaders are all inside #ifdef PC_CANOPY, which is set
 // only in the oil look with the switch on.
-import { CANOPY, CANOPY_DEBUG, CANOPY_FARSHADOW, CANOPY_DAB, CANOPY_FLOOR, CANOPY_VERT_DECL, CANOPY_VERT_MAIN, CANOPY_FRAG, canopyUniforms, GROUND_SEASON, SEASON_VERT, SEASON_VERT_MAIN, SEASON_FRAG, seasonUniforms, ROCKFIELD, ROCK_FRAG, rockUniforms, ROCK_DEBUG, BLOOM_FAR, BLOOM_VERT_DECL, BLOOM_VERT_MAIN, BLOOM_FRAG, bloomUniforms, FARWATER_VERT_DECL, FARWATER_VERT_MAIN, FARWATER_FRAG, CANOPY_BENCH } from './farground.js';
+import { CANOPY, CANOPY_DEBUG, CANOPY_FARSHADOW, FAR1_IN, CAN1_IN, PHONE_U, CANOPY_DAB, CANOPY_FLOOR, CANOPY_VERT_DECL, CANOPY_VERT_MAIN, CANOPY_FRAG, canopyUniforms, GROUND_SEASON, SEASON_VERT, SEASON_VERT_MAIN, SEASON_FRAG, seasonUniforms, ROCKFIELD, ROCK_FRAG, rockUniforms, ROCK_DEBUG, BLOOM_FAR, BLOOM_VERT_DECL, BLOOM_VERT_MAIN, BLOOM_FRAG, bloomUniforms, FARWATER_VERT_DECL, FARWATER_VERT_MAIN, FARWATER_FRAG, CANOPY_BENCH } from './farground.js';
 import { G, PHYS, PHYSW, PREV, OIL, LOOK, BURNPAINT, register, ensureGlobals, makeBodyUniforms } from './shared.js';
 import { MODE } from '../data/mode.js';
 import { FLORA_GLSL } from '../physics/flora.glsl.js';
@@ -712,6 +712,12 @@ void pcSnowLayer(vec2 ch, vec2 dlx, vec2 dly, float w, float asp, float A, float
   if (l > lim) ds *= lim / l;
   ctrB = pcGroundUnchart(vBody, c3, uBodyR) * (uBodyR + hB + dot(hD, dsH));
 }
+#ifdef PC_FAR1
+uniform float uFar1On;      // ?far1layer: beyond about 60 m the second ground layer is skipped where less than this share is bare (render/farground.js PHONE_U)
+#endif
+#ifdef PC_CAN1
+uniform float uCan1On;      // ?can1: 1 the painted canopy in one dab size
+#endif
 void main() {
   #include <logdepthbuf_fragment>
   float dist = length(vView);
@@ -893,8 +899,25 @@ void main() {
     if (rem < 0.004) break;
     #ifdef PC_CANOPY
       if (canT && !canL) continue;
+      #ifdef PC_CAN1
+        // (?can1=1, the phone: the painted canopy in its finer dab size only; where it leaves a gap the ground's own dabs
+        // carry the crowns, as they do under it already)
+        if (T == 1 && uCan1On > 0.5) continue;
+      #endif
     #endif
     if (L == 2 && uOilL.x > 0.5) break;
+    #ifdef PC_FAR1
+      // (?far1layer=1, the phone: beyond about 60 m the ground's finest layer of dabs alone where it has covered most of
+      // the pixel, and the fallback below the loop fills the little it leaves; each ground layer asks its own dab, crowns,
+      // light and paint. Where the finest layer left a real hole the second still comes: laid always, the fallback showed
+      // as a smooth wash on an open sand bar from 420 m, SEEN. uFar1On is the share of the pixel still bare under which the
+      // second layer is skipped: 0 never, 1 always)
+      #ifdef PC_CANOPY
+        if (!canT && L >= 1 && dist > 60.0 && rem < uFar1On) break;
+      #else
+        if (L >= 1 && dist > 60.0 && rem < uFar1On) break;
+      #endif
+    #endif
     float ws = L == 0 ? 1.0 : L == 1 ? 2.0 : 4.0, w = o4.x * ws;
     #ifdef PC_CANOPY
       if (canT) { ws *= canK; w = o4.x * ws; }
@@ -1326,9 +1349,11 @@ export function makeTerrainMaterial(bodyU) {
   // (the far view's painted canopy: compiled in only with the oil look and ?canopy= on; a world without a painted canopy
   // keeps uCanK.w at 0 and returns before any of it is worked out. terrain.js writes the season's crowns each frame.)
   if (LOOK.oil && CANOPY > 0) {
-    m.defines = m.defines || {}; m.defines.PC_CANOPY = 1; m.defines.PC_CAN_DAB = _gf(CANOPY_DAB); m.defines.PC_CAN_FLOOR = _gf(CANOPY_FLOOR); if (CANOPY_FARSHADOW) m.defines.PC_FAR_SHADOW = 1; Object.assign(m.uniforms, canopyUniforms());
+    m.defines = m.defines || {}; m.defines.PC_CANOPY = 1; m.defines.PC_CAN_DAB = _gf(CANOPY_DAB); m.defines.PC_CAN_FLOOR = _gf(CANOPY_FLOOR); if (CANOPY_FARSHADOW) m.defines.PC_FAR_SHADOW = 1; if (CAN1_IN) { m.defines.PC_CAN1 = 1; m.uniforms.uCan1On = PHONE_U.uCan1On; } Object.assign(m.uniforms, canopyUniforms());
     if (CANOPY_DEBUG) m.defines.PC_CANDEBUG = 1;
   }
+  // (the phone's cut, ?far1layer: compiled in only when named or under ?bench=foot; render/farground.js PHONE_U)
+  if (LOOK.oil && FAR1_IN) { m.defines = m.defines || {}; m.defines.PC_FAR1 = 1; m.uniforms.uFar1On = PHONE_U.uFar1On; }
   // (the far view, FV3: the floor and the far colour follow the year; compiled in only with the oil look and ?groundseason=)
   if (LOOK.oil && GROUND_SEASON) { m.defines = m.defines || {}; m.defines.PC_SEASONG = 1; Object.assign(m.uniforms, seasonUniforms()); }
   // (the far view, FV4: rock faces, strata and snow that read from afar; compiled in only with the oil look and ?rockfield=)
