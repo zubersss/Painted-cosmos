@@ -476,6 +476,35 @@ saturation 0.40 in sun, hue laid at 32; the streaks one in ten in sun (one in si
 (0.13) and bluer. All of it mixed by the storm's own number, so under the storm it is exactly as F passed it. MEASURED at
 E's station (medians): fair light hue 34, S 0.44, V 0.38 under sunlit grass of about 0.5; storm hue 38, S 0.29, V 0.11 as
 before. SEEN: s20-runnel-storm-fair-sheet and s20-runnel-storm-fair-3x (storm left, fair right).
+**THE FAR SEA'S HARD-STEPPED EDGES (30 Nov; F's hold on ?wsea, E-W2's diagnosis)**, the sea on the new paint only
+(`?wsea` >= 1; all of it inside PC_WSEA). FOUND with debug maps at 150 m, 400 m and 1 km (sea_coast gallery, phone
+settings): where the top stroke changes, the edge had only its inner half-pixel, three ways. (1) Where two cells' strokes
+overlap (about 40 % of sea pixels), the highest cell's stroke alone was drawn, blended toward the next cell's: past its
+edge the pixel went wholly to the other cell, and a turned stroke's part beyond its row was dropped there altogether.
+(2) Across the rows the stroke beside was laid over only where its turn carried it PAST its own row's edge, so a stroke
+ending at the row line was cut on this side while this row's turned stroke ran on; the gap a turn or a point leaves was
+filled by the row beside on the pixel's side of the row's middle (each row showed the other's stroke at the line); the row
+beside's column ends were not blended at all. (3) A finer stroke over the coarser layer was blended toward the water's
+middle numbers, a colour seen nowhere beside it. And the sway of the rows made an edge's blend two thirds of a pixel to
+nearly two. FIXED (waterchunk.js): pcWCand's three-row picture (this row's stroke and the rows above and below, each a band
+across the rows, laid over by their numbers, a gap split at its middle, the nearest change and the column ends blended
+over one pixel measured across the swayed rows; the centre test now comes first, so an unreal stroke costs nothing more);
+pcWPile, every cell's picture piled as one (the stroke at the centre and the one across the nearest change, a higher
+stroke's partial cover counted); a finer stroke with nothing of its layer under it takes the coarser layer's stroke.
+MEASURED, per edge (an edge is hard when no pixel of it lies between its two sides; a clean one-pixel blend gives 39 %),
+across the rows: as drawn, 400 m 65 -> 58 %, 1 km 67 -> 60 %, 150 m 64 -> 58 % (v37's sea 52 / 47 / 57); the water's own
+output (?farcon=0) 59 -> 48, 60 -> 51, 61 -> 49 (v37 39 / 35 / 47). Dots 1-3 px a ten thousand: 150 m 29 -> 22, 400 m 48 -> 30,
+1 km 57 -> 61 (a small box), the near chop at 20 m 62 -> 55, 60 m 38 -> 29. SEEN: s22-far-sea-400m-4x, s22-far-sea-1km-4x
+(before, after, v37), s22-near-chop-20m-3x. COST: the default water program unchanged (7,724 instructions, the same text
+once comments are stripped); with ?wsea=1 8,433 -> 9,316 and 9 -> 17 loops (r2's tools/shadercount). NOT FIXED: about half
+of what is left still has a whole stroke on each side; the realness edge of a cell's strokes (a stroke whose centre lies
+outside the cell drops its neighbours' share of the pixel) is one cause, not yet measured. Two things outside the paint
+add to it: the final pass's far local contrast (post.js, ?farcon) adds about 5 points of hard edges on the far sea (65 with
+it, 59 without, before the fix); and on a phone the scene is drawn smaller and enlarged with the sharp read (OIL_FRAG's
+uUpK), so any step at the scene's size is a bigger step on the screen. LESSONS for stills of water: the water's
+reflection reads the PREVIOUS frame (uPrevTex), so grab 3 frames after a camera jump or a debug frame (one frame after a
+jump reflects the old view: 26 % of sea pixels differed at 150 m); a debug colour written over c at the end goes through
+the final pass's far contrast and air light, so exact values drift by a few levels (use ?farcon=0, or palette colours).
 **ONE WAY A STROKE CELL: THE RIVER'S OWN (29 Nov; F's wedges, E's ruling).** F lifted the hold on the first view (81988b5)
 and put the wedges first: in the game's first view the middle reach's strokes fanned out in sectors. CAUSE: each cell
 turned its rows about its middle by the PIXEL's current, so where a river bends a cell's rows bunched into fans. E ruled:

@@ -181,6 +181,41 @@ vec4 pcWRowCol(vec2 q, float r, float asp) {
   else if (x > jr) { c += 1.0; jl = jr; jr = c + 1.0 + (pcHash3(vec2(c + 1.0, r)).y - 0.5) * 0.6; }
   return vec4(x, c, jl, jr);
 }
+#ifdef PC_WSEA
+// The stroke of the row beside (s: 1 above, -1 below) at the turned chart point q, as pcThinR lays that row: a band
+// across THIS row's units (lo, hi), its numbers and place in the pile (the water's middle numbers and -1 where it has
+// thinned away, the finer layer, by the octave carried to its centre as pcWCand's own), how far the nearer end of its
+// column is (pixels) and the stroke past that end.
+void pcWBeside(vec2 q, float row, float s, float asp, float kT, float sq, float isx, float fine, vec3 oc, vec2 d, vec2 n, float wL,
+               out float lo, out float hi, out vec3 id, out float pr, out float eX, out vec3 cn) {
+  float r = row + s;
+  vec4 c = pcWRowCol(q, r, asp);
+  id = pcHash3(vec2(c.y + 0.37, r + 0.71));
+  float u = (c.x - c.z) / max(c.w - c.z, 1e-4);
+  float m = (fract(id.y * 5.31 + id.x * 2.17) - 0.5) * 2.0 * kT * (u - 0.5) * asp;
+  float h = max(mix(1.0, clamp(min(u, 1.0 - u) * asp / 1.3, 0.0, 1.0), gWLens), sq * clamp(1.5 - abs(m) / sq, 0.0, 1.0));
+  lo = s + 0.5 + m - 0.5 * h; hi = lo + h;
+  bool left = c.x - c.z < c.w - c.x;
+  eX = (left ? c.x - c.z : c.w - c.x) * isx;
+  cn = pcHash3(vec2(c.y + (left ? -1.0 : 1.0) + 0.37, r + 0.71));
+  pr = fract(id.x * 7.13 + id.z * 3.71);
+  if (fine > 0.5) {
+    vec2 o = d * (((c.z + c.w) * 0.5 - c.x) * asp * wL) + n * ((r + 0.5 - q.y) * wL);      // (to its centre, m: near enough)
+    if (id.z < smoothstep(0.15, 0.85, oc.x + dot(oc.yz, o))) { id = vec3(0.5, 0.99, 0.99); pr = -1.0; }
+    if (cn.z < smoothstep(0.15, 0.85, oc.x + dot(oc.yz, o + d * ((left ? -1.0 : 1.0) * (c.w - c.z) * asp * wL)))) cn = vec3(0.5, 0.99, 0.99);
+  }
+}
+// Which of the three bands (0 this row's, 1 above, 2 below) is at z across the rows: the highest of those over z, or,
+// over none, the nearest (a gap goes to the stroke on each side of its middle).
+int pcWBandAt(float z, vec3 lo, vec3 hi, vec3 pr) {
+  int b = -1; float bp = -9.0;
+  for (int i = 0; i < 3; i++) { if (z > lo[i] && z < hi[i] && pr[i] > bp) { b = i; bp = pr[i]; } }
+  if (b >= 0) return b;
+  float bd = 1e9;
+  for (int i = 0; i < 3; i++) { float e = max(lo[i] - z, z - hi[i]); if (e < bd) { bd = e; b = i; } }
+  return b;
+}
+#endif
 // One cell's stroke over the pixel. ch: the pixel's chart (m); cell, C: the cell and its size; mC: how far past its edge
 // (in cells, along each axis) a stroke's centre may lie and the stroke still be the cell's; d, n: the way its strokes
 // run and across it (chart, unit); tdx, tdy: the turned chart's screen derivatives and wdx, wdy the chart's own (m a
@@ -215,82 +250,6 @@ float pcWCand(vec2 ch, vec2 cell, float C, vec2 mC, vec2 d, vec2 n, vec2 tdx, ve
   // only its pixel-wide edge reaches into the coarser stroke under it -- E-W2 found the taper's whole outline of every
   // invisible thinned stroke punched into the coarse strokes as white jagged bits, in the band where the octaves hand over)
   float ownP = own; vec3 rndNP = rndN, rndO = rnd;
-  #ifdef PC_WSEA
-  // (the sea's pointed strokes, their turn and the row beside: compiled in only with the sea on the new paint, ?wsea >= 1.
-  // 709 of the water program's 8,394 instructions (tools/shadercount), all of it unused with the sea on v37's paint, the
-  // default: the look director's phone list, 30 Nov)
-  if (gWLens > 0.0) {
-    float ipy = 0.5 / max(spx.y, 1e-6);
-    vec2 q = p; q.y += 0.27 * sin(1.7 * q.y + 0.9 * sin(0.21 * q.x));
-    float row = floor(q.y);
-    // EACH STROKE TURNED A LITTLE ABOUT ITS OWN MIDDLE (gWTurn: the most, on the screen; by the stroke's own number). Its
-    // middle line leaves the row's: a shear across the row as it runs, which is a turn for a few degrees. The screen's
-    // degrees are turned into the row's by how much more the rows are squeezed on the screen than the strokes' length
-    // (spx). A stroke is a row thick, and only its own row and the row beside it on the pixel's side are asked here, so it
-    // may not reach past the middle of the row beside it: half a row at its full body, a whole row at its points. The
-    // turn is held under that, so a long stroke turns less than a short one (on the screen, about half a row over half its
-    // length: some 4 degrees for a stroke fifteen times as long as it is wide, the full turn for one six times).
-    float sMax = 0.85 * min(0.5 / max(0.5 * asp - 1.3, 0.05), 2.0 / asp);
-    float kT = min(gWTurn * spx.y / max(spx.x, 1e-6), sMax);
-    float sO = (fract(rnd.y * 5.31 + rnd.x * 2.17) - 0.5) * 2.0 * kT;
-    // (the stroke's thickness across its row, 1 along its body, to its point at each end over 1.3 widths, BUT NEVER UNDER A
-    // PIXEL WHERE THE POINT LIES ON THE ROW'S MIDDLE: drawn in to nothing, the last pixel and a third of each point was
-    // thinner than a pixel, and the row above's stroke and the row below's met in a step across the middle there -- the look
-    // director's few stepped corners that crawl. A point turned off the middle fades out as thin as it is instead: held at
-    // a pixel, each turned point ended in a dot.)
-    float mO = sO * (uv.x - 0.5) * asp;      // (its middle line, across the row from the row's)
-    float hl = max(mix(1.0, clamp(min(uv.x, 1.0 - uv.x) * asp / 1.3, 0.0, 1.0), gWLens), spx.y * clamp(1.5 - abs(mO) / max(spx.y, 1e-6), 0.0, 1.0));
-    float oL = min(clamp(0.5 + (hl - abs(2.0 * (uv.y - 0.5 - mO))) * ipy, 0.0, 1.0), hl / max(spx.y, 1e-6));
-    // (cut at its own column's two ends as pcThinR cuts it, each giving way to the next stroke of the row over a pixel; NOT
-    // at its row's straight edges, which a turned stroke crosses)
-    // (asked only within a pixel of an edge of its row or column: pcThinR's own is whole further in)
-    float eL = 9.0, eR = 9.0, cOy = 0.0;
-    if (ownP < 1.0) { vec4 cO = pcWRowCol(q, row, asp); eL = (cO.x - cO.z) * asp / max(spx.x, 1e-6); eR = (cO.w - cO.x) * asp / max(spx.x, 1e-6); cOy = cO.y; }
-    float oC = clamp(0.5 + min(eL, eR), 0.0, 1.0);
-    // PAST THE POINT, AND ROUND A TURNED STROKE, THE STROKE OF THE ROW ABOVE OR BELOW on the pixel's side of the row's
-    // middle (E-W2: past the tips a light X formed where the row's next stroke showed; the look director's pointed strokes
-    // overlapping in rows, no body between them): found as pcThinR finds the pixel's own, with that row's lean and jitter.
-    // (asked only where this stroke leaves part of the pixel, or where the row beside's turn could reach: in a stroke's
-    // body away from its row's edges neither, and nothing is changed)
-    own = min(oL, oC);
-    if (own < 1.0 || (kT > 0.0 && min(uv.y, 1.0 - uv.y) < kT * asp * 0.5 + spx.y)) {
-    float up = uv.y < 0.5 ? -1.0 : 1.0, rA = row + up;
-    vec4 cA = pcWRowCol(q, rA, asp);
-    vec3 rndA = pcHash3(vec2(cA.y + 0.37, rA + 0.71));
-    // (in the finer layer, a stroke beside that has thinned away is not there: the water's middle numbers stand for it, as
-    // pcWStrokes has a thinned neighbour)
-    bool aThin = fine && rndA.z < smoothstep(0.15, 0.85, oc.x);
-    rndN = oC < oL ? pcHash3(vec2(cOy + (eL < eR ? -1.0 : 1.0) + 0.37, row + 0.71)) : rndA;
-    float ownF = own; vec3 rNF = rndN; bool cov = false;
-    if (kT > 0.0 && !aThin) {
-      // THE ROW BESIDE'S STROKE WHERE ITS TURN CARRIES IT INTO THIS ROW, laid over this row's stroke when its number is
-      // the higher (where it is lower it lies under, and this stroke's gaps show its colour anyway). Only past its own
-      // row's edge: where it does not reach past, the two rows meet at their edge, each giving way over a pixel, as before.
-      float uA = (cA.x - cA.z) / max(cA.w - cA.z, 1e-4);
-      float sA = (fract(rndA.y * 5.31 + rndA.x * 2.17) - 0.5) * 2.0 * kT;
-      float mA = 0.5 + sA * (uA - 0.5) * asp, vA = q.y - rA;
-      float hA = max(mix(1.0, clamp(min(uA, 1.0 - uA) * asp / 1.3, 0.0, 1.0), gWLens), spx.y * clamp(1.5 - abs(mA - 0.5) / max(spx.y, 1e-6), 0.0, 1.0));
-      float dep = up < 0.0 ? mA + 0.5 * hA - 1.0 : 0.5 * hA - mA;      // (how far past its row's edge it reaches, rows)
-      float oA = min(clamp(0.5 + (hA - abs(2.0 * (vA - mA))) * ipy, 0.0, 1.0), hA / max(spx.y, 1e-6)) * clamp(dep / max(spx.y, 1e-6), 0.0, 1.0);
-      if (oA > 0.0 && fract(rndA.x * 7.13 + rndA.z * 3.71) > fract(rnd.x * 7.13 + rnd.z * 3.71)) { ownF = own * (1.0 - oA); rNF = rndA; gWFOn = 1.0; cov = oA > 0.5; }
-    }
-    // (and where a turn leaves the row's middle bare, the strokes of the rows above and below meet there: the two blended
-    // across it over a pixel, so they meet without a step. Only there: drawn as that row lays it everywhere a stroke left
-    // the pixel bare, dots came of it -- measured, 34.8 to 41 a ten thousand pixels at 20 m over the bay)
-    gWFr = rndO;
-    if (ownF < 0.002 && !cov && abs(uv.y - 0.5) < spx.y) {
-      float rB = row - up;
-      vec3 rndB = pcHash3(vec2(pcWRowCol(q, rB, asp).y + 0.37, rB + 0.71));
-      vec3 rU = up > 0.0 ? rndA : rndB, rD = up > 0.0 ? rndB : rndA;
-      gWFr = fine && rU.z < smoothstep(0.15, 0.85, oc.x) ? vec3(0.5, 0.99, 0.99) : rU;
-      rNF = fine && rD.z < smoothstep(0.15, 0.85, oc.x) ? vec3(0.5, 0.99, 0.99) : rD;
-      ownF = clamp(0.5 + (uv.y - 0.5) / max(spx.y, 1e-6), 0.0, 1.0);
-      gWFOn = 1.0;
-    }
-    gWFrN = rNF; gWFo = ownF;
-    } else rndN = rnd;
-  }
-  #endif
   pri = fract(rndO.x * 7.13 + rndO.z * 3.71);
   // where its centre lies on the water: pcThinR's own sway of the rows undone, then the bend above
   float yc = ctr.y;
@@ -302,16 +261,128 @@ float pcWCand(vec2 ch, vec2 cell, float C, vec2 mC, vec2 d, vec2 n, vec2 tdx, ve
   vec2 fc = (ch + dv) / C + pcWWob(ch + dv, C) + 0.5 - cell;
   nOn = 1.0;
   if (any(lessThan(fc, -mC)) || any(greaterThan(fc, 1.0 + mC))) { gWFOn = 0.0; return 0.0; }
+  #ifdef PC_WSEA
+  // (whether this stroke of the finer layer has thinned away: as below)
+  bool th = fine && rndO.z < smoothstep(0.15, 0.85, oc.x + dot(oc.yz, dv));
+  // (the sea's pointed strokes, their turn and the rows beside: compiled in only with the sea on the new paint, ?wsea >= 1;
+  // unused with the sea on v37's paint, the default: the look director's phone list, 30 Nov)
+  if (gWLens > 0.0) {
+    // (a pixel measured across the rows as pcThinR sways them, sq: the sway squeezes a row to two thirds of its width
+    // and widens it to half as much again, and an edge across the rows measured by the unswayed spx.y was blended over
+    // two thirds of a pixel to nearly two -- part of E-W2's hard edges on the far sea, 30 Nov)
+    float aS = 1.7 * p.y + 0.9 * sin(0.21 * p.x), cS = 0.27 * cos(aS);
+    float sq = max(length(vec2(dpx.y, dpy.y) * (1.0 + 1.7 * cS) + vec2(dpx.x, dpy.x) * (0.189 * cS * cos(0.21 * p.x))), 1e-6);
+    vec2 q = p; q.y += 0.27 * sin(aS);
+    float row = floor(q.y), y = uv.y, hs = 0.5 * sq, isx = asp / max(spx.x, 1e-6);
+    // EACH STROKE TURNED A LITTLE ABOUT ITS OWN MIDDLE (gWTurn: the most, on the screen; by the stroke's own number). Its
+    // middle line leaves the row's: a shear across the row as it runs, which is a turn for a few degrees. The screen's
+    // degrees are turned into the row's by how much more the rows are squeezed on the screen than the strokes' length
+    // (spx). A stroke is a row thick, and only its own row and the rows beside it are asked here, so it may not reach past
+    // the middle of the row beside it: half a row at its full body, a whole row at its points. The turn is held under
+    // that, so a long stroke turns less than a short one (on the screen, about half a row over half its length: some 4
+    // degrees for a stroke fifteen times as long as it is wide, the full turn for one six times).
+    float sMax = 0.85 * min(0.5 / max(0.5 * asp - 1.3, 0.05), 2.0 / asp);
+    float kT = min(gWTurn * spx.y / max(spx.x, 1e-6), sMax);
+    float sO = (fract(rndO.y * 5.31 + rndO.x * 2.17) - 0.5) * 2.0 * kT;
+    // (the stroke's thickness across its row, 1 along its body, to its point at each end over 1.3 widths, BUT NEVER UNDER A
+    // PIXEL WHERE THE POINT LIES ON THE ROW'S MIDDLE: drawn in to nothing, the last pixel and a third of each point was
+    // thinner than a pixel, and the row above's stroke and the row below's met in a step across the middle there -- the look
+    // director's few stepped corners that crawl. A point turned off the middle fades out as thin as it is instead: held at
+    // a pixel, each turned point ended in a dot.)
+    float mO = sO * (uv.x - 0.5) * asp;      // (its middle line, across the row from the row's)
+    float hl = max(mix(1.0, clamp(min(uv.x, 1.0 - uv.x) * asp / 1.3, 0.0, 1.0), gWLens), sq * clamp(1.5 - abs(mO) / sq, 0.0, 1.0));
+    float aLo = 0.5 + mO - 0.5 * hl, aHi = aLo + hl;
+    // (its own column's two ends, as pcThinR cuts it: asked only within a pixel of an edge of its row or column)
+    float eL = 9.0, eR = 9.0, cOy = 0.0, cW = 1.0;
+    if (ownP < 1.0) { vec4 cO = pcWRowCol(q, row, asp); eL = (cO.x - cO.z) * isx; eR = (cO.w - cO.x) * isx; cOy = cO.y; cW = cO.w - cO.z; }
+    float rch = kT * asp * 0.5 + sq;      // (how far into this row a stroke of the row beside can reach)
+    if (!th && y - hs > aLo && y + hs < aHi && min(eL, eR) >= 0.5 && y - hs > rch && y + hs < 1.0 - rch) {
+      own = 1.0; rndN = rndO;      // (deep in its own stroke, and nothing else reaches the pixel)
+    } else {
+      // THE PIXEL AS ONE PICTURE OF THREE ROWS (E-W2 and the look director's hard-stepped edges on the far sea, 30 Nov):
+      // this row's stroke and the strokes of the rows above and below at this point, each a band across the rows, laid
+      // one over another by their numbers where they overlap, and where a turn or a point leaves a gap between two, each
+      // drawn out to the gap's middle. The stroke at the pixel's centre and the one across the nearest change, blended
+      // over a whole pixel; or across the nearer end of the centre stroke's column, the next stroke of its row. Every
+      // pixel of two rows that meet sees the same bands, so an edge is blended on both its sides. It was: the row beside
+      // laid over only past its own row's edge (a stroke that ended at its row's edge was cut there on this side, while
+      // this row's turned stroke ran on), the gap filled by the row beside on the pixel's side of the row's middle, and
+      // the row beside's column ends not blended at all -- 33 to 41 percent of the far sea's hard edges had a whole stroke
+      // on each side and no pixel between.
+      vec3 body = vec3(0.5, 0.99, 0.99);
+      float rFine = fine ? 1.0 : 0.0;
+      vec3 idO = th ? body : rndO, cnO = body;
+      if (ownP < 1.0) {
+        float sd = eL < eR ? -1.0 : 1.0;
+        cnO = pcHash3(vec2(cOy + sd + 0.37, row + 0.71));
+        if (fine && cnO.z < smoothstep(0.15, 0.85, oc.x + dot(oc.yz, dv + d * (sd * cW * asp * wL)))) cnO = body;
+      }
+      vec3 idA, cnA, idB, cnB; float loA, hiA, prA, eXA, loB, hiB, prB, eXB;
+      pcWBeside(q, row, 1.0, asp, kT, sq, isx, rFine, oc, d, n, wL, loA, hiA, idA, prA, eXA, cnA);
+      pcWBeside(q, row, -1.0, asp, kT, sq, isx, rFine, oc, d, n, wL, loB, hiB, idB, prB, eXB, cnB);
+      vec3 lo = vec3(aLo, loA, loB), hi = vec3(aHi, hiA, hiB), pr = vec3(th ? -1.0 : pri, prA, prB);
+      int L0 = pcWBandAt(y, lo, hi, pr), L1 = L0;
+      float dz = 9.0;
+      // (the places it may change: each band's two edges, and the middle of the gap between any two)
+      for (int i = 0; i < 12; i++) {
+        int a = i < 6 ? i % 3 : (i - 6) / 2, b = i < 6 ? a : (a + 1 + (i - 6) % 2) % 3;
+        float z = i < 3 ? lo[a] : (i < 6 ? hi[a] : 0.5 * (hi[a] + lo[b]));
+        float e = abs(z - y);
+        if (e < hs && e < dz) { int l = pcWBandAt(z < y ? z - 1e-4 : z + 1e-4, lo, hi, pr); if (l != L0) { dz = e; L1 = l; } }
+      }
+      float eX0 = L0 == 0 ? min(eL, eR) : (L0 == 1 ? eXA : eXB);
+      vec3 s1 = L0 == 0 ? idO : (L0 == 1 ? idA : idB), s2 = s1;
+      float w1 = 1.0;
+      if (eX0 < 0.5 && eX0 < dz / sq) { s2 = L0 == 0 ? cnO : (L0 == 1 ? cnA : cnB); w1 = 0.5 + eX0; }
+      else if (dz < hs) { s2 = L1 == 0 ? idO : (L1 == 1 ? idA : idB); w1 = 0.5 + dz / sq; }
+      gWFOn = 1.0; gWFr = s1; gWFrN = s2; gWFo = w1;
+      own = w1; rndN = s2;
+    }
+  }
+  #endif
   if (fine) {
     nOn = rndN.z < smoothstep(0.15, 0.85, oc.x) ? 0.0 : 1.0;
     // (how far toward the next octave at the stroke's centre: the pixel's, carried along the water by its smooth rate.
     // It was carried by the screen derivatives, which are one value over each square of four pixels; over a stroke
     // twenty widths long the small differences from one square to the next grew larger than the fade, and a long
     // stroke was there in one square and gone in the next: a row of dots, the look director's "faint dotted grain")
+    // (the sea keeps its three rows' picture of a thinned stroke, gWFOn: its neighbours' edges may reach into the pixel)
+    #ifdef PC_WSEA
+    if (th) { rnd = rndO; own = ownP; rndN = rndNP; nOn = rndNP.z < smoothstep(0.15, 0.85, oc.x) ? 0.0 : 1.0; return 2.0; }
+    #else
     if (rndO.z < smoothstep(0.15, 0.85, oc.x + dot(oc.yz, dv))) { gWFOn = 0.0; rnd = rndO; own = ownP; rndN = rndNP; nOn = rndNP.z < smoothstep(0.15, 0.85, oc.x) ? 0.0 : 1.0; return 2.0; }
+    #endif
   }
   return 1.0;
 }
+#ifdef PC_WSEA
+// THE SEA'S PILE OF STROKES AT A PIXEL, AS ONE PICTURE (E-W2 and the look director's hard-stepped edges on the far sea,
+// 30 Nov). A layer's entries: each cell's stroke over the pixel and the stroke beside it in that cell's rows (the turn's
+// care included: the row beside laid over, the two rows across a bare middle), each with how much of the pixel it holds
+// (eW) and its place in the pile (eP). The stroke at the pixel's centre is the highest of those holding the centre; across
+// the nearest edge is either a higher stroke holding part of the pixel, or, past the centre stroke's own edge, the
+// highest of those holding the rest. So each edge is blended over a whole pixel on both its sides, whichever cell its two
+// strokes are from. It was the highest cell's stroke alone, blended toward the next cell's: past the edge of a stroke laid
+// over another cell's, the pixel went wholly to that cell's stroke, and the edge had only its inner half-pixel (measured:
+// 67 to 74 percent of edges with no pixel between, where one stroke has 39 percent); and a turned stroke was cut where it
+// crossed its row wherever two cells met. Returns 0 where nothing was found under the centre stroke.
+float pcWPile(vec3 eS[6], float eW[6], float eP[6], int ne, out vec3 sL, out vec3 sN, out float w) {
+  int iL = -1;
+  for (int i = 0; i < 6; i++) { if (i >= ne) break; if (eW[i] > 0.5 && (iL < 0 || eP[i] > eP[iL])) iL = i; }
+  if (iL < 0) { iL = 0; for (int i = 1; i < 6; i++) { if (i >= ne) break; if (eW[i] > eW[iL]) iL = i; } }
+  float wL = eW[iL]; sL = eS[iL];
+  int iH = -1, iB = -1;
+  for (int i = 0; i < 6; i++) {
+    if (i >= ne) break;
+    if (i == iL) continue;
+    if (eP[i] > eP[iL] && eW[i] > 0.0 && (iH < 0 || eW[i] > eW[iH])) iH = i;
+    if (eW[i] >= 1.0 - wL - 0.01 && (iB < 0 || eP[i] > eP[iB])) iB = i;
+  }
+  if (iH >= 0 && eW[iH] > 1.0 - wL) { sN = eS[iH]; w = 1.0 - eW[iH]; return 1.0; }
+  if (iB >= 0) { sN = eS[iB]; w = wL; return 1.0; }
+  sN = sL; w = wL; return 0.0;
+}
+#endif
 // The water's stroke at a pixel. ch, wdx, wdy: the water's chart and its screen derivatives (chunks.js pcGroundChart,
 // pcGroundChartD from a position measured from the eye); d: the way the strokes run here (chart, unit); spd: how fast
 // they run (m/s); w0: the finer octave's stroke width (pcStrokeOct4's x); asp: length over width; oc: (pcStrokeOct4's
@@ -326,6 +397,13 @@ float pcWStrokes(vec2 ch, vec2 wdx, vec2 wdy, vec2 d, float spd, float w0, float
   // (a stroke of the finer layer that has thinned away here, but whose neighbour's edge reaches the pixel)
   float edgeF = -1.0, ownE = 0.0;
   vec3 rE = rnd;
+  #ifdef PC_WSEA
+  // (the sea: its strokes piled as one picture, pcWPile; a finer stroke whose edge has nothing of its own layer under it
+  // waits for the coarser layer's stroke at the pixel, which is what shows past that edge -- it was blended toward the
+  // water's middle numbers, a colour seen nowhere beside it: 70 to 91 percent of those edges had no pixel between)
+  bool sea = gWLens > 0.0, fDef = false;
+  vec3 fR = rnd; float fO = 1.0;
+  #endif
   for (int L = 0; L < 2; L++) {
     bool fine = L == 0;
     if (fine && oc.x > 0.93) continue;      // (every stroke of the finer octave has gone)
@@ -345,6 +423,9 @@ float pcWStrokes(vec2 ch, vec2 wdx, vec2 wdy, vec2 d, float spd, float w0, float
     float best = -1.0, second = -1.0;
     vec3 rb = rnd, rNb = rnd, r2b = rnd; float ob = 1.0, nb = 1.0;
     float tOn = 0.0, tO = 1.0; vec3 tR = rnd, tRN = rnd;      // (the top stroke's turn-care numbers: gWFOn)
+    #ifdef PC_WSEA
+    vec3 eS[6]; float eW[6], eP[6]; int ne = 0;
+    #endif
     for (int k = 0; k < 3; k++) {
       vec2 cell = cA;
       if (k == 1) { if (nearE.x >= reach.x) continue; cell.x += side.x; }
@@ -355,9 +436,34 @@ float pcWStrokes(vec2 ch, vec2 wdx, vec2 wdy, vec2 d, float spd, float w0, float
         if (pr > best) { second = best; r2b = rb; best = pr; rb = r; rNb = rN; ob = o; nb = no; tOn = gWFOn; tR = gWFr; tRN = gWFrN; tO = gWFo; }
         else if (pr > second) { second = pr; r2b = r; }
       }
+      #ifdef PC_WSEA
+      // (each cell's own picture of the pixel, pcWCand's three rows -- of a thinned stroke too, whose neighbours' edges may
+      // reach in -- as two entries; the water's middle numbers stand for no stroke)
+      if (sea && got > 0.5 && (gWFOn > 0.5 || got < 1.5)) {
+        bool fo = gWFOn > 0.5;
+        vec3 s1 = fo ? gWFr : r, s2 = fo ? gWFrN : r; float w1 = fo ? gWFo : 1.0;
+        if (!(s1.x == 0.5 && s1.y == 0.99)) { eS[ne] = s1; eW[ne] = w1; eP[ne] = fract(s1.x * 7.13 + s1.z * 3.71); ne++; }
+        if (w1 < 1.0 && !(s2.x == 0.5 && s2.y == 0.99)) { eS[ne] = s2; eW[ne] = 1.0 - w1; eP[ne] = fract(s2.x * 7.13 + s2.z * 3.71); ne++; }
+      }
+      #endif
       // (a thinned stroke whose neighbour is there and reaches into the pixel: that neighbour has the pixel's edge)
       if (fine && got > 1.5 && no > 0.5 && o < 0.999 && pr > edgeF) { edgeF = pr; rE = rN; ownE = 1.0 - o; }
     }
+    #ifdef PC_WSEA
+    if (sea) {
+      vec3 sL, sN; float w;
+      float under = ne > 0 ? pcWPile(eS, eW, eP, ne, sL, sN, w) : -1.0;
+      if (fine) {
+        if (under > 0.5 || (under > -0.5 && w > 0.999)) { rnd = sL; rndN = sN; own = w; return 1.0; }
+        if (under > -0.5) { fR = sL; fO = w; fDef = true; }
+      } else {
+        vec3 cL = under > -0.5 ? sL : vec3(0.5, 0.99, 0.99);
+        if (fDef) { rnd = fR; rndN = cL; own = fO; return 1.0; }
+        if (under > -0.5) { rnd = sL; rndN = under > 0.5 ? sN : vec3(0.5, 0.99, 0.99); own = w; return 1.0; }
+      }
+      continue;
+    }
+    #endif
     if (fine) {
       // THE EDGE OF A FINER STROKE OVER THE COARSER LAYER IS DRAWN AS SUCH (the look director, 24 Nov: stair-stepped
       // stroke edges on the sea). Where a stroke of the finer layer has thinned away the coarser one shows; the edge of
