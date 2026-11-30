@@ -399,7 +399,9 @@ fewer dark specks. Test (waterpaint.test): over the reach north of the landing, 
 -5 patches is a current (the old rules laid 77 of 517 fully still). THE GAME'S FIRST VIEW (phone settings, held; ?wcur=0
 above, the default below: s16-first-view-wcur-ab): the near reach laid one way along the river where the old rules fanned
 it; near-reach crop value 0.664 -> 0.659, saturation 0.344 -> 0.342, cream-gold strokes 21 % in both, specks 4.0 -> 3.2 %,
-edges 46.5 -> 44.6 %.
+edges 46.5 -> 44.6 %. At NOON (?time=12; s16-first-view-noon-wcur-ab): value 0.646 -> 0.641, saturation 0.350 -> 0.348,
+specks 3.0 -> 2.5 %, edges 43.0 -> 41.5 %. F PASSED the stepped bank, the meeting of waters at 10 m and the river on foot
+(30 Nov); the first-view pairs sent for the close of the earlier hold.
 **F's ARCS IN THE BAY (30 Nov)**: gone on the merge with E-W2's 35-degree cap (water-sea 516f44a), there on water-paint
 alone: s15-arcs-merge-ab (merge above).
 **THE STORM RUNNEL (30 Nov; F's hold by E: "a flat brown path")**, ?runoff=1 only. The mud an ochre grey, the flow strokes
