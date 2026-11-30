@@ -61,7 +61,9 @@ export const FAR1 = !!_pq && _pq.get('far1layer') === '1';
 export const CAN1 = !!_pq && _pq.get('can1') === '1';
 export const FAR1_IN = !!_pq && (_pq.has('far1layer') || _pb === 'foot');
 export const CAN1_IN = !!_pq && (_pq.has('can1') || _pb === 'foot' || _pb === 'air' || _pb.startsWith('air,'));
-export const PHONE_U = { uFar1On: { value: FAR1 ? 1 : 0 }, uCan1On: { value: CAN1 ? 1 : 0 } };
+// (FAR1_K: under how much of the pixel left bare by the finest layer the second is skipped, materials.js main)
+export const FAR1_K = 0.5;
+export const PHONE_U = { uFar1On: { value: FAR1 ? FAR1_K : 0 }, uCan1On: { value: CAN1 ? 1 : 0 } };
 
 // THE VERTEX SHADER'S PART: the stand rides in the far wash's spare byte (patchgen.js), morphed as everything else is.
 export const CANOPY_VERT_DECL = /* glsl */`

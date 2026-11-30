@@ -713,7 +713,7 @@ void pcSnowLayer(vec2 ch, vec2 dlx, vec2 dly, float w, float asp, float A, float
   ctrB = pcGroundUnchart(vBody, c3, uBodyR) * (uBodyR + hB + dot(hD, dsH));
 }
 #ifdef PC_FAR1
-uniform float uFar1On;      // ?far1layer: 1 one ground layer beyond about 60 m (render/farground.js PHONE_U)
+uniform float uFar1On;      // ?far1layer: beyond about 60 m the second ground layer is skipped where less than this share is bare (render/farground.js PHONE_U)
 #endif
 #ifdef PC_CAN1
 uniform float uCan1On;      // ?can1: 1 the painted canopy in one dab size
@@ -907,12 +907,15 @@ void main() {
     #endif
     if (L == 2 && uOilL.x > 0.5) break;
     #ifdef PC_FAR1
-      // (?far1layer=1, the phone: beyond about 60 m the ground's finest layer of dabs alone, and the fallback below the
-      // loop fills what it leaves; each ground layer asks its own dab, crowns, light and paint)
+      // (?far1layer=1, the phone: beyond about 60 m the ground's finest layer of dabs alone where it has covered most of
+      // the pixel, and the fallback below the loop fills the little it leaves; each ground layer asks its own dab, crowns,
+      // light and paint. Where the finest layer left a real hole the second still comes: laid always, the fallback showed
+      // as a smooth wash on an open sand bar from 420 m, SEEN. uFar1On is the share of the pixel still bare under which the
+      // second layer is skipped: 0 never, 1 always)
       #ifdef PC_CANOPY
-        if (!canT && L >= 1 && uFar1On > 0.5 && dist > 60.0) break;
+        if (!canT && L >= 1 && dist > 60.0 && rem < uFar1On) break;
       #else
-        if (L >= 1 && uFar1On > 0.5 && dist > 60.0) break;
+        if (L >= 1 && dist > 60.0 && rem < uFar1On) break;
       #endif
     #endif
     float ws = L == 0 ? 1.0 : L == 1 ? 2.0 : 4.0, w = o4.x * ws;
