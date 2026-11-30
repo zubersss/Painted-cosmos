@@ -574,6 +574,18 @@ Branch `water-bodies` = lane 0 + look-proto v37.1 + `origin/design-water` (W1's 
     its neighbour with 1 - o, stacked by number; wtG, uFix bit 0) left the share at 27-38 % and slivers slightly up. Not
     yet checked: whether wown ramps at those edges (debug c = vec3(wown)), the octave hand-over, edgeF, the lens oC cut.
     Left to W3 (offered the debug render).
+- **THE PRICE OF ?wsea (30 Nov, to F and E):** the sea-only per-pixel parts of mine in the water program (counted with
+  r2's tools/shadercount, each part removed in turn): six parts, 304 of 8494 instructions; F: keep all six (two of them,
+  the foreshortening and the light values, carry the look). The phone's lever at sea is the paint itself: ?wsea on the
+  desktop, v37's sea on a phone tier through uWSea if the phone's own run says so. W3 (30 Nov): the sea's pointed-stroke
+  and turn code is to be compiled only with ?wsea >= 1 (PC_WSEA; 709 instructions out of the default program; not yet on
+  water-paint when I looked at 50ae56a).
+  - THE ROW (water-sea a1872d1, waterhooks.js): ?bench=water&wsea=1 offers "shore view: the sea on v37's paint" (the sea
+    alone back on v37's paint, rivers as set); its minus against "as set, shore view" is the new sea's cost. Only on a
+    ?wsea=1 load. Checked by one software run (37 rows, no errors; times meaningless for a phone). Told F and E.
+  - The hard-edge fix stays the gate for ?wsea anywhere (F). W3 has the phone work first and asked me for the wown debug
+    (c = vec3(wown) after pcWStrokes) at strait 150 m and 1 km: scratch wtW (4ce42a9 + uFix 0 picture, 1 wown, 3 wown with
+    0.02-0.98 in red at the scene's size, 2 R wr1.x G wr2.x B wown), views `w2/viewsown.json`; rendering 30 Nov.
 - NEXT: measure W3's edge fix at the five stations with the triple share and slivers; then F's item 2 if needed. Scratch: `w2/final2.sh` (the final loads), `w2/sheet2.py d2 n2` (the four stills), `w2/anc.py`.
   After the branches meet (the coordinator's call): the pool's pcThinLayer to W3's pcWStrokes, pcFallMilk and the FALL_
   colours into waterchunk.js. First thing on the owner's device: the sea's strokes at a grazing look as the camera turns
