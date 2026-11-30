@@ -713,6 +713,13 @@ Branch `water-bodies` = lane 0 + look-proto v37.1 + `origin/design-water` (W1's 
   before any still), nothing to merge. Measured on it, for the record: the live high-river water program fragment 4,588
   to 4,247 instructions and 36 to 12 reads, VERTEX 1,687 to 1,322 and 44 to 12 (told D and the coordinator: the vertex
   program has the same repeated reads).
+- **E's READ-ONCE WIRING COUNTED INDEPENDENTLY (30 Nov):** water-seaonce 1b305b4 (D's twins 35924ff under it; PC_SEA_ONCE
+  on by default, ?seaonce=0 off), high-river frame: fragment 4,588 to 4,199 instructions, texture reads 58 to 34 (sea map
+  36 to 12); vertex 1,687 to 1,259, 44 to 12; ?seaonce=0 identical to v39.5.6 after the preprocessor. With ?wsea=1 (E's
+  diff applied onto water-sea 60e707c in scratch; a real merge conflicts in five files, water-sea predating v39.5.6):
+  fragment 9,022 to 8,632, vertex 1,753 to 1,325. The conflicts a merge meets in materials.js: the vDep line (water-sea
+  has the runoff code, not the PC_WCUT_TIER block), the pcWCut(32) line, the PC_SEA_ONCE define in makeWaterMaterial;
+  in mode.js the seaonce key and its reading. (`scount/cnt3.sh` STAGE=vert counts a vertex program.)
 - NEXT: the owner's answer via the coordinator; the owner's foot table and side-by-side choice; then the motion check on the owner's
   device. Later (the coordinator's call): the pool's pcThinLayer to W3's pcWStrokes, pcFallMilk and FALL_ into
   waterchunk.js. (sent; F said it passes ?wsea if c7 shows what the knobs showed). After the pass: ?wsea proposed
