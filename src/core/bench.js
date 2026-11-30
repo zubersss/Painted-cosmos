@@ -246,6 +246,9 @@ export function attachBench(pc) {
     pin = takePin();                 // from here the game is held still (above)
     if (pc.settle) await Promise.race([pc.settle(12), wait(20000)]);
     const hasB = typeof P._bench === 'function', lite0 = !!P.lite;
+    // (the look director's phone candidates as the run started: ?sunonce=1, ?shaftlow=1, ?farcon=0)
+    const _lq = new URLSearchParams(location.search);
+    const SUN1 = +(_lq.get('sunonce') || 0) > 0, SHL1 = +(_lq.get('shaftlow') || 0) > 0, FLC1 = _lq.get('farcon') !== '0';
     const B = (o) => hasB && P._bench(o);
     const farMeshes = (fn) => pc.scene.traverse((o) => { if (o.isMesh && o.material && /^pc-prop-far/.test(mname(o))) fn(o); });
     const treeMeshes = (fn) => pc.scene.traverse((o) => { if (o.isMesh && o.material && /^pc-prop-(tall|far)/.test(mname(o))) fn(o); });
@@ -794,6 +797,11 @@ export function attachBench(pc) {
       ['no light in the air', () => B({ shaft: false }), () => B({ shaft: true })],
       [lite0 ? 'the full paint' : 'the lighter paint', () => B({ lite: !lite0 }), () => B({ lite: lite0 })],
       FAR1ROW, CAN1ROW,
+      // (the look director's phone candidates, 30 Nov: each asked the other way from how the run started, so a run with
+      //  the switch on prices turning it off and a run without prices turning it on)
+      [SUN1 ? 'ground light per stroke' : 'ground light once a pixel', () => B({ sunOnce: !SUN1 }), () => B({ sunOnce: SUN1 }), 'program'],
+      [SHL1 ? 'light in the air all day' : 'light in air: low sun only', () => B({ shaftLow: !SHL1 }), () => B({ shaftLow: SHL1 })],
+      [FLC1 ? 'no far local contrast' : 'far local contrast on', () => B({ farLC: !FLC1 }), () => B({ farLC: FLC1 })],
       [AS, null, null],
       ['no near trees', () => show(/^pc-prop-tall/, false), () => show(/^pc-prop-tall/, true)],
       T0.bark, T0.noFar,
@@ -817,7 +825,7 @@ export function attachBench(pc) {
       const r = stats(await sample(2400));
       r.fps = 1000 / Math.max(r.mean, 1e-3);
       if (k === 0 && P._shadow) sunOut = P._shadow.frames > f0;
-      if (off) { await off(); if (name.startsWith('far trees as') || name.startsWith('far trees of') || /program|clusters|depth pass/.test(name)) await calm(); }
+      if (off) { await off(); if (name.startsWith('far trees as') || name.startsWith('far trees of') || /program|clusters|depth pass/.test(name) || opt === 'program') await calm(); }      // (opt 'program': the row recompiles a program both ways)
       // (a row that left the ground is put down again if the table ends up there; see airAt)
       // (2026-11-19) The header quotes the first row THAT WAS REALLY DRAWING. It used to quote the first row
       // whatever it was, and at v22 that row drew nothing, so the header described the whole game as "script
