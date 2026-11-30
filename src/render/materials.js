@@ -2289,7 +2289,13 @@ void main() {
       // them; and at a golden hour the light strokes hold back from the sky's cream (a step lighter than the body, warmed,
       // not the mirrored cream sky), so nothing else on the river reads as sand.
       // (the river's at a golden hour only: the look director, 29 Nov, on the sea at 15.4 h, whose light it had taken)
-      wspC = mix(wspC, min(wspC, 0.28), smoothstep(0.05, 0.4, pcGold()) * (1.0 - step(0.75, vOpen)));
+      // (and the share of the sun's own strokes four fifths of the lobe's at a golden hour, the river's only: the look
+      // director, 30 Nov. The first view's state at load moves the path's share by about 3 points from one load to the
+      // next -- 81988b5's own code drew 16.6 percent cream-gold strokes in s13 and 19.6 today -- and the paint since added
+      // about 1. The cap above seldom binds there (0.24 in place of 0.28 changed nothing, measured): the share follows the
+      // lobe itself, so it is the lobe's share that is scaled, keeping the path's shape, for about 17 on a load like today's)
+      float gR = smoothstep(0.05, 0.4, pcGold()) * (1.0 - step(0.75, vOpen));
+      wspC = mix(wspC, min(wspC, 0.28) * 0.8, gR);
     }
     #endif
     w1 = wr1.y < wspC ? wsun : w1; w2 = wr2.y < wspC ? wsun : w2;

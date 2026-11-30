@@ -437,6 +437,16 @@ and level with the grass in shade. SEEN: s18-runnel-storm-fair-sheet (storm abov
 from 6 m -- 10 m is inside the crowns in this dense wood) and s18-runnel-storm-fair-3x (the strip at 3x, storm left with
 its rain rings and a streak, fair right). With ?wx=storm the gallery DOES rain on the water (uWx w 0.92: D; I had read
 another world's water material), so these rings are the real rain at the default level, though not seen in motion.
+**THE FIRST VIEW'S SUN PATH (30 Nov; F: broad again, 21 % cream-gold against 16 % at s13).** FOUND: mostly the scene at
+load, not the code. The game keeps running through its ~13-minute load before the page is held, so the sun has moved by a
+different amount each time and its path falls differently on the river. Counting only gold strokes on the water (a box
+clear of the far bank, whose yellow grass the first count took in): s13 5.7 % (F counted 4.5), 81988b5's own code rendered
+today 11.3 %, today's branch 12.7 %. The paint since F's pass adds about 1.4 points; the river's 0.28 cap seldom binds
+there (0.24 changed nothing, and nor did the cap at every hour), since the share follows the sun's lobe itself. So the
+lobe's share is scaled to 0.8 on the river at a golden hour (pcGold is full there: the sun stands about 21 degrees up):
+11.3 % again, the path's shape kept (s19-sun-path-2x: today's branch, with the 0.8, and the sun's strokes painted magenta
+in a debug build to show which strokes they are). TO COMPARE FIRST VIEWS FAIRLY the game's clock must be pinned before the
+grab (__pc.setClock), or the sun's place differs from one load to the next.
 **ONE WAY A STROKE CELL: THE RIVER'S OWN (29 Nov; F's wedges, E's ruling).** F lifted the hold on the first view (81988b5)
 and put the wedges first: in the game's first view the middle reach's strokes fanned out in sectors. CAUSE: each cell
 turned its rows about its middle by the PIXEL's current, so where a river bends a cell's rows bunched into fans. E ruled:
