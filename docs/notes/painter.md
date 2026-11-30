@@ -505,6 +505,27 @@ uUpK), so any step at the scene's size is a bigger step on the screen. LESSONS f
 reflection reads the PREVIOUS frame (uPrevTex), so grab 3 frames after a camera jump or a debug frame (one frame after a
 jump reflects the old view: 26 % of sea pixels differed at 150 m); a debug colour written over c at the end goes through
 the final pass's far contrast and air light, so exact values drift by a few levels (use ?farcon=0, or palette colours).
+**THE FAR SEA'S EDGES, SECOND STEP (30 Nov; F passed 150 m and 400 m on b3a0bd7, held 1 km: 60 against v37's 47, bar
+about 52, the long light strokes ending in pixel stairs).** FOUND with palette-coded debug (each stroke a colour, the
+layer, dropped cells; ?farcon=0) and a port of the three-row picture to Python (scratch, not committed): (1) a cell
+whose own stroke at the pixel is not the cell's was dropped whole, losing the share of its other strokes' edges; (2) the
+column end of a stroke was measured along the stroke alone, but the rows lean, so a column's end is slanted, and across
+the rows' squeeze at the far sea it moves further a pixel than the stroke's length does: the end was blended over a
+fraction of a pixel; (3) each band's thickness and turn were taken at the pixel's place along the stroke, not at its edge's
+(the port: a stroke's edge stood up to a fifth of a row apart as two neighbouring pixels saw it). FIXED (sea only,
+PC_WSEA): a stroke that is not the cell's is a gap in the cell's picture (as a thinned one), the picture still worked out
+unless it lies too far out for a stroke a row or column over to be the cell's; every stroke beside and past a column's
+end is tested for being the cell's and for thinning at its own centre, exactly as the pixel's own (pcWCtrIn, pcWThere,
+pcWNext); column ends measured by the chart's own gradients across the slant; band edges taken where they lie (pcWEdge,
+two steps). Ruled out: the finer layer's skip past 0.93 (0 pixels changed without it). MEASURED, hard edges across the
+rows as drawn: 400 m 58 -> 55 %, 1 km 60 -> 58 %, 150 m 58 -> 56 % (v37 52 / 47 / 57); the water's own output (?farcon=0)
+48 -> 45, 51 -> 51, 49 -> 46 (v37 39 / 35 / 47). In the port the picture now matches the true coverage at 97-98 % of
+pixels. Dots unchanged or fewer (near chop 20 m 55 -> 54, 60 m 29 -> 28). SEEN: s23-far-sea-1km-right-6x and
+s23-far-sea-1km-4x (before, b3a0bd7, now, v37): a small step from b3a0bd7. PROVEN: the default water program the same text
+(7,724); with ?wsea=1 the landing's bank 0 pixels, the river from 150 m changed only in the far open water on the sea's
+paint. COST with ?wsea=1: 9,316 -> 10,101 instructions, loops 17 -> 28. NOT REACHED: 1 km as drawn is 58 against F's 52;
+with the far contrast skipped on water (F's own proposal, post.js) it would stand at about 51. The rest is not yet
+explained: v37's edges score under a clean one-pixel blend's 39 % at 1 km.
 **ONE WAY A STROKE CELL: THE RIVER'S OWN (29 Nov; F's wedges, E's ruling).** F lifted the hold on the first view (81988b5)
 and put the wedges first: in the game's first view the middle reach's strokes fanned out in sectors. CAUSE: each cell
 turned its rows about its middle by the PIXEL's current, so where a river bends a cell's rows bunched into fans. E ruled:
