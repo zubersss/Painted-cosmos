@@ -34,9 +34,24 @@ function wants() {
   return { rivers: !!W.rivers, hydro: !!(W.lakes || W.ponds || W.puddles || W.falls || W.fjord), falls: !!W.falls, runoff: !!W.runoff, mount: !!(W.mount && W.rivers) };
 }
 
+// THE SEA'S OWN ROW in ?bench=water (E-W2, 30 Nov; E and the look director asked the sea's cost on the new paint for the
+// phone's table). Only on a ?wsea=1 load: at the shore view the sea alone (the water at the sea's level) is put back on
+// v37's paint, the rivers left as set, so the row's saving is the new sea's cost. Not offered without ?wsea: the sea's
+// pointed strokes, shore field and coarse patches' water are built only by a ?wsea=1 load (W3 compiles the strokes behind
+// PC_WSEA), so a default load has nothing of the new sea to price.
+let seaBenched = false;
+function benchSea(W) {
+  if (seaBenched || !W || !MODE.oil || !(W.wpaint >= 1) || !((W.wsea || 0) >= 1)) return;
+  seaBenched = true;
+  let was = null;
+  const set = async (v) => { const { WPAINT } = await import('../render/waterchunk.js'); if (v === null) { if (was !== null) WPAINT.uWSea.value = was; } else { was = WPAINT.uWSea.value; WPAINT.uWSea.value = v; } };
+  WATER_BENCH.push({ name: "the sea on v37's paint", view: 'shore', on: () => set(0), off: () => set(null) });
+}
+
 export function loadWater() {
   if (loaded) return loaded;
   const W = MODE.water;
+  benchSea(W);
   if (!W || !W.on || !MODE.oil) { loaded = Promise.resolve(false); return loaded; }
   const w = wants();
   const one = (p) => import(p).catch((e) => { console.warn('water: ' + p + ' did not load', e); return null; });
