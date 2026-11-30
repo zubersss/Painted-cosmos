@@ -2306,6 +2306,21 @@ void main() {
       vec3 lS = mix(c, mix(wLightC, pcOilSunC(), sunS * sunS), mix(0.62, 0.85, sunS));      // (the gold narrower than the share: a path, not the half of the sea) float mS = max(lS.r, max(lS.g, lS.b)); lS *= mS > 0.90 ? 0.90 / mS : 1.0;
       cdeep = mix(cdeep, mix(pcDensity(c, 1.65) * vec3(0.92, 0.94, 1.0), pcDensity(c, 1.72) * mix(vec3(0.92, 0.94, 1.0), vec3(1.02, 0.89, 1.0), 0.8 * pcGold()), so), sk);      // (at a golden hour the troughs a violet-slate, the clip's warm light and cool shadow: the look director)
       clight = mix(clight, mix(mix(c, wLightC, 0.40), lS, so), sk);
+      // THE SEA'S COLOUR BACK TO v37's STRENGTH (the look director, 30 Nov: side by side the new sea was a paler, greyer blue
+      // than v37 in every row; the owner's rule is colours that pop. Measured S, HSV, on one sea mask: strait 150 m 0.394
+      // against v37's 0.447, coast 400 m 0.311 against 0.357, the deep strokes at 1 km 0.469 against 0.567, slate). Each of
+      // the three stroke colours is raised toward a floor of saturation at the same value (each channel's distance from the
+      // brightest scaled), so the value numbers hold; a colour already at its floor is left as it is, so the coast from
+      // 1 km, already over v37's, is not pushed further (the look director: tied to how grey the stroke is, not to distance).
+      // The body and the light strokes go 0.45 of the way to S 0.46 and 0.24, the deep ones all the way to 0.78; never more
+      // than half again their own saturation, so foam and near whites stay white. Sea only, inside PC_WSEA.
+      #ifdef PC_WSEA
+      { float sv2 = step(0.75, vOpen) * liq;
+        float mC = max(c.r, max(c.g, c.b)), mL = max(clight.r, max(clight.g, clight.b)), mD = max(cdeep.r, max(cdeep.g, cdeep.b));
+        float sC = (mC - min(c.r, min(c.g, c.b))) / max(mC, 1e-4), sL = (mL - min(clight.r, min(clight.g, clight.b))) / max(mL, 1e-4), sD = (mD - min(cdeep.r, min(cdeep.g, cdeep.b))) / max(mD, 1e-4);
+        float kC = min((sC + max(0.46 - sC, 0.0) * 0.45 * sv2) / max(sC, 1e-3), 1.5), kL = min((sL + max(0.24 - sL, 0.0) * 0.45 * sv2) / max(sL, 1e-3), 1.5), kD = min((sD + max(0.78 - sD, 0.0) * sv2) / max(sD, 1e-3), 1.5);
+        c = max(vec3(mC) - (vec3(mC) - c) * kC, 0.0); clight = max(vec3(mL) - (vec3(mL) - clight) * kL, 0.0); cdeep = max(vec3(mD) - (vec3(mD) - cdeep) * kD, 0.0); }
+      #endif
     }
     #endif
     #ifdef PC_WPAINT
