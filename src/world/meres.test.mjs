@@ -1,7 +1,7 @@
 // Painted Cosmos: THE MERES (?meres=1, the oil look; world/surface.js, the misty wetland's recipe in _generic). OWNER: PAINTER
 // (the far view, group C). Run: node --test src/world/meres.test.mjs
-// The wetland's water gathered into a few large meres instead of a lace of small pools: the same share of water, larger
-// pools, nothing else on the planet touched, Earth's landing where it was.
+// The wetland's water gathered into a few large meres instead of a lace of small pools, a fifth of it kept in small reed
+// pools: the same share of water, nothing else on the planet touched, Earth's landing where it was.
 // (THE BIT-EXACT PROOF that the switch off leaves the world as it was is a fingerprint over 30,000 wetland points and 10,000
 // others, recorded before the switch was written: run with PC_MERES_PROOF=1. It is not run by default, since any later
 // change to the planet's surface moves the fingerprint.)
@@ -39,7 +39,7 @@ test('the switch: off in Node unless asked; nothing off the wetland moves when i
   assert.deepEqual(on, off, 'a point off the wetland is the same with the meres on');
 });
 
-test('the same share of water, in larger pools', () => {
+test('the same share of water, most of it in meres, a fifth in small reed pools', () => {
   setMeres(false); const s0 = WET.filter(pooled).length / WET.length;
   setMeres(true); const s1 = WET.filter(pooled).length / WET.length;
   setMeres(false);
@@ -60,9 +60,12 @@ test('the same share of water, in larger pools', () => {
     setMeres(false);
     return a;
   };
-  const r0 = runs(false), r1 = runs(true), mean = (a) => a.reduce((s, v) => s + v, 0) / Math.max(1, a.length);
-  assert.ok(r1.length < r0.length * 0.6, 'fewer pools crossed: ' + r0.length + ' -> ' + r1.length);
-  assert.ok(mean(r1) > mean(r0) * 2.5, 'longer runs of water: ' + mean(r0).toFixed(0) + ' m -> ' + mean(r1).toFixed(0) + ' m');
+  // (most of the water now lies in meres, runs of 150 m and more; a fifth stays in the old small reed pools, the look
+  // director's marsh on foot)
+  const r0 = runs(false), r1 = runs(true);
+  const big = (a) => a.filter((v) => v >= 150).reduce((s, v) => s + v, 0) / Math.max(1, a.reduce((s, v) => s + v, 0));
+  assert.ok(big(r1) > 0.5 && big(r1) > big(r0) * 3, 'the water in runs of 150 m and more: ' + big(r0).toFixed(2) + ' -> ' + big(r1).toFixed(2));
+  assert.ok(r1.filter((v) => v < 60).length > 10, 'small reed pools kept: ' + r1.filter((v) => v < 60).length + ' crossed');
 });
 
 test('Earth\'s landing is where it was', () => {

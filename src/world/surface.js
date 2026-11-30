@@ -81,6 +81,10 @@ class Surface {
     const tallKits = (look.flora && look.flora.tall) || [];
     this.shade = this.biomes.map((b) => (b.tall && tallKits[b.tall[0]] && leafy[tallKits[b.tall[0]].kit] ? 1 : 0));
     this.liq = this.biomes.map((b) => Object.assign({ color: [0.62, 0.74, 0.80], refl: 0.85, glow: 0, cloud: 0 }, b.liquid || {}));
+    // (THE MERES' WATER, ?meres=1, the water's lead: the wetland's liquid was paler and more of a mirror than the woods', so
+    // from the air the meres took the pale sky while the rivers stayed blue; with the meres the wetland takes the woods'
+    // own water (the autumn wood's), so meres, rivers and lakes read as one water. Read where the liquid is read, below)
+    this.liqM = this.liq.map((L, i) => this.biomes[i].terrain === 'wetland' ? Object.assign({}, L, { color: [0.68, 0.78, 0.84], refl: 0.72 }) : L);
     this._gw = new Float64Array(4); this._gl = new Float64Array(4);
     this.hasFlora = this.biomes.some((b) => (b.tall && b.tall.length) || b.hang);
     this.hangs = this.biomes.some((b) => b.hang);
@@ -869,7 +873,11 @@ class Surface {
       // A field of about 300 m now carries the water and the 46 m noise only rags its edges and leaves a few small
       // pools: the same share of water (0.392 both ways over 30,000 points, MEASURED), the meres' length-weighted
       // median 264 m across (was 48), the longest about 1.1 km. The levels are as they were; a mere is up to 1.3 m deep)
-      if (MERES && MODE.oil) m = 0.9 * A.fbm(X / 300 + 11.0, Y / 300 - 4.0, Z / 300 + 7.0, 2, 2.0, 0.5) + 0.2 * m - 0.0092;
+      // (AND THE MARSH KEPT ON FOOT, the look director after the first pair: with all the water in meres the bank became a
+      // lake shore, the willows under water. A fifth of the water stays as the old small reed pools among the land (the
+      // old noise, its level lowered), the rest in meres: 0.392 in all, 0.078 of the land in small pools outside the
+      // meres, MEASURED over the same 30,000 points)
+      if (MERES && MODE.oil) m = Math.min(0.9 * A.fbm(X / 300 + 11.0, Y / 300 - 4.0, Z / 300 + 7.0, 2, 2.0, 0.5) + 0.2 * m + 0.0373, m + 0.1638);
       h = c.L * 0.1 + 1.1 + m * 1.9 + C.n3(x * R / 6, y * R / 6, z * R / 6) * 0.07;
       lq = c.L * 0.1 + 1.0;
       t = clamp(0.5 + m * 0.8, 0, 1); dry = 0.15; wet = 0.6;
@@ -1023,7 +1031,7 @@ class Surface {
     // orbit Mars was a pale peach disc with cream swirls (no rust, no dark markings), Mercury's obsidian a dark disc in a
     // bright rim. It shows beyond 120 to 420 m, so on the ground only on far hills)
     if (T.farC) { const fc = T.farC, ka = fc[3]; b.r2 += (fc[0] - b.r2) * ka; b.g2 += (fc[1] - b.g2) * ka; b.b2 += (fc[2] - b.b2) * ka; }
-    if (lq !== NOLQ && h < lq) { const L = this.liq[bidx].color; b.r2 = L[0]; b.g2 = L[1]; b.b2 = L[2]; }
+    if (lq !== NOLQ && h < lq) { const L = (MERES && MODE.oil ? this.liqM : this.liq)[bidx].color; b.r2 = L[0]; b.g2 = L[1]; b.b2 = L[2]; }
     b.dry = T.gloss ? 0.95 : dry; b.wet = wet;
     const dens = (bi.tallD || 0) * grow;
     b.trees = dens; b.birch = MODE.oil && bi.oil && bi.oil.tallMix != null ? bi.oil.tallMix : bi.tallMix == null ? 0.5 : bi.tallMix;      // (the oil look may shift a wood's mix of kinds: the biome's oil.tallMix)
@@ -1057,7 +1065,7 @@ class Surface {
       h += wi * b.h;
       if (b.lq !== NOLQ && lg >= 0) {
         gw[lg] += wi; gl[lg] += wi * b.lq;
-        if (full) { const L = this.liq[i]; qw += wi; qr += wi * L.color[0]; qg += wi * L.color[1]; qb += wi * L.color[2]; qk += wi * L.refl; qglow += wi * L.glow; qcloud += wi * L.cloud; }
+        if (full) { const L = (MERES && MODE.oil ? this.liqM : this.liq)[i]; qw += wi; qr += wi * L.color[0]; qg += wi * L.color[1]; qb += wi * L.color[2]; qk += wi * L.refl; qglow += wi * L.glow; qcloud += wi * L.cloud; }
       }
       if (full) {
         o.r += wi * b.r; o.g += wi * b.g; o.b += wi * b.b;
