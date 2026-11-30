@@ -243,6 +243,19 @@ A helper session of the coordinator, kept current after every step (the containe
 rivers and ponds and the sea keeps v37's (see THE DEFAULT NOW below); `?wpaint=0` is v37's water exactly (checked
 after every change of the default: river view with `&t=5`, before and after, at most 2 of 255 on under 80 pixels).
 
+**PAUSED (30 Nov, 23:50; the owner paused all work, by the coordinator). WHERE THIS LANE STANDS:** water-paint at
+3b8e93f, everything committed and pushed, no browser left running. DONE today, newest first (each item below has its
+own paragraph): the ?wsea program slimmed to 8,796 instructions (PC_WNEWONLY, ?wkeep=1); the far sea's hard edges in two
+steps (b3a0bd7, 8791c7b) -- F CLOSED the hold with ?wsea and F's ?farconwater=0 TOGETHER (wiring that pair is F's and the
+coordinator's: farconwater lives on look-director-speed); ?wlace (F: yes, a phone cut, bench row ready); the runnel in sun;
+the sun path; the stepped bank and ?wcur. WAITING ON OTHERS, nothing to do here until they answer: F's pass of ?wsea after
+E-W2's six-row look at the far sea (the busy-mosaic question, F's item 2); the owner's ?bench=foot table (it decides the
+phone's water, and whether ?runoff and ?wlace go in); the motion check of the 1 km edges and of the sea turning with a
+veering wind (owner's device only). OPEN, low priority, not started: step 4 (wakes, splash) as a default; pond contour
+lines; meres from 420 m; riffle dots; the inlet's ruled line at k1c. Scratch tools of the last day (not committed, in the
+session's scratchpad, gone with it): palette-coded debug patches for the sea's strokes, the per-edge hard-edge measure,
+and a Python port of the three-row picture -- the measure is written out in the far sea's paragraphs if it is needed again.
+
 **The order** (the coordinator's brief): 1 still water and the stroke octaves; 2 the night (the water through the look
 director's night pull); 3 colour, far shine and water from the air (FV5, with group C); 4 the player's wakes and
 splashes; 5 rain on water.
