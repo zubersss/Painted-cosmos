@@ -29,6 +29,17 @@ by the compiler, and what one shared read would save (for PHYSICS, if it does no
 12 reads and 341 instructions fewer in every water program (v37's 4,591 to 4,250, 7.4 %). PROPOSED to D (PHYSICS, the
 file's owner): a once-a-pixel pcPhysSeaAt and variants of the four taking its results; the water's main wires to them
 behind a switch with a ?bench=foot row and an identical-picture still, when D's functions exist.
+**30 Nov, THE SEA READ ONCE A PIXEL, WIRED (bit 2048 of ?wcut, the define PC_SEA_ONCE):** D's physics commit (4ea334b on
+D's branch; 423affa here, e3b38cd on water-phone: pcPhysSeaRead and the twins pcPhysWaterDR, pcPhysWaterRunupR,
+pcPhysSeaLocalR, pcPhysSeaDirR, built from the same templates as the originals; default physics text unchanged). The
+water's main reads the sea once at its top and four macros (PC_SEA_RUNUP, PC_SEA_WD, PC_SEA_LOCAL, PC_SEA_DIR) pick the
+twins under the define, the originals without it. A define and not a uniform (the program itself changes), so ?wcut=2048
+alone adds no PC_WCUT; with other bits it rides with them (?wcut=1 + 2048 = 2049, tier 0 1927 + 2048 = 3975). The foot
+and water tables have a row that compiles it into every water material and takes it out again (the other way round from
+how the run started, so the owner's ?bench=foot prices it whichever way the page opened). CHECKED: the default
+WATER_FRAG and WATER_GLSL text identical to v39.5.5's (macros expanded; both branches). COUNTED (r2 tools/shadercount,
+stream view): the water program 4,588 to 4,199 (-389, 8.5 %), texture reads 58 to 34 (the sea map's 24); the shipped
+?wpaint=1 program 6,535 to 6,145 (-390). (E-W2's estimate was -341 and 36 to 12.)
 
 **30 Nov 02:00, THE PHONE (the coordinator):** the whole slimmed ground links and draws on v39.5.4 but frames are
 "horribly slow" (the owner): the controller at its floor, tier 0 scale 0.85. The coordinator asked for ?bench=foot with
