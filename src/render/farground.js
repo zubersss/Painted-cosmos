@@ -258,14 +258,6 @@ void pcCanopyAt(vec3 P, vec2 ch, float stand, float needle, vec3 floorC, float l
       if (pcCanShade(ch, vec2(kX.x, kY.x), kR.x, kH.x, kS.x, h, cotS, G) || pcCanShade(ch, vec2(kX.y, kY.y), kR.y, kH.y, kS.y, h, cotS, G) ||
           pcCanShade(ch, vec2(kX.z, kY.z), kR.z, kH.z, kS.z, h, cotS, G) || pcCanShade(ch, vec2(kX.w, kY.w), kR.w, kH.w, kS.w, h, cotS, G)) { xr = min(xr, 0.33); reg = 5; }
       x = mix(xr, mix(0.58, 0.70, sunUp), pf) + hill;
-      #ifdef PC_CAN_DEEP
-        // (THE PAINTED CROWNS AMONG THE 3D TREES, ?crowndeep=1, the look director: at 150 m the painted crowns stood beside
-        // the 3D crowns, which carry their own inner shade, and read as a lime layer between them -- their dabs V 0.81,
-        // S 0.69 against the 3D crowns' V 0.58, S 0.55, MEASURED with ?candebug=1 as the mask. There the roof's light is
-        // already its mean (pf near 1), so the crown's whole level is laid a step deeper where the 3D trees stand among
-        // them; from about 500 m, where the canopy alone carries the wood, as the look director passed it)
-        x -= uCanDeep * (1.0 - smoothstep(400.0, 500.0, length(vView)));
-      #endif
       ndl = s < 0.0;
       if (ndl) {
         // a needle tree: its own dark green, a step deeper toward its middle, its light a little lower
@@ -277,6 +269,15 @@ void pcCanopyAt(vec3 P, vec2 ch, float stand, float needle, vec3 floorC, float l
       }
     }
   }
+  #ifdef PC_CAN_DEEP
+    // (THE PAINTED CROWNS AMONG THE 3D TREES, ?crowndeep=1, the look director: at 150 m the painted crowns stood beside
+    // the 3D crowns, which carry their own inner shade, and read as a lime layer between them -- their dabs V 0.81,
+    // S 0.69 against the 3D crowns' V 0.58, S 0.55, MEASURED with ?candebug=1 as the mask. Where the 3D trees stand
+    // among them a crown's dab (not the floor's) is laid a step deeper, in both the near and the far branch above (at
+    // 150 m most of the roof is already the far branch); from about 500 m, where the canopy alone carries the wood, as
+    // the look director passed it)
+    if (reg >= 2) x -= uCanDeep * (1.0 - smoothstep(400.0, 500.0, length(vView)));
+  #endif
   // (in the canopy's own layer of dabs a floor in the sun is not laid: the ground's own dabs under it are that floor)
   if (own && reg == 1) return;
   gCan = 1.0;
