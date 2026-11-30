@@ -559,7 +559,9 @@ whether the performance work is one more version or a redesign.** Their own row 
 
 ## 3. State right now (update this before you stop)
 
-**STATE 30 Nov ~06:40 (first account): main is v39.5.6. WAITING FOR THE OWNER'S FOOT TABLE.: THE PHONE DRAWS THE WHOLE GROUND. The owner's ?canopy=1&glerr=1 box on v39.5.4:
+**STATE 30 Nov ~18:20 (first account): main is v39.5.7 (pull request #53, b7d8ffe: v39.5.6 + the sea map read once a
+pixel in the water, the same picture, fewer reads; shipped automatically under the owner's standing instruction).
+WAITING FOR THE OWNER'S FOOT TABLE.: THE PHONE DRAWS THE WHOLE GROUND. The owner's ?canopy=1&glerr=1 box on v39.5.4:
 "ground guard: nothing taken out", "shader failures: none", the ground drawn. On the plain link the guard ahead had left
 out the rock faces and the cliffs were walls of vertical stripes (the owner: "glitches when I move around"). The owner
 also: "fps is horribly slow" (the controller already at tier 0, scale 0.85).
