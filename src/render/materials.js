@@ -1501,6 +1501,20 @@ bool pcWHalf = false;
 #endif
 #define PC_PHYS_NO_WAKE
 ${WATER_GLSL}
+#ifdef PC_SEA_ONCE
+// THE SEA READ ONCE A PIXEL (PC_SEA_ONCE, bit 2048 of ?wcut; E-W2 measured the sea map read 36 times a water pixel and not
+// shared by the compiler; PHYSICS' pcPhysSeaRead and its twins, physics/water.js): read once at the top of main, and the
+// four that read it take what was read. The very same sums (D's test: 0 difference); 12 texel reads where there were 36.
+#define PC_SEA_RUNUP(p, s) pcPhysWaterRunupR(s)
+#define PC_SEA_WD(p, a) pcPhysWaterDR(a)
+#define PC_SEA_LOCAL(p) pcPhysSeaLocalR()
+#define PC_SEA_DIR(p) pcPhysSeaDirR()
+#else
+#define PC_SEA_RUNUP(p, s) pcPhysWaterRunup(p, s)
+#define PC_SEA_WD(p, a) pcPhysWaterD(p, a)
+#define PC_SEA_LOCAL(p) pcPhysSeaLocal(p)
+#define PC_SEA_DIR(p) pcPhysSeaDir(p)
+#endif
 #if defined(PC_OIL) && defined(PC_WPAINT)
 ${WATERCHUNK_GLSL}
 #endif
@@ -1556,17 +1570,20 @@ vec3 pcReflectLast(vec3 P, vec3 R) {
 
 void main() {
   #include <logdepthbuf_fragment>
+  #ifdef PC_SEA_ONCE
+  pcPhysSeaRead(vBody);      // (the sea map, once: before any of the four below)
+  #endif
   // (the still depth plus the swash of the moment: under zero the bed is bare just now)
   // (and the swash reaches 0.4 m above the still waterline at most, to a ragged line: the
   // mesh ends in straight cell edges a little higher, and a sheet of foam ended there as a white slab)
   #if defined(PC_WCUT) && defined(PC_WCUT_TIER)
   // (cut 1024: the sea here asked first -- the same call as below, which a compiler shares -- and the swash left out on
   //  calm water past 150 m, where it moves the waterline by a centimetre or two)
-  vec4 seaT = pcPhysSeaLocal(vBody);
+  vec4 seaT = PC_SEA_LOCAL(vBody);
   bool wFar = pcWCut(1024) && length(vView) > 150.0 && seaT.x <= 0.02;
-  float vDep = vDepth + (wFar ? 0.0 : pcPhysWaterRunup(vBody, 0.07));
+  float vDep = vDepth + (wFar ? 0.0 : PC_SEA_RUNUP(vBody, 0.07));
   #else
-  float vDep = vDepth + pcPhysWaterRunup(vBody, 0.07);
+  float vDep = vDepth + PC_SEA_RUNUP(vBody, 0.07);
   #endif
   if (vDep < 0.0 || vDepth < -0.38 + (texture(uNoise3D, vBody / 2.1).g - 0.5) * 0.14) discard;
   #if defined(PC_WCUT) && defined(PC_WCUT_PRICE)
@@ -1595,9 +1612,9 @@ void main() {
   #if defined(PC_WCUT) && defined(PC_WCUT_TIER)
   wSkipW = wSkipW || wFar;
   #endif
-  if (!wSkipW) wv = pcPhysWaterD(vBody, along) + vWake;
+  if (!wSkipW) wv = PC_SEA_WD(vBody, along) + vWake;
   #else
-  vec3 wv = pcPhysWaterD(vBody, along) + vWake;
+  vec3 wv = PC_SEA_WD(vBody, along) + vWake;
   #endif
   #ifdef PC_WWAKE
   // THE PLAYER'S OWN SMALL WAVES, PER PIXEL (the water group, lane W4, ?wakes=2; physics/water.js WAKES2, physics/splash.js):
@@ -1610,8 +1627,8 @@ void main() {
   #endif
   // (PHYSICS P18: the sea that is here and the way its waves run, from the sea map: lower and fewer breaking in a bay
   // behind a spit, the crests coming round toward a beach; the reference sea where there is no map)
-  vec4 sea = pcPhysSeaLocal(vBody);
-  vec2 sdir = pcPhysSeaDir(vBody);
+  vec4 sea = PC_SEA_LOCAL(vBody);
+  vec2 sdir = PC_SEA_DIR(vBody);
   float hs = max(sea.x, 1e-4);
   float keep = 1.0 - smoothstep(0.22, 0.75, fwidth(wv.x) / hs);
   wv *= keep;
@@ -2169,7 +2186,7 @@ void main() {
 // The three PRICING bits (flat, noMarch, noWaves) are the speed test's, never a candidate, and compiled in only with
 // ?bench=water (PC_WCUT_PRICE): ?wcut=1 as a default carries the three cuts alone. Compiled in with the switch, or
 // for the speed test's water table (?bench=water) at whatever the switch says; without either, v37's program to the letter.
-export const WCUT = { cuts: 7, lava: 1, calm: 2, march: 4, flat: 8, noMarch: 16, noWaves: 32, halfAll: 64, lastStep: 128, farSea: 256, gale: 512, farWaves: 1024, tier: 64 | 128 | 256 | 512 | 1024, phone: 128 | 256 | 512 | 1024 };
+export const WCUT = { cuts: 7, lava: 1, calm: 2, march: 4, flat: 8, noMarch: 16, noWaves: 32, halfAll: 64, lastStep: 128, farSea: 256, gale: 512, farWaves: 1024, tier: 64 | 128 | 256 | 512 | 1024, phone: 128 | 256 | 512 | 1024, seaOnce: 2048 };
 export const WCUT_U = { uWCut: { value: 0 } };
 
 export function makeWaterMaterial(bodyU, skyU) {
@@ -2196,12 +2213,14 @@ export function makeWaterMaterial(bodyU, skyU) {
   // (the water's new paint, ?wpaint=2 with the oil look: compiled in behind one uniform the speed test can turn off;
   // without the switch the program is v37's, to the letter. render/waterchunk.js)
   if (wpaintOn()) { m.defines.PC_WPAINT = 1; m.uniforms.uWPaint = WPAINT.uWPaint; benchWPaint(); }
+  // (the sea read once a pixel, ?wcut with 2048: a define, not a uniform -- the very same picture, the program itself changes)
+  if (MODE.oil && MODE.water && (MODE.water.wcut & WCUT.seaOnce)) m.defines.PC_SEA_ONCE = 1;
   // (the water's cuts: WCUT above)
-  if (MODE.oil && MODE.water && (MODE.water.wcut || MODE.water.benchw)) {
+  if (MODE.oil && MODE.water && ((MODE.water.wcut & ~WCUT.seaOnce) || MODE.water.benchw)) {
     m.defines.PC_WCUT = 1; m.uniforms.uWCut = WCUT_U.uWCut;
     if (MODE.water.benchw >= 2) m.defines.PC_WCUT_PRICE = 1;      // (the three pricing rows: the water table's only)
     if (MODE.water.benchw || (MODE.water.wcut & WCUT.tier)) m.defines.PC_WCUT_TIER = 1;      // (the phone tier's cuts)
-    WCUT_U.uWCut.value = MODE.water.wcut === 1 ? WCUT.cuts : Math.max(0, MODE.water.wcut | 0);
+    WCUT_U.uWCut.value = MODE.water.wcut === 1 ? WCUT.cuts : Math.max(0, (MODE.water.wcut | 0) & ~WCUT.seaOnce);
   }
   m.userData.pcPainted = true;
   // (R1 W2.4: water drawn in this frame wants last frame's painting kept for the next: post.js finish)
