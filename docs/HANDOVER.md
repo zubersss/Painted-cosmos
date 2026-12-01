@@ -484,7 +484,10 @@ These were given in chat over several days. They override `docs/BRIEF.md` where 
   soft far off. So: give the room to SHARPNESS (the ladder, v27), and buy more of it by cutting the script, not by
   cutting what is drawn. **Do not cut content for speed on this phone until a table says content costs something.**
 
-**THE OWNER, 30 Nov, about 18:30 (latest): PAUSE ALL WORK.** *"Pause all work before pausing give me a link to
+**THE OWNER, 1 Dec (latest): MERGE THEM** (v39.6 and v39.7). The coordinator carries both onto v39.5.7, gates them again
+and ships them in order. The lanes stay paused.
+
+**THE OWNER, 30 Nov, about 18:30: PAUSE ALL WORK.** *"Pause all work before pausing give me a link to
 everything done merged"*. Every lane was told to commit, push and stop; nothing runs. Resume only when the owner says.
 
 **THE OWNER, 30 Nov: DO ALL THIS AUTOMATICALLY.** After "Merge" for pull request #52: *"For now on do all
