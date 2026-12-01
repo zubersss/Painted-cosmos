@@ -6,7 +6,7 @@ import * as THREE from 'three';
 // THE GROUND SEEN FROM THE AIR (group C, the far view): the canopy painted into the ground. Its shader text, its uniforms
 // and its switch (?canopy=) live in render/farground.js; the hooks in the ground's shaders are all inside #ifdef PC_CANOPY, which is set
 // only in the oil look with the switch on.
-import { CANOPY, CANOPY_DEBUG, CANOPY_FARSHADOW, CANOPY_DAB, CANOPY_FLOOR, CANOPY_VERT_DECL, CANOPY_VERT_MAIN, CANOPY_FRAG, canopyUniforms, GROUND_SEASON, SEASON_VERT, SEASON_VERT_MAIN, SEASON_FRAG, seasonUniforms, ROCKFIELD, ROCK_FRAG, rockUniforms, ROCK_DEBUG, bloomFar, BLOOM_VERT_DECL, BLOOM_VERT_MAIN, BLOOM_FRAG, bloomUniforms, FARWATER_VERT_DECL, FARWATER_VERT_MAIN, FARWATER_FRAG, FARWATER_U, CANOPY_BENCH } from './farground.js';
+import { CANOPY, CANOPY_DEBUG, CANOPY_FARSHADOW, FAR1_IN, CAN1_IN, PHONE_U, CANOPY_DAB, CANOPY_FLOOR, CANOPY_VERT_DECL, CANOPY_VERT_MAIN, CANOPY_FRAG, canopyUniforms, GROUND_SEASON, SEASON_VERT, SEASON_VERT_MAIN, SEASON_FRAG, seasonUniforms, ROCKFIELD, ROCK_FRAG, rockUniforms, ROCK_DEBUG, BLOOM_VERT_DECL, BLOOM_VERT_MAIN, BLOOM_FRAG, bloomUniforms, FARWATER_VERT_DECL, FARWATER_VERT_MAIN, FARWATER_FRAG, CANOPY_BENCH, bloomFar, FARWATER_U } from './farground.js';
 import { G, PHYS, PHYSW, PREV, OIL, LOOK, BURNPAINT, register, ensureGlobals, makeBodyUniforms } from './shared.js';
 import { MODE } from '../data/mode.js';
 import { FLORA_GLSL } from '../physics/flora.glsl.js';
@@ -729,6 +729,12 @@ void pcSnowLayer(vec2 ch, vec2 dlx, vec2 dly, float w, float asp, float A, float
   if (l > lim) ds *= lim / l;
   ctrB = pcGroundUnchart(vBody, c3, uBodyR) * (uBodyR + hB + dot(hD, dsH));
 }
+#ifdef PC_FAR1
+uniform float uFar1On;      // ?far1layer: beyond about 60 m the second ground layer is skipped where less than this share is bare (render/farground.js PHONE_U)
+#endif
+#ifdef PC_CAN1
+uniform float uCan1On;      // ?can1: 1 the painted canopy in one dab size
+#endif
 void main() {
   #include <logdepthbuf_fragment>
   float dist = length(vView);
@@ -910,8 +916,25 @@ void main() {
     if (rem < 0.004) break;
     #ifdef PC_CANOPY
       if (canT && !canL) continue;
+      #ifdef PC_CAN1
+        // (?can1=1, the phone: the painted canopy in its finer dab size only; where it leaves a gap the ground's own dabs
+        // carry the crowns, as they do under it already)
+        if (T == 1 && uCan1On > 0.5) continue;
+      #endif
     #endif
     if (L == 2 && uOilL.x > 0.5) break;
+    #ifdef PC_FAR1
+      // (?far1layer=1, the phone: beyond about 60 m the ground's finest layer of dabs alone where it has covered most of
+      // the pixel, and the fallback below the loop fills the little it leaves; each ground layer asks its own dab, crowns,
+      // light and paint. Where the finest layer left a real hole the second still comes: laid always, the fallback showed
+      // as a smooth wash on an open sand bar from 420 m, SEEN. uFar1On is the share of the pixel still bare under which the
+      // second layer is skipped: 0 never, 1 always)
+      #ifdef PC_CANOPY
+        if (!canT && L >= 1 && dist > 60.0 && rem < uFar1On) break;
+      #else
+        if (L >= 1 && dist > 60.0 && rem < uFar1On) break;
+      #endif
+    #endif
     float ws = L == 0 ? 1.0 : L == 1 ? 2.0 : 4.0, w = o4.x * ws;
     #ifdef PC_CANOPY
       if (canT) { ws *= canK; w = o4.x * ws; }
@@ -1343,9 +1366,11 @@ export function makeTerrainMaterial(bodyU) {
   // (the far view's painted canopy: compiled in only with the oil look and ?canopy= on; a world without a painted canopy
   // keeps uCanK.w at 0 and returns before any of it is worked out. terrain.js writes the season's crowns each frame.)
   if (LOOK.oil && CANOPY > 0) {
-    m.defines = m.defines || {}; m.defines.PC_CANOPY = 1; m.defines.PC_CAN_DAB = _gf(CANOPY_DAB); m.defines.PC_CAN_FLOOR = _gf(CANOPY_FLOOR); if (CANOPY_FARSHADOW) m.defines.PC_FAR_SHADOW = 1; Object.assign(m.uniforms, canopyUniforms());
+    m.defines = m.defines || {}; m.defines.PC_CANOPY = 1; m.defines.PC_CAN_DAB = _gf(CANOPY_DAB); m.defines.PC_CAN_FLOOR = _gf(CANOPY_FLOOR); if (CANOPY_FARSHADOW) m.defines.PC_FAR_SHADOW = 1; if (CAN1_IN) { m.defines.PC_CAN1 = 1; m.uniforms.uCan1On = PHONE_U.uCan1On; } Object.assign(m.uniforms, canopyUniforms());
     if (CANOPY_DEBUG) m.defines.PC_CANDEBUG = 1;
   }
+  // (the phone's cut, ?far1layer: compiled in only when named or under ?bench=foot; render/farground.js PHONE_U)
+  if (LOOK.oil && FAR1_IN) { m.defines = m.defines || {}; m.defines.PC_FAR1 = 1; m.uniforms.uFar1On = PHONE_U.uFar1On; }
   // (the far view, FV3: the floor and the far colour follow the year; compiled in only with the oil look and ?groundseason=)
   if (LOOK.oil && GROUND_SEASON) { m.defines = m.defines || {}; m.defines.PC_SEASONG = 1; Object.assign(m.uniforms, seasonUniforms()); }
   // (the far view, FV4: rock faces, strata and snow that read from afar; compiled in only with the oil look and ?rockfield=)
@@ -1377,6 +1402,27 @@ export function makeTerrainMaterial(bodyU) {
 // (the new paint's base pace, ?wpaint=2: the water's own speed where the mesher measured one, else the middle of v33's
 // band; each cell keeps a sixth of spread either way, render/waterchunk.js. ?flow=0 keeps v33's fixed band)
 const FLOW_V0 = FLOWSPD > 0 ? `vTurb.x > 0.002 ? vTurb.x * ${FLOW_VMAX} : 1.15` : '1.15';
+// THE SEA READ ONCE (the coordinator, 30 Nov: on by default in every water material, ?seaonce=0 the opt-out; data/mode.js).
+// E-W2 measured the sea map read 36 times a water pixel and 44 times a water vertex, not shared by the compiler; PHYSICS'
+// pcPhysSeaRead and its twins (physics/water.js, built from the same templates as the originals) read it once. Under
+// PC_SEA_ONCE each stage's main reads the sea once at its top and the five calls below take what was read; without it
+// they are the originals. Every call these stand for is made at vBody as it is when main begins (the twins read nothing
+// of their own, so a call at another place must stay on its original).
+const SEA_ONCE_GLSL = /* glsl */`
+#ifdef PC_SEA_ONCE
+#define PC_SEA_RUNUP(p, s) pcPhysWaterRunupR(s)
+#define PC_SEA_WD(p, a) pcPhysWaterDR(a)
+#define PC_SEA_LONG(p) pcPhysWaterLongR()
+#define PC_SEA_LOCAL(p) pcPhysSeaLocalR()
+#define PC_SEA_DIR(p) pcPhysSeaDirR()
+#else
+#define PC_SEA_RUNUP(p, s) pcPhysWaterRunup(p, s)
+#define PC_SEA_WD(p, a) pcPhysWaterD(p, a)
+#define PC_SEA_LONG(p) pcPhysWaterLong(p)
+#define PC_SEA_LOCAL(p) pcPhysSeaLocal(p)
+#define PC_SEA_DIR(p) pcPhysSeaDir(p)
+#endif
+`;
 const WATER_VERT = /* glsl */`
 ${VERT_PARS}
 attribute float aDepth;
@@ -1427,16 +1473,20 @@ uniform vec4 uPwChanB;   // the way it runs (unit), its length now (m)
 // PHYSICS' sea: the surface rises and falls with its wave trains and wakes (C14)
 #define PC_PHYS_NO_WAKE
 ${WATER_GLSL}
+${SEA_ONCE_GLSL}
 void main() {
   vec3 p = position;
   vBody = p + uOrigin;
+  #ifdef PC_SEA_ONCE
+  pcPhysSeaRead(vBody);      // (the sea map, once: before any of the four below, and before vBody moves)
+  #endif
   vec2 along;
-  vec3 w = pcPhysWaterD(vBody, along);
+  vec3 w = PC_SEA_WD(vBody, along);
   vWake = pcPhysWake(pcPhysGrid(vBody));
   // The mesh carries each wave only where it is fine enough for it (the rest is painted): the short
   // trains near the eye, the long one (the swell, PHYSICS' fourth train) five times as far. (The reach
   // of all of them used to be measured by the first, short train: Neptune's 2.8 m sea lay flat from 64 m out.)
-  vec3 wl = pcPhysWaterLong(vBody);
+  vec3 wl = PC_SEA_LONG(vBody);
   float dcam = distance(p, uCamLocal);
   float lam = 6.2831853 / max(uPhysWaterK.x, 1e-3), lamL = 6.2831853 / max(uPhysWaterK.w, 1e-3);
   float carry = 1.0 - smoothstep(2.2 * lam * uWaveLod, 6.0 * lam * uWaveLod, dcam);
@@ -1444,9 +1494,9 @@ void main() {
   // In the shallows a wave is as high as the depth lets it be (PHYSICS: 0.78 of it), and at the edge
   // the water itself runs up the beach with each wave and drains back (pcPhysWaterRunup).
   // (PHYSICS P18: the sea that is here, from the sea map; uPhysWaterSea where there is no map)
-  vec4 sea = pcPhysSeaLocal(vBody);
+  vec4 sea = PC_SEA_LOCAL(vBody);
   float shoal = clamp(aDepth / max(1.28 * sea.x, 0.05), 0.0, 1.0);
-  float runup = pcPhysWaterRunup(vBody, 0.07);
+  float runup = PC_SEA_RUNUP(vBody, 0.07);
   p += normalize(vBody) * mix(runup, (w.x - wl.x + vWake.x) * carry + wl.x * carryL, shoal);
   // (in the last few centimetres of the shallows the bed's small bumps rose through the water's surface where the two
   // meshes interpolate differently: a halftone of dots along every flat shore, ARTPASS wish 9. The sheet of water is
@@ -1541,13 +1591,23 @@ varying vec3 vWake;
 // there); 2 calm water's foam and surf left out where the sea is under 2 cm and breaks nowhere (0 there to the last bit);
 // 4 the reflection's march in half its steps beyond 150 m, the eye 60 m up and more (the same answer where it meets
 // nothing, as from the air it does). Rows that only PRICE
-// a part, never a candidate: 8 the water one flat colour, 16 no reflection march, 32 no waves per pixel.
+// a part, never a candidate: 8 the water one flat colour, 16 no reflection march, 32 no waves per pixel -- compiled in
+// only for the speed test (PC_WCUT_PRICE, ?bench=water), so ?wcut=1 as a default carries the three cuts alone.
+// THE PHONE TIER'S TWO (the coordinator, 30 Nov: the phone at its floor; candidates for tier 0, priced in ?bench=foot too):
+// 64 the reflection's march in half its steps everywhere; 128 beyond 60 m only the march's last step (one lookup for
+// twelve: where the ray meets nothing -- from the air, everywhere -- it is the same answer; a far bank's trees are not
+// found, and a ray that leaves the screen first takes nothing, where the march took a sliver by the screen's edge).
+// And the look director's three for the phone (30 Nov): 256 the far sea's swell strokes faded out from 260 to 340 m (the
+// sea's own wash carries it there; the fog keeps the far sea's own share); 512 no gale streaks (weather-only, rare); 1024
+// past 150 m on calm water (the local sea under 2 cm) no waves worked out per pixel and no swash: the mirror is still
+// broken by the paint's own two noise ripples, which carry it out there already (the waves finer than a pixel are dropped).
 uniform float uWCut;
 bool pcWCut(int b) { return (int(uWCut + 0.5) & b) != 0; }
 bool pcWHalf = false;
 #endif
 #define PC_PHYS_NO_WAKE
 ${WATER_GLSL}
+${SEA_ONCE_GLSL}
 #if defined(PC_OIL) && defined(PC_WPAINT)
 ${WATERCHUNK_GLSL}
 #endif
@@ -1583,20 +1643,48 @@ vec3 pcReflect(vec3 P, vec3 R) {
   vec2 e = min(uv, 1.0 - uv);
   return vec3(uv, conf * smoothstep(0.0, 0.08, min(e.x, e.y)));
 }
+#ifdef PC_WCUT_TIER
+// (cut 128: the march's last step alone, the same test as each of its steps)
+vec3 pcReflectLast(vec3 P, vec3 R) {
+  float t = 0.7 * 342.72;      // (0.7 x 1.7^11: the twelfth step's reach)
+  vec3 p = P + R * t;
+  vec4 cp = projectionMatrix * vec4(p, 1.0);
+  if (cp.w <= 0.0) return vec3(0.5, 0.5, 0.0);
+  vec2 q = cp.xy / cp.w * 0.5 + 0.5;
+  if (q.x < 0.0 || q.x > 1.0 || q.y < 0.0 || q.y > 1.0) return vec3(0.5, 0.5, 0.0);
+  float sd = exp2(texture(uPrevTex, q).a * (uAux8 > 0.5 ? 32.0 : 1.0)) - 1.0;
+  float rd = -p.z, conf = 0.55;
+  if (sd < rd && rd - sd < max(2.5, t * 0.9)) conf = 1.0;
+  if (sd > 4.0e5) conf = 1.0;
+  vec2 e = min(q, 1.0 - q);
+  return vec3(q, conf * smoothstep(0.0, 0.08, min(e.x, e.y)));
+}
+#endif
 
 void main() {
   #include <logdepthbuf_fragment>
+  #ifdef PC_SEA_ONCE
+  pcPhysSeaRead(vBody);      // (the sea map, once: before any of the four below)
+  #endif
   // (the still depth plus the swash of the moment: under zero the bed is bare just now)
   // (and the swash reaches 0.4 m above the still waterline at most, to a ragged line: the
   // mesh ends in straight cell edges a little higher, and a sheet of foam ended there as a white slab)
-  float vDep = vDepth + pcPhysWaterRunup(vBody, 0.07);
+  #if defined(PC_WCUT) && defined(PC_WCUT_TIER)
+  // (cut 1024: the sea here asked first -- the same call as below, which a compiler shares -- and the swash left out on
+  //  calm water past 150 m, where it moves the waterline by a centimetre or two)
+  vec4 seaT = PC_SEA_LOCAL(vBody);
+  bool wFar = pcWCut(1024) && length(vView) > 150.0 && seaT.x <= 0.02;
+  float vDep = vDepth + (wFar ? 0.0 : PC_SEA_RUNUP(vBody, 0.07));
+  #else
+  float vDep = vDepth + PC_SEA_RUNUP(vBody, 0.07);
+  #endif
   #if defined(PC_OIL) && defined(PC_RUNOFF)
   // THE RUNNELS COME AND GO WITH THE RAIN (?runoff=1, the water group's lead's contract): water that exists only in the wet
   // is shown only as deep as the world's wetness fills it; in the dry the carved gully is bare
   vDep -= (1.0 - uRunoff.x) * vCap;
   #endif
   if (vDep < 0.0 || vDepth < -0.38 + (texture(uNoise3D, vBody / 2.1).g - 0.5) * 0.14) discard;
-  #ifdef PC_WCUT
+  #if defined(PC_WCUT) && defined(PC_WCUT_PRICE)
   // (the row that prices the whole of the water's paint: one flat colour, nothing else worked out)
   if (pcWCut(8)) { pcWrite(pcDensity(vLiq.rgb, 1.9), 0.7, normalize(normalMatrix * normalize(vBody)), -vView.z, 2.0); return; }
   #endif
@@ -1619,12 +1707,20 @@ void main() {
   // this distance is dropped (waves smaller than a pixel would shimmer): far water goes flat
   // and is given its whitecaps as a few anchored dabs instead.
   vec2 along;
-  #ifdef PC_WCUT
-  // (the row that prices the waves worked out per pixel: the mesh's own waves and wakes only)
+  #if defined(PC_WCUT) && (defined(PC_WCUT_PRICE) || defined(PC_WCUT_TIER))
+  // (the row that prices the waves worked out per pixel, 32, and the phone's far calm water, 1024: the mesh's own waves
+  //  and wakes only)
   vec3 wv = vWake; along = vec2(1.0, 0.0);
-  if (!pcWCut(32)) wv = pcPhysWaterD(vBody, along) + vWake;
+  bool wSkipW = false;
+  #ifdef PC_WCUT_PRICE
+  wSkipW = pcWCut(32);
+  #endif
+  #if defined(PC_WCUT) && defined(PC_WCUT_TIER)
+  wSkipW = wSkipW || wFar;
+  #endif
+  if (!wSkipW) wv = PC_SEA_WD(vBody, along) + vWake;
   #else
-  vec3 wv = pcPhysWaterD(vBody, along) + vWake;
+  vec3 wv = PC_SEA_WD(vBody, along) + vWake;
   #endif
   #ifdef PC_WWAKE
   // THE PLAYER'S OWN SMALL WAVES, PER PIXEL (the water group, lane W4, ?wakes=2; physics/water.js WAKES2, physics/splash.js):
@@ -1637,8 +1733,8 @@ void main() {
   #endif
   // (PHYSICS P18: the sea that is here and the way its waves run, from the sea map: lower and fewer breaking in a bay
   // behind a spit, the crests coming round toward a beach; the reference sea where there is no map)
-  vec4 sea = pcPhysSeaLocal(vBody);
-  vec2 sdir = pcPhysSeaDir(vBody);
+  vec4 sea = PC_SEA_LOCAL(vBody);
+  vec2 sdir = PC_SEA_DIR(vBody);
   float hs = max(sea.x, 1e-4);
   float keep = 1.0 - smoothstep(0.22, 0.75, fwidth(wv.x) / hs);
   wv *= keep;
@@ -1687,7 +1783,21 @@ void main() {
   // (only with the eye 60 m and more above the water: from the air the march meets nothing anyway; from the ground a far
   // bank's trees found one step later could step as the eye moves -- the look director's caution, 22:44)
   pcWHalf = pcWCut(4) && dist > 150.0 && length(vBody + vToCam) - length(vBody) > 60.0;
+  #if defined(PC_WCUT) && defined(PC_WCUT_TIER)
+  // (the phone tier's two, compiled in only with them asked: ?wcut with 64 or 128, or a speed test)
+  pcWHalf = pcWHalf || pcWCut(64);
+  bool wLast = pcWCut(128) && dist > 60.0;
+  #else
+  const bool wLast = false;
+  #endif
+  #if defined(PC_WCUT) && defined(PC_WCUT_PRICE)
   vec3 hit = pcWCut(16) ? vec3(0.5, 0.5, 0.0) : pcReflect(vView, Rv);      // (16: the row that prices the march)
+  #else
+  vec3 hit = pcReflect(vView, Rv);
+  #endif
+  #if defined(PC_WCUT) && defined(PC_WCUT_TIER)
+  if (wLast && !pcWCut(16)) hit = pcReflectLast(vView, Rv);
+  #endif
   #else
   vec3 hit = pcReflect(vView, Rv);
   #endif
@@ -1802,6 +1912,9 @@ void main() {
   vec3 wcD3 = normalize(pcPhysWaterDir(sdir));
   float wcFq = fwidth(dot(vBody, wcD3)), wcFa = fwidth(dot(vBody, normalize(cross(up, wcD3))));
   float white = 0.0, farSea = 0.0;
+  #if defined(PC_WCUT) && defined(PC_WCUT_TIER)
+  float farSeaF = 0.0;      // (the far sea's own share for the fog, kept whatever cut 256 does to its strokes)
+  #endif
   if (!calm) {
   #define PC_WDECL
   #define PC_FWQ wcFq
@@ -1884,6 +1997,10 @@ void main() {
   float lk = max(0.0, log2(max(13.0 * PC_FWQ, 1.0e-3) / 8.5) / 1.3785);
   // (far: where a pixel is wider than the brush can draw a wave in, a metre or two of sea)
   PC_WDECL farSea = smoothstep(0.35, 1.6, PC_FWQ + PC_FWA) * smoothstep(0.03, 0.22, sea.x) * liq * deep;
+  #if defined(PC_WCUT) && defined(PC_WCUT_TIER)
+  farSeaF = farSea;
+  if (pcWCut(256)) farSea *= 1.0 - smoothstep(260.0, 340.0, dist);      // (cut 256: the swell strokes fade out by 340 m)
+  #endif
   if (farSea > 0.01) {
     float k0 = floor(lk), kf = lk - k0, capTh2 = 0.68 - 0.45 * sea.w - 0.13 * gale;
     float sw = 0.0, wh = 0.0, hol = 0.0;
@@ -1918,6 +2035,9 @@ void main() {
   // sea rises toward the paper: driven foam with the waves' own values still in it, the troughs greyer, the fronts of
   // the crests bare paper, torn everywhere. Neptune's squall, 100 % white by PHYSICS, was the same dark indigo band.)
   float wOver = sea.y < 1.0e8 ? smoothstep(0.15, 0.60, sea.w) * liq * deep : 0.0;
+  #if defined(PC_WCUT) && defined(PC_WCUT_TIER)
+  if (pcWCut(512)) wOver = 0.0;      // (cut 512: no gale streaks)
+  #endif
   if (wOver > 0.001) {
     float lsS = log2(max(dist, 12.0) / 12.0), ksS = floor(lsS), fsS = lsS - ksS;
     vec3 qS = vec3(dot(vBody, A3) / 0.9, dot(vBody, D3) / 11.0 - uTime * 0.05, dot(vBody, up) / 0.9) + drift * 2.0;
@@ -2366,7 +2486,12 @@ void main() {
     if (nkW > 0.0) c = mix(c, pcNight(c) * mix(1.0, uLookN.x, nkW * (1.0 - 0.45 * wLitN)), liq * (1.0 - wMarkN));
   }
   #endif
-  float f = pcFogAmount(dist) * (1.0 - 0.45 * farSea) * (1.0 - 0.6 * vLiqP.x);
+  #if defined(PC_WCUT) && defined(PC_WCUT_TIER)
+  #define PC_FSF farSeaF
+  #else
+  #define PC_FSF farSea
+  #endif
+  float f = pcFogAmount(dist) * (1.0 - 0.45 * PC_FSF) * (1.0 - 0.6 * vLiqP.x);
   #ifdef PC_WPAINT
   // (the new paint: water is a glossy surface and reads darker than the land's haze at a distance in every one of the
   // owner's aerial references; from 60 m the air takes less of it, a third less from 450 m. To be agreed with the look director.)
@@ -2380,10 +2505,11 @@ void main() {
 // THE WATER'S CUTS (?wcut= with the oil look; the coordinator, 24 Nov 21:36: the owner's phone found the water the second
 // largest cost, 5.3 ms at the brook's bank and at least 4.2 ms from 400 m). Bits of one uniform, uWCut; the shader's own
 // account is at WATER_FRAG's PC_WCUT. The three CUTS, candidates for the default: lava (1), calm (2), march (4); ?wcut=1
-// turns all three on, any other number is its own sum of bits (so ?wcut=2 is the calm cut alone, ?wcut=8 the flat colour).
-// The three PRICING bits (flat, noMarch, noWaves) are the speed test's, never a candidate. Compiled in with the switch, or
+// turns all three on, any other number is its own sum of bits (so ?wcut=2 is the calm cut alone).
+// The three PRICING bits (flat, noMarch, noWaves) are the speed test's, never a candidate, and compiled in only with
+// ?bench=water (PC_WCUT_PRICE): ?wcut=1 as a default carries the three cuts alone. Compiled in with the switch, or
 // for the speed test's water table (?bench=water) at whatever the switch says; without either, v37's program to the letter.
-export const WCUT = { cuts: 7, lava: 1, calm: 2, march: 4, flat: 8, noMarch: 16, noWaves: 32 };
+export const WCUT = { cuts: 7, lava: 1, calm: 2, march: 4, flat: 8, noMarch: 16, noWaves: 32, halfAll: 64, lastStep: 128, farSea: 256, gale: 512, farWaves: 1024, tier: 64 | 128 | 256 | 512 | 1024, phone: 128 | 256 | 512 | 1024 };
 export const WCUT_U = { uWCut: { value: 0 } };
 
 export function makeWaterMaterial(bodyU, skyU) {
@@ -2419,9 +2545,13 @@ export function makeWaterMaterial(bodyU, skyU) {
     WATER_MATS.push(m); benchWPaint();
     m.addEventListener('dispose', () => { const i = WATER_MATS.indexOf(m); if (i >= 0) WATER_MATS.splice(i, 1); });
   }
+  // (the sea read once, SEA_ONCE_GLSL above: on unless ?seaonce=0 -- a define, so the program itself changes, not the picture)
+  if (MODE.water && MODE.water.seaonce) m.defines.PC_SEA_ONCE = 1;
   // (the water's cuts: WCUT above)
   if (MODE.oil && MODE.water && (MODE.water.wcut || MODE.water.benchw)) {
     m.defines.PC_WCUT = 1; m.uniforms.uWCut = WCUT_U.uWCut;
+    if (MODE.water.benchw >= 2) m.defines.PC_WCUT_PRICE = 1;      // (the three pricing rows: the water table's only)
+    if (MODE.water.benchw || (MODE.water.wcut & WCUT.tier)) m.defines.PC_WCUT_TIER = 1;      // (the phone tier's cuts)
     WCUT_U.uWCut.value = MODE.water.wcut === 1 ? WCUT.cuts : Math.max(0, MODE.water.wcut | 0);
   }
   m.userData.pcPainted = true;

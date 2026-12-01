@@ -108,6 +108,8 @@ export const LOOK = {
   treeVar: _qn('treevar', _LN),      // (each summer tree its own green: OIL.uLookG.y)
   airDark: _qn('airdark', _LN),
   stormLight: _qn('stormlight', _LN),        // (under a storm the land's light steps down: OIL.uLookS.x, chunks.js pcLevel)
+  sunOnce: _qn('sunonce', 0),      // (the phone's candidate: the ground's light taken once a pixel, chunks.js pcSunAtSoft; compiled in only when on, the define PC_SUNONCE, for the ground only)
+  shaftLow: _qn('shaftlow', 0),      // (the phone's candidate: the light in the air only while the sun is low, world/index.js SHADOW.shaft; when it is 0 the post pass skips its march on a uniform)
   stormSky: _qn('stormsky', _LN),        // (and a storm the 3D clouds hold over the eye counts as one: world/index.js)      // (high up a dark stroke takes less of the air: OIL.uLookG.w, set each frame by the horizon's dip)
 };
 MODE.oil = LOOK.oil;      // (for the look data and the surface, which do not load this module: data/mode.js)
@@ -454,6 +456,7 @@ export const MATERIALS = new Set();
 export function register(m, kind, opts) {
   m.userData.pcMake = { kind, opts: opts || null };
   if (LOOK.oil) { m.defines = m.defines || {}; m.defines.PC_OIL = 1; }
+  if (LOOK.oil && LOOK.sunOnce && kind === 'terrain') m.defines.PC_SUNONCE = 1;      // (the ground's light once a pixel: chunks.js pcSunAtSoft)
   if (typeof window !== 'undefined') { MATERIALS.add(m); window.__pcMaterials = MATERIALS; }
   return m;
 }

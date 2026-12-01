@@ -246,6 +246,9 @@ export function attachBench(pc) {
     pin = takePin();                 // from here the game is held still (above)
     if (pc.settle) await Promise.race([pc.settle(12), wait(20000)]);
     const hasB = typeof P._bench === 'function', lite0 = !!P.lite;
+    // (the look director's phone candidates as the run started: ?sunonce=1, ?shaftlow=1, ?farcon=0)
+    const _lq = new URLSearchParams(location.search);
+    const SUN1 = +(_lq.get('sunonce') || 0) > 0, SHL1 = +(_lq.get('shaftlow') || 0) > 0, FLC1 = _lq.get('farcon') !== '0';
     const B = (o) => hasB && P._bench(o);
     const farMeshes = (fn) => pc.scene.traverse((o) => { if (o.isMesh && o.material && /^pc-prop-far/.test(mname(o))) fn(o); });
     const treeMeshes = (fn) => pc.scene.traverse((o) => { if (o.isMesh && o.material && /^pc-prop-(tall|far)/.test(mname(o))) fn(o); });
@@ -547,31 +550,54 @@ export function attachBench(pc) {
       // THE WATER'S CUTS (render/materials.js WCUT, ?wcut=; the coordinator, 24 Nov 21:36: "look for a cut in the water's
       // fragment work, mostly from the air ... Give each cut a row"): at the brook's bank and from 400 m each cut and all
       // three, the other way from how the run started, and three rows that only price a part of the water's paint (one flat
-      // colour: all of it; no reflection march; no waves per pixel); at the landing's first view all three and the flat
-      // colour. ?bench=water compiles the cuts in at whatever ?wcut says (data/mode.js benchw)
-      let WC = null;
-      try { const mm = await import('../render/materials.js'); WC = mm.WCUT && mm.WCUT_U ? { K: mm.WCUT, U: mm.WCUT_U.uWCut } : null; } catch { WC = null; }
+      // colour: all of it; no reflection march; no waves per pixel: the water table's only), and the phone tier's two on top of
+      // the three. ?bench=water and ?bench=foot compile the cuts in at whatever ?wcut says (data/mode.js benchw)
+      let WC = null, M0w = null;
+      try { const mm = await import('../render/materials.js'); WC = mm.WCUT && mm.WCUT_U ? { K: mm.WCUT, U: mm.WCUT_U.uWCut } : null; M0w = (await import('../data/mode.js')).MODE; } catch { WC = null; }
+      // (the cuts' rows only where the water program carries them: ?wcut, or a speed test that compiles them in)
+      if (WC && !(M0w && M0w.oil && M0w.water && (M0w.water.wcut || M0w.water.benchw))) WC = null;
       const wcRows = (pre, sfx, all) => {
         if (!WC) return [];
         const K = WC.K, m0 = WC.U.value | 0, out = [], put = (v) => () => { WC.U.value = v; }, back = () => { WC.U.value = m0; };
         if (all) for (const [b, nm] of [[K.lava, 'lava work skipped'], [K.calm, 'calm foam skipped'], [K.march, 'far reflection march halved']]) out.push([pre + (m0 & b ? 'without cut: ' : 'cut: ') + nm + sfx, put(m0 ^ b), back]);
         const full = (m0 & K.cuts) === K.cuts;
         out.push([pre + (full ? 'no water cuts' : 'all three water cuts') + sfx, put(full ? m0 & ~K.cuts : m0 | K.cuts), back]);
-        out.push([pre + 'water one flat colour' + sfx, put(m0 | K.flat), back]);
-        if (all) for (const [b, nm] of [[K.noMarch, 'water: no reflection march'], [K.noWaves, 'water: no waves per pixel']]) out.push([pre + nm + sfx, put(m0 | b), back]);
+        // (the phone tier's two, the coordinator 30 Nov, each on top of the three cuts: what tier 0 would run)
+        if (all && K.halfAll) {
+          for (const [b, nm] of [[K.halfAll, 'tier-0 cut: march halved everywhere'], [K.lastStep, 'tier-0 cut: march, its last step past 60 m'],
+            [K.farSea, 'tier-0 cut: far-sea strokes fade past 300 m'], [K.gale, 'tier-0 cut: no gale streaks'], [K.farWaves, 'tier-0 cut: no waves past 150 m on calm water']]) {
+            if (b) out.push([pre + (m0 & b ? 'without ' : '') + nm + ' (with the three)' + sfx, put((m0 | K.cuts) ^ b), back]);
+          }
+          // (and the look director's tier-0 set together: 128, 256, 512 and 1024 on top of the three -- 64 is the reserve)
+          if (K.phone) out.push([pre + 'tier-0 set (the three, 128, 256, 512, 1024)' + sfx, put(m0 | K.cuts | K.phone), back]);
+        }
+        // (the rows that only price a part: the water table's, ?bench=water, where they are compiled in)
+        const priced = M0w && M0w.water && M0w.water.benchw >= 2;
+        if (priced) out.push([pre + 'water one flat colour' + sfx, put(m0 | K.flat), back]);
+        if (priced && all) for (const [b, nm] of [[K.noMarch, 'water: no reflection march'], [K.noWaves, 'water: no waves per pixel']]) out.push([pre + nm + sfx, put(m0 | b), back]);
         return out;
       };
+      // THE SEA READ ONCE (render/materials.js SEA_ONCE_GLSL, ?seaonce; the coordinator, 30 Nov): a define, so the row builds
+      // every water program again the other way from how the run started, and back ('program': calm() waits for both). On a
+      // phone whose driver already merged the sea map's repeated reads, the two read the same.
+      const SO1 = !!(M0w && M0w.water && M0w.water.seaonce);
+      const soSet = (on) => () => { for (const m of mats(/^pc-water/)) { if (on) m.defines.PC_SEA_ONCE = 1; else delete m.defines.PC_SEA_ONCE; m.needsUpdate = true; } };
+      const soRows = (pre, sfx) => (M0w && M0w.water ? [[pre + (SO1 ? 'sea map read at every call' : 'sea map read once') + sfx, soSet(!SO1), soSet(SO1), 'program']] : []);
       for (const view of ['bank', 'shore', ...(WV.first ? ['first'] : []), ...Object.keys(WV).filter((k) => WV[k].place)]) {
         waterRows.push([AS + ', ' + view + ' view', () => goView(view), null, { alone: true }]);
         waterRows.push([view + ' view: no water drawn', () => show(/^pc-water/, false), () => show(/^pc-water/, true)]);
         for (const r of extra) if (r && r.view === view) waterRows.push([view + ' view: ' + r.name, r.on, r.off]);
         if (view === 'bank' || view === 'first') waterRows.push(...wcRows(view + ' view: ', '', view === 'bank'));
+        if (view === 'bank') waterRows.push(...soRows(view + ' view: ', ''));
       }
-      // (from 400 m, 45 degrees down, at the landing: the air table's own place, where 'no water drawn' saved at least 4.2 ms)
+      // (from 400 m, 45 degrees down, at the landing: the air table's own place, where 'no water drawn' saved at least 4.2 ms;
+      //  then down again, the landing's own place kept for what follows)
       if (WC) {
         waterRows.push([AS + ', 400 m up, 45 deg down', async () => { foot = null; await goView(); await lift(400, 45); }, null, { alone: true }]);
         waterRows.push(['no water drawn (400 m up)', () => show(/^pc-water/, false), () => show(/^pc-water/, true)]);
         waterRows.push(...wcRows('', ' (400 m up)', true));
+        waterRows.push(...soRows('', ' (400 m up)'));
+        waterRows.push([AS + ', down from 400 m', async () => { await land(); foot = null; }, null, { alone: true }]);
       }
       // THE FAR WATER LINE FROM 1 KM (render/farground.js, the oil look's default since v39.5): its own "as set" 1 km up over
       // the landing's river, facing south down it into the lake, and the line laid the other way from how the run started
@@ -808,6 +834,13 @@ export function attachBench(pc) {
       }
     };
     const driftRow = ['no far flower drifts (?bloomfar=0)', () => driftHold(true), () => driftHold(false)];
+    // (THE PHONE'S CUTS, render/farground.js PHONE_U, 30 Nov: each row asks its cut the other way from how the run started,
+    //  ?far1layer=1 / ?can1=1 or not; under ?bench=foot (and ?bench=air for the canopy) both are compiled in for it)
+    const PQ = new URLSearchParams(location.search), far1 = PQ.get('far1layer') === '1', can1 = PQ.get('can1') === '1';
+    const phoneU = async (k, v) => { try { (await import('../render/farground.js')).PHONE_U[k].value = v; } catch { /* none */ } };
+    const far1K = async () => { try { return (await import('../render/farground.js')).FAR1_K; } catch { return 0.5; } };
+    const FAR1ROW = [far1 ? 'far ground in two layers' : 'far ground in one layer', async () => phoneU('uFar1On', far1 ? 0 : await far1K()), async () => phoneU('uFar1On', far1 ? await far1K() : 0)];
+    const CAN1ROW = [can1 ? 'canopy in two dab sizes' : 'canopy in one dab size', () => phoneU('uCan1On', can1 ? 0 : 1), () => phoneU('uCan1On', can1 ? 1 : 0)];
     // ?bench=air[,h]: the air table (FV7, docs/lead/FARVIEW-DESIGN.md on r2), held h metres up (400 if not said),
     // 45 degrees down. The other air lanes' switches (canopy, the far water, the meadow, the rock, the air's top)
     // join here as rows when they exist.
@@ -823,6 +856,7 @@ export function attachBench(pc) {
         // (the far view's canopy painted into the ground, FV2: render/farground.js; the same picture as ?canopy=0)
         ['canopy painted off (FV2)', async () => { try { (await import('../render/farground.js')).CANOPY_BENCH.off = true; } catch { /* none */ } },
           async () => { try { (await import('../render/farground.js')).CANOPY_BENCH.off = false; } catch { /* none */ } }],
+        CAN1ROW,      // (the phone's cut: the painted canopy in one dab size or two, the other way from how the run started)
         // (the ground's short uniform list, world/terrain.js UPLIST, the far-view lane: off = three re-sends the ground
         //  material's whole uniform list every patch, as before 24 Nov; derived 1 to 2 ms of main-thread time on the phone)
         ['ground uniforms re-sent whole every patch', async () => { try { (await import('../world/terrain.js')).UPLIST.on = false; } catch { /* none */ } },
@@ -875,6 +909,12 @@ export function attachBench(pc) {
       ['trees cast no shadow', () => treeMeshes((o) => o.layers.disable(2)), () => treeMeshes((o) => o.layers.enable(2))],
       ['no light in the air', () => B({ shaft: false }), () => B({ shaft: true })],
       [lite0 ? 'the full paint' : 'the lighter paint', () => B({ lite: !lite0 }), () => B({ lite: lite0 })],
+      FAR1ROW, CAN1ROW,
+      // (the look director's phone candidates, 30 Nov: each asked the other way from how the run started, so a run with
+      //  the switch on prices turning it off and a run without prices turning it on)
+      [SUN1 ? 'ground light per stroke' : 'ground light once a pixel', () => B({ sunOnce: !SUN1 }), () => B({ sunOnce: SUN1 }), 'program'],
+      [SHL1 ? 'light in the air all day' : 'light in air: low sun only', () => B({ shaftLow: !SHL1 }), () => B({ shaftLow: SHL1 })],
+      [FLC1 ? 'no far local contrast' : 'far local contrast on', () => B({ farLC: !FLC1 }), () => B({ farLC: FLC1 })],
       [AS, null, null],
       ['no near trees', () => show(/^pc-prop-tall/, false), () => show(/^pc-prop-tall/, true)],
       T0.bark, T0.noFar,
@@ -898,7 +938,7 @@ export function attachBench(pc) {
       const r = stats(await sample(2400));
       r.fps = 1000 / Math.max(r.mean, 1e-3);
       if (k === 0 && P._shadow) sunOut = P._shadow.frames > f0;
-      if (off) { await off(); if (name.startsWith('far trees as') || name.startsWith('far trees of') || /program|clusters|depth pass/.test(name)) await calm(); }
+      if (off) { await off(); if (name.startsWith('far trees as') || name.startsWith('far trees of') || /program|clusters|depth pass/.test(name) || opt === 'program') await calm(); }      // (opt 'program': the row recompiles a program both ways)
       // (a row that left the ground is put down again if the table ends up there; see airAt)
       // (2026-11-19) The header quotes the first row THAT WAS REALLY DRAWING. It used to quote the first row
       // whatever it was, and at v22 that row drew nothing, so the header described the whole game as "script
