@@ -485,7 +485,7 @@ These were given in chat over several days. They override `docs/BRIEF.md` where 
   cutting what is drawn. **Do not cut content for speed on this phone until a table says content costs something.**
 
 **THE OWNER, 1 Dec (latest): MERGE THEM** (v39.6 and v39.7). The coordinator carries both onto v39.5.7, gates them again
-and ships them in order. The lanes stay paused.
+and ships them in order. The lanes stay paused. DONE 1 Dec: v39.6 live (#54), v39.7 live (#55).
 
 **THE OWNER, 30 Nov, about 18:30: PAUSE ALL WORK.** *"Pause all work before pausing give me a link to
 everything done merged"*. Every lane was told to commit, push and stop; nothing runs. Resume only when the owner says.
@@ -564,6 +564,17 @@ whether the performance work is one more version or a redesign.** Their own row 
 16.7 ms, exactly sixty: everything that is not a tree already runs at sixty.
 
 ## 3. State right now (update this before you stop)
+
+**STATE 1 Dec ~04:30 (first account): main is v39.7 (pull request #55, merge f3c0d78; look-proto f32f1d15; Pages
+success; main's build.txt 'v39.7 (1 Dec)'). The owner's "Merge them" is done: v39.6 went live first (#54, 90c178e),
+then v39.7. BOTH HELD VERSIONS ARE LIVE; nothing is held. ALL LANES STAY PAUSED (the owner's word of 30 Nov) until the
+owner resumes. WHEN THE OWNER RESUMES: (1) the owner's foot table on v39.7 (?look=oil&canopy=1&bench=foot) and a water
+table (?look=oil&canopy=1&bench=water) decide which phone cuts become the phone's defaults (?sunonce ?far1layer ?can1
+?shaftlow ?farcon=0 ?wcut bits; and whether the phone keeps the new river paint: v39.7's water program is 7,333
+against 4,306 with ?wpaint=0); (2) the owner's choices waiting: F's ?midlight and ?skymile (look-director b56cc8c),
+E-W2's new sea (?wsea=1 with ?farconwater=0, water-sea 60e707c); (3) the next batch (v39.8) from the lanes' heads in
+the log (30 Nov ~23:52): ?fwgold as default (design-water), ?crowndeep, the meres. Gate numbers for v39.7 are in the
+log (1 Dec ~04:30). The guard ahead on Adreno leaves out PC_BLOOMF and PC_CANOPY; the ground is 15,888 whole.**
 
 **STATE 30 Nov ~18:30 (first account): ALL WORK PAUSED BY THE OWNER. main is v39.5.7. Every lane was told to commit,
 push and stop. WHEN THE OWNER RESUMES: (1) the owner's foot table on v39.5.7 (?look=oil&canopy=1&bench=foot) decides
