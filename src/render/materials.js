@@ -13,7 +13,7 @@ import { FLORA_GLSL } from '../physics/flora.glsl.js';
 import { WATER_GLSL } from '../physics/water.js';
 import { VERT_PARS, VERT_END, FRAG_PARS, FOG_BANK, PAINT, AIR_FN } from './chunks.js';
 import { SPRAY_GLSL } from './dabtex.js';
-import { WATERCHUNK_GLSL, WPAINT, wpaintOn, benchWPaint, wakesOn, WAKE_U, WATER_MATS } from './waterchunk.js';      // (the water's new paint, ?wpaint=2, and the player's rings, ?wakes=2: lanes W3, W4)
+import { WATERCHUNK_GLSL, WPAINT, wpaintOn, benchWPaint, wakesOn, WAKE_U, WATER_MATS, runoffOn, RUNOFF_U } from './waterchunk.js';      // (the water's new paint, ?wpaint=2, and the player's rings, ?wakes=2: lanes W3, W4)
 import { WAKE2_GLSL } from '../physics/water.js';
 
 // THE LOOK AT THREE HUNDRED YARDS (the owner, 2026-11-22: "better lighting ... i want things to look high quality and
@@ -159,6 +159,7 @@ function addFire(m, marks) {
 // comparison. The world calls it once a frame beside the scorch (see this session's report for the one line).
 // (?fireglow=: how strongly a fire's light is laid at all. 1 as chosen; 0 takes it out of the picture altogether,
 //  which is how a before-and-after pair of stills is taken -- the same courtesy the scorch has in ?burn=.)
+const STALK_OLD = (() => { try { return new URLSearchParams(location.search).get('stalk') === '0'; } catch (e) { return false; } })();
 const _fireDial = (() => { try { const q = new URLSearchParams(location.search); return q.has('fireglow') && isFinite(+q.get('fireglow')) ? +q.get('fireglow') : 1; } catch (e) { return 1; } })();
 export const FIREGLOW = {
   uFireA: { value: new THREE.Vector4(0, 0, 0, 0) },      // xyz where the fire burns, in the body's own axes; w how far its light carries (m)
@@ -1377,9 +1378,11 @@ export function makeTerrainMaterial(bodyU) {
   if (LOOK.oil && bloomFar()) { m.defines = m.defines || {}; m.defines.PC_BLOOMF = 1; Object.assign(m.uniforms, bloomUniforms()); }
   if (LOOK.oil && ROCKFIELD) { m.defines = m.defines || {}; m.defines.PC_ROCKF = 1; Object.assign(m.uniforms, rockUniforms()); if (ROCK_DEBUG) m.defines.PC_ROCKDEBUG = _gf(ROCK_DEBUG); }
   // (the far view's water line: compiled in only with the oil look and ?farwater=1; world/patchgen.js packs aFarW then)
-  if (LOOK.oil && MODE.water && (MODE.water.farwater || MODE.water.farwaterBench)) {
+  if (LOOK.oil && MODE.water && (MODE.water.farwater || MODE.water.benchw)) {
     m.defines = m.defines || {}; m.defines.PC_FARWATER = 1; m.uniforms.uFarWaterOn = FARWATER_U.uFarWaterOn;
     FARWATER_U.uFarWaterOn.value = MODE.water.farwater ? 1 : 0;      // (?bench=water with ?farwater=0: compiled in, laid off)
+    // (and the golden hour in the line, ?fwgold=1: render/farground.js pcFarWaterLay)
+    if (MODE.water.fwgold) { m.defines.PC_FWGOLD = 1; m.uniforms.uFarWaterGold = FARWATER_U.uFarWaterGold; }
   }
   // (the powers, fire: the ground goes black where the fire passed. Only with ?powers=1 and ?look=oil; see addFire.)
   addFire(m, true);
@@ -1445,6 +1448,21 @@ varying vec2 vTurb;
 // (the water's new paint, ?wpaint=2: aTurb.w is how STILL the water is here, 0 a current .. 1 a pond, a lake, the sea,
 // as the mesher measured it: world/patchgen.js. A byte of 0 everywhere without the switch, and nothing reads it)
 varying float vStill;
+// (aTurb.z: 1 where the water stands at the sea's level, the sea's own paint level is used there: uWSea)
+varying float vOpen;
+// (THE SHORE, lane W2: xy the way toward land times how near it is, about 128 in the current's frame; z the narrowest
+// crossing, a byte of 1500 m; the sea only, world/shore.js and patchgen.js. Not bound, it reads 0, 0: passed on as none)
+attribute vec4 aShore;
+varying vec4 vShore;
+varying vec3 vCamFwd;    // (the eye's forward, body axes: the same over the frame; the sea's strokes foreshortened, lane W2)
+#endif
+#ifdef PC_RUNOFF
+// (the water that comes and goes with the rain, ?runoff=1: x the depth that exists only in the wet, a byte of 0.6 m; y how
+// much this water rises after rain. uRunoff: the world's wetness now (x 0..1), the streams' rise (y, m), the brown (z):
+// world/waterstate.js)
+attribute vec4 aWater2;
+uniform vec4 uRunoff;
+varying float vCap, vSwell;
 #endif
 #endif
 varying vec3 vWake;
@@ -1486,6 +1504,13 @@ void main() {
   p += normalize(vBody) * 0.06 * (1.0 - smoothstep(0.05, 0.40, aDepth));
   vBody = p + uOrigin;
   vDepth = aDepth;
+  #if defined(PC_OIL) && defined(PC_RUNOFF)
+    // (the streams rise after rain by their own share of the world's rise; the mesh holds cells 0.45 m over the still level)
+    p += normalize(vBody) * uRunoff.y * aWater2.y;
+    vBody = p + uOrigin;
+    vDepth = aDepth + uRunoff.y * aWater2.y;
+    vCap = aWater2.x * 0.6; vSwell = aWater2.y;
+  #endif
   #ifdef PC_POWERS
     // MOVE WATER: in the parted channel the water's face is pressed down to its bed and cut away, and heaped a
     // hand's breadth along the two walls. (Measured from the eye, exactly: a planet-sized coordinate is too coarse.
@@ -1510,6 +1535,10 @@ void main() {
     vTurb = aTurb.xy;
     #ifdef PC_WPAINT
       vStill = aTurb.w;
+      vOpen = aTurb.z;
+      vShore = aShore.x + aShore.y < 0.002 ? vec4(128.0 / 255.0, 128.0 / 255.0, 1.0, 0.5) : aShore;
+      { mat3 Mw = mat3(modelMatrix); vec3 fw = -vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]);
+        vCamFwd = vec3(dot(Mw[0], fw), dot(Mw[1], fw), dot(Mw[2], fw)); }
     #endif
   #endif
   vec4 mv = modelViewMatrix * vec4(p + pcRound(vBody), 1.0);
@@ -1545,6 +1574,14 @@ varying vec2 vTurb;      // x the water's own speed (0: the mesher gave none), y
 #ifdef PC_WPAINT
 uniform float uWPaint;   // the water's new paint (?wpaint=2): 1 on, 0 v37's (the speed test's row); render/waterchunk.js
 varying float vStill;    // how still the water is here, 0 a current .. 1 a pond, a lake, the sea (world/patchgen.js)
+uniform float uWSea;     // the same on the sea and the water at its level (0 v37's, the default; ?wsea=, else ?wpaint=)
+varying float vOpen;     // 1 water at the sea's level (the sea, a fjord, a lagoon), 0 rivers, ponds, lakes (world/patchgen.js)
+varying vec3 vCamFwd;    // the eye's forward (body axes; the same over the frame): the sea's strokes foreshortened (lane W2)
+varying vec4 vShore;     // xy the way toward land times its nearness (about 128/255 none), z the narrowest crossing (1500 m a byte; the sea only; world/shore.js, lane W2)
+#endif
+#ifdef PC_RUNOFF
+uniform vec4 uRunoff;    // the world's wetness now, the streams' rise (m), the brown (world/waterstate.js)
+varying float vCap, vSwell;      // the depth of water here that exists only in the wet (m); how much it rises after rain
 #endif
 #endif
 varying vec3 vWake;
@@ -1641,6 +1678,11 @@ void main() {
   #else
   float vDep = vDepth + PC_SEA_RUNUP(vBody, 0.07);
   #endif
+  #if defined(PC_OIL) && defined(PC_RUNOFF)
+  // THE RUNNELS COME AND GO WITH THE RAIN (?runoff=1, the water group's lead's contract): water that exists only in the wet
+  // is shown only as deep as the world's wetness fills it; in the dry the carved gully is bare
+  vDep -= (1.0 - uRunoff.x) * vCap;
+  #endif
   if (vDep < 0.0 || vDepth < -0.38 + (texture(uNoise3D, vBody / 2.1).g - 0.5) * 0.14) discard;
   #if defined(PC_WCUT) && defined(PC_WCUT_PRICE)
   // (the row that prices the whole of the water's paint: one flat colour, nothing else worked out)
@@ -1653,6 +1695,14 @@ void main() {
   vec4 r1 = texture(uNoise3D, vBody / 4.6 + drift);
   vec4 r2 = texture(uNoise3D, vBody / 1.35 - drift * 1.7);
   vec4 r3 = texture(uNoise3D, vBody / 17.0);
+  #ifdef PC_WPAINT
+  // WHICH PAINT HERE: the new strokes on rivers and ponds (uWPaint, 1 by default), v37's on the sea and the water at its level
+  // (uWSea, 0 by default: the look director, 24 Nov, found the open sea from the air a checker at the new strokes; the
+  // coordinator: the strokes the default where they passed, the sea on v37 until its own fix passes). vOpen is the
+  // mesher's (world/patchgen.js: water standing at the sea's level); where a river comes down to it the change is
+  // broken by the 17 m noise, so it is never a ruled line across the mouth.
+  float wpL = vOpen > 0.25 + 0.5 * r3.b ? uWSea : uWPaint;
+  #endif
   // PHYSICS' sea at this point: height, slope, crests, foam. What the brush cannot hold at
   // this distance is dropped (waves smaller than a pixel would shimmer): far water goes flat
   // and is given its whitecaps as a few anchored dabs instead.
@@ -1721,7 +1771,7 @@ void main() {
   // (THE WATER'S NEW PAINT, lane W3, ?wpaint=2: the sky as it is, not mixed with three tenths of white. From the air
   // the reflected ray points at the zenith, and the white made every water seen from above a pale grey: the design's
   // w06, w09, w15, w16. Until the look director's sky as painted (LOOK-AUDIT L9, pcSkyAt) is in, the keys' own sky.)
-  if (uWPaint > 1.5) skyc = skyT;
+  if (wpL > 1.5) skyc = skyT;
   #endif
   vec3 dark = pcDensity(uReflDark, 1.0 + (r3.g - 0.5) * 0.9);
   vec3 c = mix(dark, skyc, skyAmt);
@@ -1829,7 +1879,15 @@ void main() {
   // grey-beige. Now two metres of water from straight above shows a twentieth of its bed, half a metre two fifths, so
   // a brook and the shallows stay light and a river's middle and a lake go deep. And the shallows' own band (under
   // 0.42 m) is let go with the distance: round a submerged bump it is a ring, and from afar a thin pale line.)
-  if (uWPaint > 1.5) bedK = clamp((1.0 - fres) * 0.42 * exp(-vDep / 0.6) + shallow * 0.7 * (1.0 - 0.92 * smoothstep(30.0, 150.0, dist)), 0.0, 0.9);
+  if (wpL > 1.5) bedK = clamp((1.0 - fres) * 0.42 * exp(-vDep / 0.6) * (1.0 - 0.75 * smoothstep(80.0, 400.0, dist)) + shallow * 0.7 * (1.0 - 0.92 * smoothstep(30.0, 150.0, dist)), 0.0, 0.9);      // (and a thin stream far off takes the water's tone, not its pale bed: the look director)
+  // THE SHALLOWS IN FLAT STEPS (the look director, 24 Nov: at ?wsea=2 the shallows by the coast and the islands were a soft
+  // lighter glow, a blur by the owner's rule; "two or three flat steps of colour with crisp edges, like the shadow levels").
+  // The bed's share laid in three levels, each edge a pixel wide, the edges wavering with the 4.6 m noise so no contour is
+  // a ruled line.
+  if (wpL > 1.5) {
+    float bq = bedK + (r1.b - 0.5) * 0.10, bw = max(fwidth(bedK), 0.004);
+    bedK = (smoothstep(0.10 - bw, 0.10 + bw, bq) + smoothstep(0.30 - bw, 0.30 + bw, bq) + smoothstep(0.55 - bw, 0.55 + bw, bq)) * 0.24;
+  }
   #endif
   c = mix(c, bed * mix(vec3(1.0), c, 0.45), bedK * (1.0 - vLiqP.y) * (1.0 - vLiqP.x * 0.8));
   // pigment pools at the water's edge
@@ -1837,7 +1895,7 @@ void main() {
   #ifdef PC_WPAINT
   // (the new paint: the pigment's band at the waterline is nine centimetres wide; beyond a few tens of metres it is
   // under a pixel, and it drew every shore and every submerged bump as a dark hairline, an outline)
-  if (uWPaint > 1.5) edgeK *= 1.0 - smoothstep(20.0, 80.0, dist);
+  if (wpL > 1.5) edgeK *= 1.0 - smoothstep(20.0, 80.0, dist);
   #endif
   c = pcDensity(c, 1.0 + edgeK);
   // bare-paper glints: broken dashes where ripples catch the light
@@ -2013,13 +2071,15 @@ void main() {
     vec2 wdx = pcGroundChartD(vBody, -dFdx(vToCam), uBodyR), wdy = pcGroundChartD(vBody, -dFdy(vToCam), uBodyR);
     vec3 wr1, wr2; vec2 wds; float wown;
     float wStill = 0.0;      // (how still the water is here, for the new colour below: the new paint's own, 0 in v37's)
+    float wChop = 0.0;       // (how much the sea here is a narrow strait's short chop: lane W2, world/shore.js; 0 elsewhere)
+    float wLow = 0.0;        // (how low the eye looks across the water, 0 from the air .. 1 on foot: the new paint's own)
     // (and the churn's own chart, below: it is turned to the current on a far lower floor than the dashes are,
     // because white water must MOVE even in an eddy, where the body of the water is rightly laid still)
     vec2 ach = wch, adx = wdx, ady = wdy;
     #ifdef PC_WPAINT
     // (the lace's way, pace and octave in the new paint: set below)
     vec2 aDir = vec2(1.0, 0.0); float aSpd = 0.0; vec4 ao4 = vec4(1.0, 0.0, 0.0, 0.0); vec3 aoc3 = vec3(0.0);
-    if (uWPaint > 0.5) {
+    if (wpL > 0.5) {
       // THE WATER'S NEW PAINT (lane W3, ?wpaint=2; the strokes themselves in render/waterchunk.js pcWStrokes).
       // STILL WATER LAID STILL. How still the water is here comes from the mesher (vStill: a pond, a lake, the sea,
       // and a widened pool whose "current" turns round on itself -- the junction pond that was painted as a whorl);
@@ -2032,7 +2092,48 @@ void main() {
       vec3 Uf = normalize(abs(up.y) < 0.9 ? vec3(-up.z, 0.0, up.x) : vec3(0.0, up.z, -up.y));
       vec2 fc = pcGroundChartD(vBody, Uf * fl.x + cross(up, Uf) * fl.y, uBodyR);
       fc = dot(fc, fc) > 1e-12 ? normalize(fc) : vec2(1.0, 0.0);
-      vec2 kc = pcGroundChartD(vBody, cross(up, pcPhysWaterDir(sdir)), uBodyR);
+      // THE SHORE (lane W2, world/shore.js; the look director: "a swell's crests lie roughly parallel to the shore as
+      // waves come in"): PHYSICS turns the waves toward a shore only within its sea map round the player, so near land
+      // the mesher hands over the way toward it and how near (vShore), and the wind's waves are turned toward it by that
+      // much, as a swell turns to meet a shore; the strokes then lie along the turned crests. Waves already running out to
+      // sea are left as they are. Out in open water (vShore none) the wind's own crests, as before.
+      vec3 D3w = pcPhysWaterDir(sdir); D3w -= up * dot(D3w, up); D3w = dot(D3w, D3w) > 1e-12 ? normalize(D3w) : Uf;
+      vec2 shm = vShore.xy * (255.0 / 127.0) - (128.0 / 127.0);
+      float shw = min(length(shm), 1.0);
+      // (THE FETCH, the look director: in a narrow strait with the wind across it the water is short chop, not long crests.
+      // The open water upwind is about the narrowest crossing (world/shore.js SHORE_DEF.open, 1500 m a byte), over how
+      // squarely the wind crosses it: across a strait, its width; along it, a few times that)
+      float fetchW = vShore.z * 1500.0;
+      if (shw > 0.02) {
+        vec3 nL = normalize(Uf * shm.x + cross(up, Uf) * shm.y);
+        float cA = dot(D3w, nL), sA = dot(cross(D3w, nL), up);
+        fetchW /= max(abs(cA), 0.3);
+        // (at most about 35 degrees: the swell bends toward a beach, it does not wrap a headland or circle a rock -- the
+        //  look director on the first stills, where the strokes curled into current lines and whirlpools)
+        float ang = clamp(atan(sA, cA), -0.61, 0.61) * shw * smoothstep(-0.95, -0.6, cA);
+        D3w = D3w * cos(ang) + cross(up, D3w) * sin(ang);
+      }
+      // FORESHORTENED, AS A PAINTER LAYS THE SEA (the look director, on the strait seen end-on: the crests ran at the
+      // vanishing point and read as planks of a floor). The crest is turned toward the eye's sideways axis on the water by
+      // how grazing the view is: looking steeply down the wind's crests stay; toward the horizon the sea lies in level bands,
+      // whatever the wind. The sea only (vOpen). Taken from the EYE'S OWN forward, the same over the whole frame, so the
+      // way is one over the screen and no stroke bends or shears across its cell: a way that changed from pixel to pixel
+      // slid each cell's rows by hundreds of metres times its turn. (It turns as the eye turns, at a grazing look.)
+      float kG = 0.0;
+      {
+        vec3 cfw = vCamFwd - up * dot(vCamFwd, up);
+        if (dot(cfw, cfw) > 1e-8 && dot(vCamFwd, vCamFwd) > 1e-8) {
+          kG = step(0.75, vOpen) * smoothstep(0.35, 0.85, 1.0 - abs(dot(normalize(vCamFwd), up)));
+          vec3 sw = normalize(cross(up, normalize(cfw)));
+          vec3 cr = normalize(cross(up, D3w));
+          float a = atan(dot(cross(cr, sw), up), dot(cr, sw));
+          a = a > 1.5707963 ? a - 3.1415927 : (a < -1.5707963 ? a + 3.1415927 : a);      // (a line: the nearer way round)
+          float t = a * kG;
+          D3w = D3w * cos(t) + cross(up, D3w) * sin(t);      // (turning the travel turns its crest the same)
+        }
+      }
+      vec3 kc3 = cross(up, D3w);
+      vec2 kc = pcGroundChartD(vBody, kc3, uBodyR);
       kc = dot(kc, kc) > 1e-12 ? normalize(kc) : vec2(1.0, 0.0);
       float still = max(vStill, 1.0 - smoothstep(0.30, 0.56, coh));
       wStill = still;
@@ -2046,18 +2147,49 @@ void main() {
       // this paint, E4 at the phone's size). The squeeze is worked out from the way the rows stack and the way the eye
       // looks, both smooth over the water: the rows' own size on the screen is a derivative, and the octave's derivative
       // taken from it was blocky from one square of pixels to the next and frayed the strokes' ends.
-      vec3 f3 = Uf * fl.x + cross(up, Uf) * fl.y, k3 = cross(up, pcPhysWaterDir(sdir));
+      vec3 f3 = Uf * fl.x + cross(up, Uf) * fl.y, k3 = shw > 0.02 || kG > 0.0 ? kc3 : cross(up, pcPhysWaterDir(sdir));      // (unturned: exactly as before)
       vec3 d3 = mix(dot(f3, f3) > 1e-6 ? normalize(f3) : k3, dot(k3, f3) < 0.0 ? -k3 : k3, still);
       float rowF = length(cross(cross(up, dot(d3, d3) > 1e-6 ? normalize(d3) : k3), Vd));
-      float graze = 1.0 / max(rowF, 0.333);
-      vec4 wo4 = pcStrokeOct4(dist * graze * 1.1, uOilPx.z * 1.1);
-      vec3 woc3 = vec3(wo4.w - wo4.z, dFdx(wo4.w), dFdy(wo4.w));
+      // (up to five times: at three the sea from 400 m, seen at a tenth of a right angle, still had rows under two pixels
+      // and its thinnest strokes were dotted lines along the swell, the look director's "faint dotted grain")
+      // ON FOOT THE RIVER WAS GRAIN (the look director's second audit, item 2: seen from the bank 70 per cent of the
+      // river's pixels sat on a light-dark edge, against 33 to 39 for the grass; its dashes were 1 to 2 pixels tall).
+      // Seen from a standing eye the water lies at 2 to 10 degrees: its rows are squeezed twenty times and more, and a
+      // squeeze held at five left them hairs. So: the rows laid larger by the whole squeeze (to twenty times), and the
+      // lower the eye looks across the water the larger the stroke itself (to 2.6 times: the thinnest row of the finer
+      // octave stays over about three pixels at 480 lines, the audit's rule), so a river seen from its bank is a few
+      // long dashes, not a hundred scratches. From the air (the eye looking down more than about 20 degrees) as before.
+      float graze = 1.0 / max(rowF, 0.05);
+      wLow = (1.0 - smoothstep(0.08, 0.35, abs(dot(Vd, up)))) * liq;
+      float wKs = 1.1 * (1.0 + 1.6 * wLow);
+      vec4 wo4 = pcStrokeOct4(dist * graze * wKs, uOilPx.z * 1.1);
+      vec2 wocR = pcWOctRate(vBody, Vd, up, dist, uBodyR);
+      vec3 woc3 = vec3(wo4.w - wo4.z, wocR);
       // (with the new colour, still water's strokes are longer, as calm water is laid: the look director, on E3)
-      pcWStrokes(wch, wdx, wdy, dS, v0 * (1.0 - still), wo4.x, uWPaint > 1.5 && still > 0.5 ? 10.0 : 6.0, woc3, wr1, wr2, wown);
+      // THE SEA FROM THE AIR (E-W2, F's note of 24 Nov: "large blocky dabs in a dark-and-light checker"): still water's
+      // strokes are long at every level of the paint, and kept long ON THE SCREEN whichever way they lie: a stroke that
+      // runs away from the eye is foreshortened by the way the eye looks along it (the crests of the sea's waves run
+      // toward the coast here and there, and from the air their strokes were squares), so it is laid longer by as much,
+      // up to three times -- the same care the rows' squeeze already has above (graze), for the other axis.
+      float lenF = length(cross(dot(d3, d3) > 1e-6 ? normalize(d3) : k3, Vd));
+      // (a river's strokes are NOT laid longer the same way: tried, and seen from the bank looking along the river the
+      // near water broke into specks a pixel or two tall, worse than before; measured and dropped)
+      // (and where the fetch is short, a few hundred metres, the strokes are short chop, three or four widths, broken and
+      // not joined into lines; they lengthen smoothly to the open sea's crests as the fetch grows: the look director.
+      // wChop is 0 off the sea, so ponds and lakes keep the 10 above)
+      wChop = step(0.75, vOpen) * (1.0 - smoothstep(300.0, 900.0, fetchW));
+      float aspW = still > 0.5 ? mix(10.0, 3.0, wChop) / max(lenF, 0.34) : 6.0;
+      // (pointed ends on the sea, the look director's note; ponds and rivers keep square ones until F asks for them there)
+      gWLens = smoothstep(0.5, 0.75, vOpen) * step(0.5, still);
+      // (a current's strokes in smaller cells, 8 m near the eye where v37's were 26, so a bend turns each cell's strokes
+      // about a nearer middle and they do not bunch into bands: the look director's one way a stroke)
+      gWCellMin = mix(8.0, 26.0, still);
+      pcWStrokes(wch, wdx, wdy, dS, v0 * (1.0 - still), wo4.x, aspW, woc3, wr1, wr2, wown);
+      gWLens = 0.0; gWCellMin = 26.0;
       // (the lace: along the current wherever there is one, at the water's own pace, on its own octaves)
       aDir = coh > 0.02 ? fc : kc; aSpd = coh > 0.02 ? v0 : 0.0;
       ao4 = pcStrokeOct4(dist * graze * 1.1, uOilPx.z * 0.40);
-      aoc3 = vec3(ao4.w - ao4.z, dFdx(ao4.w), dFdy(ao4.w));
+      aoc3 = vec3(ao4.w - ao4.z, wocR);
     } else
     #endif
     {
@@ -2108,7 +2240,7 @@ void main() {
     float wBodyD = 1.9, wBodyK = 0.55, wSunE = 56.0, wSunK = 0.6;
     vec3 wLightC = mix(skyc, vec3(1.0), 0.25);
     #ifdef PC_WPAINT
-    if (uWPaint > 1.5) {
+    if (wpL > 1.5) {
       // THE WATER'S BODY BY ITS DEPTH (the new paint): its own wash laid heavier the deeper it is -- a brook and the
       // shallows a lighter blue, a river's middle and a lake deep (the owner's aerial river sheets: deep blue in the
       // middle, lighter at the edges); the light strokes carry the sky as it is, not whitened; and THE SUN'S PATH
@@ -2125,12 +2257,26 @@ void main() {
     #endif
     #ifdef PC_WPAINT
     vec3 cRef = c;      // (what the water mirrors and shows here, before its own body is laid: the new paint, below)
+    if (wpL > 0.5) {
+      // THE GOLDEN HOUR IN THE WATER (the look director, 24 Nov: with the sky's gold in the mirror, look-director cbf7f41,
+      // the stream's colour moved by under 0.02, because over half the water's own blue wash is laid over everything and
+      // the sun's path is a narrow lobe). At a golden hour less of the blue wash, so the light strokes carry the sky's
+      // gold, and the sun's path widened (in the sun's own colour, wsun below); noon is as it was.
+      // (softened after the game's first view, 24 Nov night: at 0.45 less wash and the path at 14 the river seen from the
+      // game's camera at a golden hour went a pale cream, S 0.17 against v37's 0.36, a tenth of it near white -- the
+      // widened path's marks white-gold over a wide lobe and the cream sky's mirror over the thinned wash)
+      float gW = pcGold();
+      // (and again, the look director on the game's first view: even so the near reach was one pale cream area that read as
+      // sand. The wash is kept nearly whole and the sun's lobe as narrow as v37's; the path is made a path below, a capped
+      // share of gold strokes with the river's warm slate between them)
+      wBodyK *= 1.0 - 0.12 * gW;
+    }
     #endif
     c = mix(c, pcDensity(vLiq.rgb, wBodyD) * vec3(0.80, 0.95, 1.06), wBodyK * (1.0 - vLiqP.x) * (1.0 - vLiqP.y));
     vec3 cdeep = pcDensity(c, 2.1) * vec3(0.90, 0.92, 1.0), clight = mix(c, wLightC, 0.45);
     float wThL = 0.62, wThD = 0.30;
     #ifdef PC_WPAINT
-    if (uWPaint > 1.5) {
+    if (wpL > 1.5) {
       // BROKEN COLOUR, NOT A MIXTURE (the new paint). v37 mixed the water's blue body into what it mirrors, pixel by
       // pixel, and laid its strokes a step lighter and darker than that mixture: under a golden sky a blue body and a
       // cream sky mixed make GREY, and from the air every water was grey (the design's w06, w09, w15, w16). Now the
@@ -2157,17 +2303,106 @@ void main() {
       wThL = mix(0.62, mix(mix(0.72, 0.50, fres), 0.86, wStill), bk); wThD = mix(0.30, mix(mix(0.36, 0.22, fres), 0.16, wStill), bk);
     }
     #endif
+    #ifdef PC_WPAINT
+    if (wpL > 0.5) {
+      // (on foot, fewer light strokes and closer steps: the look director's audit wants "a sparse glitter toward the sun,
+      // not every row"; seen low, every third stroke a step lighter made the river the busiest thing in the picture)
+      float gq = wLow * (1.0 - wStill * 0.5);
+      wThL = mix(wThL, 0.86, gq); wThD = mix(wThD, 0.20, gq);
+      clight = mix(c, clight, 1.0 - 0.35 * gq); cdeep = mix(c, cdeep, 1.0 - 0.35 * gq);
+      // (and a step darker: on foot the river stood at value 0.75, the lightest thing in the picture; the audit's
+      // references lay water about 0.56 to 0.65)
+      float kV = 1.0 - 0.14 * gq;
+      c *= kV; clight *= kV; cdeep *= kV;
+      // UNDER A STORM THE WATER A LEVEL DOWN (the look director's storm light, look-director e2b9c14; the coordinator): the
+      // river stayed the palest thing under a storm, its light strokes the fallback sky's pale. Under the storm cloud
+      // (uStorm) the light strokes take the storm sky's own grey (uHazeUp, the closed sky's wash overhead; else the
+      // horizon) and are fewer, and the body goes a level down: a river in a storm is slate, not ice.
+      float sq = uStorm * liq;
+      vec3 stormC = uHazeUp.a > 0.004 ? uHazeUp.rgb : uSkyHorizon * 0.85;
+      clight = mix(clight, mix(c, stormC, 0.55), sq); wThL = mix(wThL, 0.90, sq);
+      c *= 1.0 - 0.16 * sq; cdeep *= 1.0 - 0.16 * sq; clight *= 1.0 - 0.10 * sq;
+    }
+    if (wpL > 0.5 && wpL < 1.5) {
+      // THE SEA FROM THE AIR (E-W2, F's note): with the new strokes and v37's colour, still water far off kept v37's three
+      // steps in near equal shares, the deep one very deep: where strokes of two cells and two octaves lie over one another
+      // that read as a checker of dark and light blocks. Far still water is laid as the calmest thing on the map, as the
+      // new colour already lays it: most strokes the body, few light ones, few deep ones, and those a closer step. And
+      // its body a step deeper (the look director: v37's mid blue, value about 0.65 to 0.70, where the many light and
+      // deep strokes of v37 had held it; with them few the body alone has to).
+      // (the deeper body and the closer steps are THE SEA's, by the look director's ruling on the sea: so, from vOpen, water at
+      //  the sea's level. Ponds, lakes and rivers keep the calmer values alone, as water-paint has them by default)
+      float sk = wStill * smoothstep(40.0, 220.0, dist) * liq, so = step(0.75, vOpen);      // (only where every pixel takes the sea's level: vOpen 0.75 and over, wpL's own rule)
+      c = mix(c, pcDensity(c, 1.45), sk * so);
+      // THE SEA'S SPARKLE (the look director, measured: the new sea one mid blue-grey, its value spread half v37's): over the
+      // deep body, a few whole light strokes, more and brighter on the sun's side (to about value 0.88, never over 0.90),
+      // and a few whole dark troughs (to about 0.42). Ponds and lakes keep the calm values (so 0).
+      vec3 rfS = reflect(-normalize(vToCam), up), shS = uSunDirL - up * dot(uSunDirL, up); rfS -= up * dot(rfS, up);
+      float sunS = (dot(rfS, rfS) > 1e-8 && dot(shS, shS) > 1e-8 ? smoothstep(-0.1, 0.8, dot(normalize(rfS), normalize(shS))) : 0.0) * max(uDayness, uMoon);
+      // (and more of them the farther: each far stroke covers more of the sea, so fewer carried the sparkle -- the look
+      //  director: 400 m read flatter than v37 while 150 m was right)
+      float fdS = smoothstep(200.0, 600.0, dist);
+      float thLs = mix(0.85, 0.78, sunS) - 0.08 * fdS + 0.03 * wChop;
+      wThL = mix(wThL, mix(0.74, thLs, so), sk); wThD = mix(wThD, mix(0.22, 0.16 + 0.08 * fdS, so), sk);
+      // (and toward the sun they take the SUN'S colour, gold at a golden hour: the references' sun path, broken gold dashes
+      //  on dark teal -- the look director)
+      vec3 lS = mix(c, mix(wLightC, pcOilSunC(), sunS * sunS), mix(0.62, 0.85, sunS));      // (the gold narrower than the share: a path, not the half of the sea) float mS = max(lS.r, max(lS.g, lS.b)); lS *= mS > 0.90 ? 0.90 / mS : 1.0;
+      cdeep = mix(cdeep, mix(pcDensity(c, 1.65) * vec3(0.92, 0.94, 1.0), pcDensity(c, 1.72) * mix(vec3(0.92, 0.94, 1.0), vec3(1.02, 0.89, 1.0), 0.8 * pcGold()), so), sk);      // (at a golden hour the troughs a violet-slate, the clip's warm light and cool shadow: the look director)
+      clight = mix(clight, mix(mix(c, wLightC, 0.40), lS, so), sk);
+    }
+    #endif
+    #ifdef PC_WPAINT
+    if (wpL > 1.5) {
+      // THE NEW COLOUR'S SATURATION HELD (the look director, 24 Nov: the sea from 150 m an electric blue, S 0.78; wanted
+      // 0.40 to 0.55). The body is the water's own wash laid heavy, and laid heavy by density each channel darkens by its
+      // own share, so the blue grows purer the deeper it is laid: Earth's sea 0.52 0.72 0.84 came out at 0.19 0.46 0.73.
+      // Above S 0.36 the saturation is now taken in, a third of what is over it kept, at the same value: the strokes
+      // keep their steps of light and dark, the sun's path and an aurora's green (laid below) are untouched.
+      // (and again, 24 Nov evening: at S 0.50 still well over the references' water, S 0.28 V 0.56; the look director wants the
+      // 150 m sea about S 0.35, V 0.58 to 0.62: the knee from S 0.22 keeping 0.15 of the excess, the value a step down; from
+      // S 0.25 keeping a fifth it measured S 0.41 V 0.61)
+      c = mix(c, pcWSatKnee(c, 0.22, 0.15) * 0.92, liq); cdeep = mix(cdeep, pcWSatKnee(cdeep, 0.22, 0.15) * 0.92, liq); clight = mix(clight, pcWSatKnee(clight, 0.22, 0.15) * 0.92, liq);
+    }
+    #endif
     float wsp = pow(max(dot(reflect(-normalize(vToCam), up), uSunDirL), 0.0), wSunE) * wSunK * max(uDayness, uMoon) * (1.0 - uWx.x);
     vec3 wsun = min(mix(pcOilSunC(), vec3(1.0), 0.35) * 1.06, vec3(1.0));
+    #ifdef PC_WPAINT
+    if (wpL > 0.5) wsun = min(mix(pcOilSunC(), vec3(1.0), 0.35 * (1.0 - pcGold())) * 1.02, vec3(1.0));      // (gold, not white, at a golden hour)
+    #endif
     float wau = uAuroraK * (1.0 - uDayness);
+    #ifdef PC_WPAINT
+    if (wpL > 0.5) clight = mix(clight, mix(c, clight, 0.5), pcGold() * liq);      // (the light strokes at a golden hour: below)
+    #endif
     vec3 w1 = wr1.x > wThL ? clight : (wr1.x < wThD ? cdeep : c), w2 = wr2.x > wThL ? clight : (wr2.x < wThD ? cdeep : c);
     w1 = wr1.z < 0.34 * wau ? mix(vec3(0.10, 0.74, 0.60), vec3(0.24, 0.96, 0.56), step(0.5, fract(wr1.z * 31.7))) : w1;
     w2 = wr2.z < 0.34 * wau ? mix(vec3(0.10, 0.74, 0.60), vec3(0.24, 0.96, 0.56), step(0.5, fract(wr2.z * 31.7))) : w2;
-    w1 = wr1.y < wsp * 1.2 ? wsun : w1; w2 = wr2.y < wsp * 1.2 ? wsun : w2;
+    float wspC = wsp * 1.2;
+    #ifdef PC_WPAINT
+    if (wpL > 0.5) {
+      // THE SUN'S PATH A PATH (the look director, 24 Nov night, on the game's first view at a golden hour): never more than
+      // about two strokes in seven gold even at its middle, so it is separate gold strokes with the river's body between
+      // them; and at a golden hour the light strokes hold back from the sky's cream (a step lighter than the body, warmed,
+      // not the mirrored cream sky), so nothing else on the river reads as sand.
+      wspC = min(wspC, 0.28);
+    }
+    #endif
+    w1 = wr1.y < wspC ? wsun : w1; w2 = wr2.y < wspC ? wsun : w2;
     // (for the night's pull, at the end: which of the pixel's strokes are light ones, and which the sun's or the moon's marks)
     wLitN = mix(wr2.x > wThL ? 1.0 : 0.0, wr1.x > wThL ? 1.0 : 0.0, wown);
-    wMarkN = mix(wr2.y < wsp * 1.2 ? 1.0 : 0.0, wr1.y < wsp * 1.2 ? 1.0 : 0.0, wown);
+    wMarkN = mix(wr2.y < wspC ? 1.0 : 0.0, wr1.y < wspC ? 1.0 : 0.0, wown);
     c = mix(w2, w1, wown);
+    #ifdef PC_WPAINT
+    if (wpL > 1.5) {
+      // THE WEATHER ON THE WATER (the new colour, design 3.4 and 3.7). Under a closed sky the water takes the storm's grey
+      // and goes darker than the land (v37 laid half its own blue over the storm glaze "whatever the sky gives it", and
+      // the river stayed the brightest thing under a thunderhead: the design's w14). And RAIN RINGS: thin broken circles,
+      // growing and fading in a third of a second, as many as the rain is hard (the veil of rain in the air at the eye,
+      // uWx.w, as 25 mm/h at its full), to sixty metres; the kits' own ripples lie over them nearer the eye in the game.
+      c = mix(c, pcDensity(c * mix(vec3(1.0), skyc, 0.6), 1.7), 0.75 * uWx.x * liq);
+      float rainR = 25.0 * uWx.w * (1.0 - smoothstep(35.0, 60.0, dist));
+      if (rainR > 0.2) c = mix(c, mix(skyc, vec3(0.93), 0.55), pcRainRings(wch, rainR, uTime, max(dist * uOilPx.x, 1e-3)) * 0.9 * liq);
+    }
+    #endif
     #ifdef PC_WWAKE
     // (the player's own rings, painted: where a ring's face is steep the stroke there takes the light step, in a line
     // as thin as the ring's own crest; ?wakes=2, physics/splash.js)
@@ -2184,13 +2419,14 @@ void main() {
     if (aer > 0.012) {
       // the body first: churned water carries so much air that the bed and the mirror stop showing through it, and
       // its colour goes to a pale MILK of its own wash. Not to white: a flat white area is not water, it is paper.
+      vec3 cUnder = c;      // (the water and its bed under the churn: the new paint's broken white leaves it showing)
       c = mix(c, mix(vec3(0.90, 0.94, 0.95), pcDensity(vLiq.rgb, 1.25), 0.30), aer * 0.66);
       // then the lace: a share of the fine strokes is bare white, the share growing with the churn, and the milk
       // shows between them. A smaller base width in pcStrokeOct gives finer strokes NEAR and exactly the same ones
       // far off, where it clamps to what the brush can hold -- which is why this cannot turn into a speckle.
       vec3 ar1, ar2; vec2 ads; float aown;
       #ifdef PC_WPAINT
-      if (uWPaint > 0.5) pcWStrokes(wch, wdx, wdy, aDir, aSpd, ao4.x, 9.0, aoc3, ar1, ar2, aown);      // (half again as long as the body's, as v37's lace was)
+      if (wpL > 0.5) pcWStrokes(wch, wdx, wdy, aDir, aSpd, ao4.x, 9.0, aoc3, ar1, ar2, aown);      // (half again as long as the body's, as v37's lace was)
       else
       #endif
       {
@@ -2199,9 +2435,40 @@ void main() {
       }
       // (at full churn four strokes in five break, and they break to bare paper; a faintly stirred reach breaks a
       // few and breaks them only part of the way, or the first whisper of churn would be a sparkle of white specks)
+      #ifdef PC_WPAINT
+      if (wpL > 1.5) {
+        // WHITE WATER IN BROKEN STROKES (the new colour; the water group's lead and the look director on the mountain
+        // streams and the lips: at full churn v37's milk wash and four white strokes in five were one flat white, a
+        // paper ribbon down a slope). Now no wash: the churn's strokes, running down the current, in three steps --
+        // a few of bare foam (value about 0.9), more of a pale grey-blue milk, and the rest left out, so the water and
+        // the wet bed under it show between them; the more the churn, the more foam and milk.
+        vec3 foamC = vec3(0.89, 0.92, 0.94), milkC = mix(cUnder, vec3(0.72, 0.80, 0.86), 0.80);
+        float tF = 1.0 - 0.24 * aer, tM = 1.0 - 0.66 * aer;
+        vec3 a1 = ar1.x > tF ? foamC : (ar1.x > tM ? milkC : cUnder), a2 = ar2.x > tF ? foamC : (ar2.x > tM ? milkC : cUnder);
+        c = mix(a2, a1, aown);
+      } else
+      #endif
+      {
       float ath = 1.0 - aer * 0.78;
       c = mix(c, vec3(1.0), mix(step(ath, ar2.x), step(ath, ar1.x), aown) * (0.30 + 0.70 * aer));
+      }
     }
+    #ifdef PC_RUNOFF
+    // (STORM WATER IS MUDDY, the look director by the water group's lead, 24 Nov: the runnels and a swollen river go toward
+    // a muddy raw umber, an ochre grey -- hue about 37, S 0.35, V about 0.5 in the storm's light -- the churned strokes a
+    // step lighter, never white; the runnel had been clear pale blue-white, the lightest thing in a dark storm wood. A
+    // runnel's water is all rain (aWater2.x, vCap), so it is muddy whenever it runs; a river as much as it has risen.
+    // ?runoff=1, world/waterstate.js)
+    // (laid strong, and AFTER the churn's whites: the storm's light greys and lifts everything after this, and a first try
+    // at 0.52 0.45 0.34, laid before the churn, came out a pale sand grey, S 0.08 V 0.61, measured in a storm still. The
+    // mud follows the paint's own lightness, so the churned strokes are a lighter mud, never white; the runnel's own end
+    // eased over its first 4 cm: a runnel's rain-only water is only a few centimetres deep, and eased over 0.2 m it was
+    // laid half mud and half blue, which mixed to a grey, S 0.16, measured)
+    float mudR = smoothstep(0.0, 0.04, vCap) * min(1.0, uRunoff.x * 1.6) * 0.92;
+    // (and each stroke a little lighter or darker by its own number: laid by lightness alone the mud was one flat sand-
+    // coloured strip, S 0.29 V 0.60, measured)
+    c = mix(c, vec3(0.46, 0.34, 0.19) * (0.70 + 0.60 * dot(c, vec3(0.30, 0.59, 0.11))) * (0.84 + 0.32 * wr1.x), max(mudR, uRunoff.z * vSwell * 0.75) * liq);
+    #endif
   }
   #endif
   #ifdef PC_OIL
@@ -2228,7 +2495,7 @@ void main() {
   #ifdef PC_WPAINT
   // (the new paint: water is a glossy surface and reads darker than the land's haze at a distance in every one of the
   // owner's aerial references; from 60 m the air takes less of it, a third less from 450 m. To be agreed with the look director.)
-  if (uWPaint > 1.5) f *= 1.0 - 0.35 * smoothstep(60.0, 450.0, dist) * liq;
+  if (wpL > 1.5) f *= 1.0 - 0.35 * smoothstep(60.0, 450.0, dist) * liq;
   #endif
   c = pcAtmosV(c, f, vView);
   pcWrite(c, mix(mix(0.7, 0.22, white), 1.0, vLiqP.y), normalize(normalMatrix * up), -vView.z, 2.0);
@@ -2266,11 +2533,18 @@ export function makeWaterMaterial(bodyU, skyU) {
   if (MODE.powers) { m.defines.PC_POWERS = 1; m.uniforms.uPwChanA = G.uPwChanA; m.uniforms.uPwChanB = G.uPwChanB; }
   // (the player's own small waves, ?wakes=2 with the oil look: render/waterchunk.js turns physics' set on)
   if (wakesOn()) { m.defines.PC_WWAKE = 1; m.uniforms.uWWake = WAKE_U.uWWake; m.uniforms.uWWakeN = WAKE_U.uWWakeN; }
+  // (the water that comes and goes with the rain, ?runoff=1: the mesh's aWater2 and the world's wetness now)
+  if (runoffOn()) { m.defines.PC_RUNOFF = 1; m.uniforms.uRunoff = RUNOFF_U.uRunoff; }
   // (the water's new paint, ?wpaint=2 with the oil look: compiled in behind one uniform the speed test can turn off;
   // without the switch the program is v37's, to the letter. render/waterchunk.js)
-  if (wpaintOn()) { m.defines.PC_WPAINT = 1; m.uniforms.uWPaint = WPAINT.uWPaint; }
+  if (wpaintOn()) { m.defines.PC_WPAINT = 1; m.uniforms.uWPaint = WPAINT.uWPaint; m.uniforms.uWSea = WPAINT.uWSea; }
   // (the speed test's rows for the new paint, either way from how the run started: render/waterchunk.js benchWPaint)
-  if (MODE.oil) { WATER_MATS.push(m); benchWPaint(); }
+  // (the list holds a water material as long as it lives: one a world with water, made once with its ground; if one is ever
+  //  disposed it leaves the list)
+  if (MODE.oil) {
+    WATER_MATS.push(m); benchWPaint();
+    m.addEventListener('dispose', () => { const i = WATER_MATS.indexOf(m); if (i >= 0) WATER_MATS.splice(i, 1); });
+  }
   // (the sea read once, SEA_ONCE_GLSL above: on unless ?seaonce=0 -- a define, so the program itself changes, not the picture)
   if (MODE.water && MODE.water.seaonce) m.defines.PC_SEA_ONCE = 1;
   // (the water's cuts: WCUT above)
@@ -2408,6 +2682,8 @@ uniform float uNeedle;    // (?pines: a conifer's needles never narrower on the 
 uniform float uNearLeaf;  // (?nearleaf: 1 the leaves within arm's length shrink about their centres; 0 off, as before)
 uniform float uLeafGrow;  // (?leafgrow: the most a thinned broadleaf's kept leaf grows within 15 m of the eye, e.g. 1.15; 0 off, as before)
 uniform float uStormLeaf; // (the share of the land's storm paint a crown takes at a full storm: 0.5 by default, ?stormleaf=0 off; flora.js)
+uniform float uNearShade; // (?nearshade: within 3 m of the eye, 1 a shaded leaf takes the land's glaze, 2 a leaf is held at V 0.26 or above, its colour kept; 0 off, as before)
+uniform float uLeafScale; // (?bushleaf: the size of this plant's leaves about their own centres; 1 or 0 as built)
 uniform vec4 uOilPx;      // (x: the angle one pixel of the scene pass takes, radians: shared.js)
 uniform mat4 uShM;
 uniform highp sampler2D uShTex;
@@ -2540,6 +2816,13 @@ void main() {
     // tens of pixels across, so the 3 px floor never binds here). 0: as before.
     if (uNearLeaf > 0.0 && aData.y > 4.5 && aData.y < 6.5) {
       cardO *= mix(0.55, 1.0, smoothstep(1.0, 5.0, distance((im * vec4(aCard, 1.0)).xyz, uCamLocal)));
+      lp = aCard + cardO;
+    }
+    // THE BUSH'S LEAVES SMALLER (?bushleaf, 24 Nov, the look director: 0.24 x 0.11 m leaves on a sapling bush are oak
+    // leaves on a shrub; about 0.65 of that, with the sky between them -- sparser, not more triangles). Each leaf shrinks
+    // about its own centre, whole and crisp, at every distance. Set on the bush's material only; 1 (or 0): as built.
+    if (uLeafScale > 0.0 && uLeafScale != 1.0 && aData.y > 4.5 && aData.y < 6.5) {
+      cardO *= uLeafScale;
       lp = aCard + cardO;
     }
   #endif
@@ -2771,6 +3054,19 @@ void main() {
       if (aData.z > 1.5) xl = 0.2;
       float lvL = pcLevel(xl, 0.03);
       vec3 deepL = pcShadeLeaf(cs);      // (L2: the one foliage shade, chunks.js)
+      // NO NEAR-BLACK LEAF AT ARM'S LENGTH (?nearshade, 24 Nov, the look director on the near bush in u2cells-am02, with
+      // leave to use the shared shade this way: R1.2c, the darkest values belong to trunks in shade). A leaf whose light
+      // falls under the second step takes the one foliage shade, which for a darker wash is near-black; far off the air
+      // lifts it, but at arm's length nothing does, and a bush or a low bough in full daylight showed the darkest pieces
+      // in the picture. So within 3 m of the eye a shaded leaf takes the land's own glaze at the glaze level (pcTone, with
+      // the sky's fill in it) in place of the deep shade, back to today's shade by 5 m. Trees and bushes. 0: as before.
+      // (uNearShade 1: the look director's first form, the land's glaze. SEEN on the meadow bush, 24 Nov: it greyed the
+      //  deep-green shaded leaves -- V 0.28 to 0.26, S 0.56 to 0.24 -- and left the near-black pieces where they were;
+      //  the land's glaze is a shade for ground, grey-olive, not for a leaf. So uNearShade 2, below, is the other form.)
+      if (uNearShade > 0.0 && uNearShade < 1.5) {
+        float kNe = 1.0 - smoothstep(3.0, 5.0, length(cV));
+        if (kNe > 0.0) deepL = mix(deepL, pcTone(cs, max(lvL, 1.0)), kNe);
+      }
       // THE CROWNS UNDER A STORM (?stormleaf, 24 Nov, the coordinator after the look director's storm light, LOOK-BUILD.md
       // 'The land under a storm'). MEASURED in the gallery under wx=storm (uStorm 0.9, overcast 1.0): a lit leaf's level
       // is already about 1.4 there, so it is painted almost wholly in the foliage shade above -- and that shade is the
@@ -2797,6 +3093,15 @@ void main() {
       if (uNeedle > 0.0 && aData.y < 5.5) {
         float vN = max(max(vLeafC.r, vLeafC.g), vLeafC.b), tN = 0.24 * smoothstep(12.0, 20.0, length(cV));
         if (vN < tN) vLeafC.rgb *= tN / max(vN, 0.02);
+      }
+      // (?nearshade=2, uNearShade 2: NO NEAR-BLACK LEAF, ITS OWN COLOUR KEPT. Within 3 m of the eye a leaf darker than
+      //  V 0.26 -- the references' deep green, the value the look director set for the needle mass -- is lifted to it, its
+      //  hue and saturation kept, back to today by 5 m; a lighter leaf is left alone. The darkest values stay the trunks'
+      //  in shade (0.08 to 0.18, R1.2c). Trees and bushes.)
+      if (uNearShade > 1.5) {
+        float kNe = 1.0 - smoothstep(3.0, 5.0, length(cV));
+        float vNe = max(max(vLeafC.r, vLeafC.g), vLeafC.b), tNe = 0.26 * kNe;
+        if (vNe < tNe) vLeafC.rgb *= tNe / max(vNe, 0.02);
       }
       vLeafK.rgb = cs;
       #ifdef PC_FIRE
@@ -3347,6 +3652,28 @@ void main() {
       x = xrF * mix(0.45, 1.0, xrS);
       float lvlR = floor((uLookF.z > 0.5 ? pcLit(xrF, xrS, canopy, 0.04) : pcLevel(x, 0.04)) * 2.0 + 0.5) * 0.5;
       if (uGem > 0.5) lvlR = max(lvlR, 1.5);      // (a crystal is lit through: none of its faces goes to the deep step)
+      #ifdef PC_STONE
+        // THE STONE (?stone=1, the flora lane with the far view's C, after the look director's u2cells follow-up: set only on
+        // the undergrowth's boulder materials, world/flora.js; OFF until the look director passes its pair). Under the look
+        // director's four conditions: no grain far off, no screen derivative of a planet-sized position, the foot a colour
+        // step and not a shadow ring, the light and the lean as levels inside the stone's one family.
+        // a lit top: a face looking up and in the sun at most a half step lighter, so the stone reads as a block with a lit top
+        lvlR += 0.5 * smoothstep(0.55, 0.75, upF) * step(0.5, xrS);
+        // strokes: each face laid in a few whole touches, a value step each, no hue -- cells of about 14 cm in the stone's OWN
+        // space (vObj: they stay on the stone and keep their precision anywhere on the world), easing to the face's own mean
+        // value once a touch is under about three pixels (pcFp, the pixel's footprint the paint already has), so a boulder at
+        // 40 m is quiet planes, not sparkle
+        float skS = fract(sin(dot(floor(vObj * 7.0 + fh * 3.1), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+        float skK = 1.0 - smoothstep(0.035, 0.07, pcFp);
+        c = pcDensity(c, 1.0 + (skS - 0.5) * 0.35 * skK);
+        // the family's lean: faces in the sun toward its lit warm grey (barkA), faces from the sun toward its cool shade (barkB)
+        c = mix(c, barkA, smoothstep(0.62, 0.80, xrF) * xrS * 0.35);
+        c = mix(c, barkB, (1.0 - smoothstep(0.35, 0.55, xrF)) * 0.45);
+        // the foot settled into the grass: the lowest 6-16 cm a colour step toward the sward's own shade (the one foliage
+        // shade, pcShadeLeaf, laid over the stone's colour a little greener), a soft top edge broken by the touches
+        float footS = 1.0 - smoothstep(0.05, 0.16, vAbove + (skS - 0.5) * 0.04);
+        c = mix(c, pcShadeLeaf(pcDensity(c, 1.3) * vec3(0.92, 1.0, 0.88)), footS * 0.7);
+      #endif
       vec3 kR = c;                                // (its own wash, kept: the lantern and the fire mix their light from it)
       c = pcLamp(pcTone(c, lvlR), kR, vBody, fh);
       #ifdef PC_FIRE
@@ -3744,6 +4071,8 @@ export function makePropMaterial(bodyU, opts = {}) {
     uNearLeaf: { value: opts.nearLeaf || 0 },  // (?nearleaf: flora.js; 0 for every plant but a tree with the switch on)
     uLeafGrow: { value: opts.leafGrow || 0 },  // (?leafgrow: flora.js; 0 for every plant but a tree with the switch on)
     uStormLeaf: { value: opts.stormLeaf || 0 },  // (flora.js: 0.5 for a tall tree by default, ?stormleaf=0 off; 0 for every other plant)
+    uNearShade: { value: opts.nearShade || 0 },  // (?nearshade: flora.js; the trees and the bushes)
+    uLeafScale: { value: opts.leafScale || 1 },  // (?bushleaf: flora.js; the bush only)
     uOilDarkA: v3(opts.oilDark && opts.oilDark[1], [0.5, 0.4, 0.4]), uOilDarkB: v3(opts.oilDark && opts.oilDark[2], [0.2, 0.15, 0.2]),
   };
   const defines = {};
@@ -4299,6 +4628,18 @@ void main() {
     float prof = flick ? (t < 0.25 ? 0.40 : (t < 0.75 ? 1.0 : 0.0)) : (t < 0.25 ? 1.0 : (t < 0.75 ? iPar.y : 0.0));
     float wid = max(iPar.x * mix(0.42, 1.0, smoothstep(2.0, 7.5, di)), wPx * (flick ? 1.7 : 2.3)) * prof * (1.0 + 0.25 * vFlat);
     if (flick && t > 0.25 && t < 0.75) t = 0.34;
+    #if defined(PC_OIL) && !defined(PC_STALK_OLD)
+    // (A FLOWER'S STALK, the flora lane, ?stalk=0 off (and with all of ?grass2=0); the look director on the denser green wood, 24 Nov: a stalk is a
+    // long thin flick, and as a lancet its upper two thirds ran under a pixel and broke into a dotted chain, which crawls
+    // in motion. A thin flick -- a stalk, under 16 mm; a blade is 20 mm or more -- keeps its width to nine tenths of its
+    // height, a pixel and a half at the least; and where it would be under about half a real pixel wide it is let go,
+    // by its number, so the stalks thin out with distance (the heads keep their own floor) instead of crawling.)
+    if (uNearL.x > 0.5 && flick && iPar.x < 0.016) {
+      if (iPar.x < wPx * (0.35 + 0.3 * h)) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+      wid = max(iPar.x, wPx * 0.75) * (t < 0.75 ? 1.0 : 0.0) * (1.0 + 0.25 * vFlat);
+      if (t > 0.25 && t < 0.75) t = 0.9;
+    }
+    #endif
     rel = ax * (len * t) + sd * (side * wid * grow + iCol.a * len * t * t);
   }
   if (flex > 0.01 && len > 0.0 && !lying) {
@@ -4537,6 +4878,9 @@ export function makeNearMaterial(bodyU) {
     side: THREE.DoubleSide,
   });
   m.userData.pcPainted = true;
+  // (?stalk=0: a flower's stalk as before the flora lane's fix above, a lancet that can break into a dotted chain: v39.7's
+  //  one opt-out for it, the coordinator, 29 Nov, as every new default has its own)
+  if (STALK_OLD) { m.defines = m.defines || {}; m.defines.PC_STALK_OLD = 1; }
   // (the powers, fire: the near strokes -- the grass and the fallen leaves at the feet -- are lit by a fire beside
   //  them, as the ground under them is. They have no scorch of their own: what is burnt is the ground's to paint.)
   addFire(m, false);

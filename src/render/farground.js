@@ -933,7 +933,7 @@ export const FARWATER_VERT_MAIN = /* glsl */`
     vFarW = mix(aFarW.xyz, aFarWP.xyz, m);
   #endif`;
 // (one uniform the speed test turns: 1 the line laid, 0 not -- the table's row asks it the other way from how the run started)
-export const FARWATER_U = { uFarWaterOn: { value: 1 } };
+export const FARWATER_U = { uFarWaterOn: { value: 1 }, uFarWaterGold: { value: 1 } };
 export const FARWATER_FRAG = /* glsl */`
 #ifdef PC_FARWATER
 varying vec3 vFarW;
@@ -955,6 +955,9 @@ float pcFarWater(vec3 fw, float aa, float dist, float br) {
 // woodland's, looks/earth.js: the rivers of the tree are drawn only on a wood). The air is laid over it after, as over the lake.
 uniform vec3 uSkyZenith;
 uniform vec3 uSkyHorizon;
+#ifdef PC_FWGOLD
+uniform float uFarWaterGold;      // (?fwgold=1: the golden hour in the line, 1; 0 the line as it was, for the A/B)
+#endif
 vec3 pcFarWaterLay(vec3 c, float dist) {
   if (uFarWaterOn < 0.5) return c;
   float br = 0.82 + 0.36 * texture(uNoise3D, vBody / 85.0).r;      // (riffles narrower, reaches wider, over about 100 m)
@@ -962,7 +965,24 @@ vec3 pcFarWaterLay(vec3 c, float dist) {
   if (k <= 0.0) return c;
   float re = clamp(dot(normalize(vUpV), normalize(-vView)), 0.0, 1.0);   // (the reflected ray's height: 1 looking straight down)
   const vec3 liq = vec3(0.68, 0.78, 0.84);
+  #ifdef PC_FWGOLD
+  // THE GOLDEN HOUR IN THE LINE (?fwgold=1; the coordinator's next after the bench rows: the gold toward a low sun on the far
+  // water line). The line mirrors the same sky the water does, so it takes the water's own gold the same way and in the same
+  // order (render/materials.js WATER_FRAG, "THE GOLDEN HOUR IN THE WATER"): the sky's wash, strongest low down, and the glow
+  // by the reflected ray's angle to the sun, before the three tenths of white. The line and the lake beside it turn gold
+  // together. pcGold is the sky's own gold (sun height, day, weather, world dial); with ?goldsky=0 (uLookG.x 0) none.
+  vec3 skyc = mix(uSkyHorizon, uSkyZenith, clamp(re * 1.2, 0.0, 1.0));
+  if (uLookG.x > 0.5 && uFarWaterGold > 0.5) {
+    float gW = pcGold();
+    skyc = mix(skyc, vec3(0.92, 0.80, 0.58), gW * mix(0.80, 0.45, smoothstep(0.0, 0.7, re)));
+    vec3 sunVw = normalize((viewMatrix * vec4(uSunDirW, 0.0)).xyz);
+    vec3 RvW = reflect(normalize(vView), normalize(vUpV));
+    skyc = mix(skyc, vec3(0.93, 0.87, 0.72), pow(max(dot(RvW, sunVw), 0.0), 3.0) * 0.60 * uDayness * (1.0 - uWx.x));
+  }
+  skyc = mix(skyc, vec3(1.0), 0.30);
+  #else
   vec3 skyc = mix(mix(uSkyHorizon, uSkyZenith, clamp(re * 1.2, 0.0, 1.0)), vec3(1.0), 0.30);
+  #endif
   vec3 mir = mix(pcDensity(liq, 1.0), pcDensity(skyc * mix(vec3(1.0), liq, 0.35), 1.12), 0.72);
   // (and a step deeper and bluer: the water's own paint averages its light and dark strokes to this; with the sky's alone
   //  the line came out a step lighter and greyer than the lake beside it, SEEN 18:10: V 0.81 S 0.11 against V 0.71 S 0.17)

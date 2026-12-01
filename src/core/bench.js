@@ -319,6 +319,23 @@ export function attachBench(pc) {
     // (the trees-near lane's rows, in the full table and in ?bench=trees: the near and middle trees drawn by two short
     //  programs, wood and leaves, with no hair twigs (T2, ?trees2=1); the leaves as clusters on cards (?trees2=cards);
     //  the cards laid in depth first (T5). Each against the "as set" row above it, built afresh while the test runs.)
+    // THE SHARPER TOUCH PICTURE PRICED (24 Nov, main.js SHARP_TOUCH): the picture at the size the device was given before,
+    // in the same minute. Only where the picture as set is the sharper one; asked at the probe's size like every row.
+    const k0 = (() => { try { const dv = pc.game && pc.game.device; return dv && dv.sharp > 0 && dv.baseRatio > 0 && dv.ratio > 0 ? dv.baseRatio / dv.ratio : 1; } catch { return 1; } })();
+    const SHARP0 = k0 < 0.999 ? [['the picture as before (?sharp=0 size)', () => sharpen(MK * k0), () => sharpen(MK)]] : [];
+    // (v39.7, the coordinator: THE TEST MEASURES WHAT THE OWNER PLAYS. A phone or a tablet in the oil look climbs to tier 2
+    //  within seconds of play, so main.js starts its test at tier 2, and these rows price what is on top and what is under:
+    //  the first rung of the touch device's sharpening (main.js SHARP_TOUCH: a quarter of a picture pixel more to the point,
+    //  1.2 times each way on a phone) and tier 1. On a desktop neither row is asked.)
+    const dv0 = (() => { try { return (pc.game && pc.game.device) || {}; } catch { return {}; } })();
+    const touch0 = dv0.preset === 'phone' || dv0.preset === 'tablet';
+    const kUp = dv0.ratio > 0 ? (dv0.ratio + 0.25) / dv0.ratio : 1.2;
+    const q0 = (() => { try { return (P.info && P.info.quality) != null ? P.info.quality : 1; } catch { return 1; } })();
+    const setQ = async (q) => { if (P.setQuality) P.setQuality(q); const ph = pc.sim && pc.sim.physics; if (ph && ph.setQuality) ph.setQuality(q); await calm(); };
+    const TOUCHROWS = touch0 ? [
+      ['sharper, rung 1 (' + kUp.toFixed(2) + 'x each way)', () => sharpen(MK * kUp), () => sharpen(MK)],
+      ...(q0 >= 2 ? [['tier 1 (the tier under the one played)', () => setQ(1), () => setQ(q0)]] : []),
+    ] : [];
     const T2ROWS = [
       [t2a ? 'trees in one program as before' : 'trees: two short programs', () => swapT2(t2a ? '' : 'split'), () => swapT2(t2a)],
       ['near trees as clusters', () => swapT2('cards-near', false), () => swapT2(t2a)],
@@ -378,6 +395,8 @@ export function attachBench(pc) {
     const gust0 = (() => { const f = flora(); const u = f && f.mats && f.mats.imp && f.mats.imp.uniforms.uImpGust; return !!u; })();
     const cm0 = (() => { const f = flora(); return f ? !!f.crownMass : true; })();
     const fsh0 = (() => { const f = flora(); return f ? !!f.farShadow : false; })();
+    const mv0 = (() => { const f = flora(); return f ? !!f.massV : true; })();
+    const mt0 = (() => { const f = flora(); return f ? !!f.massT : true; })();      // (and its three tones once a crown as the run starts: massT)      // (crown mass's paint once a crown as the run starts: massV)
     const mpx0 = (() => { const f = flora(); return f && f.impMinPx != null ? f.impMinPx : 0; })();      // (the smallest far crown drawn as the run starts: impMinPx)      // (the far crowns' shadows on the ground as the run starts: farShadow)      // (the far crowns as masses as the run starts: crownMass)      // (the far crowns take the gust bands: impGust)      // (the shadow pass's whole-draw setting as the run starts: shWhole)
     const T0 = {
       leaves: ['near trees: leaves only', nearPart('leaves'), nearPart(null)],
@@ -421,6 +440,10 @@ export function attachBench(pc) {
       // (the two together, the look director's request: the far shadows draw every impostor in view into the map, so fewer
       //  impostors may make them cheaper; asked only when the run starts with both off)
       farShMinPx: ['far crowns cast shadows, trees in leaf under 4 px left to the canopy', () => { const f = flora(); if (f && f.setFarShadow) f.setFarShadow(true); if (f && f.setImpMinPx) f.setImpMinPx(4); }, () => { const f = flora(); if (f && f.setFarShadow) f.setFarShadow(fsh0); if (f && f.setImpMinPx) f.setImpMinPx(mpx0); }],
+      // (crown mass's paint worked out once a crown in the vertex shader, the default, against once a pixel, ?imppaint=0:
+      //  the same picture; the row asks the other way from how the run started: flora.setMassV)
+      massV: [mv0 ? 'far crowns painted once a pixel' : 'far crowns painted once a crown', () => { const f = flora(); if (f && f.setMassV) f.setMassV(!mv0); }, () => { const f = flora(); if (f && f.setMassV) f.setMassV(mv0); }],
+      massT: [mt0 ? 'far crowns: tones once a pixel' : 'far crowns: tones once a crown', () => { const f = flora(); if (f && f.setMassT) f.setMassT(!mt0); }, () => { const f = flora(); if (f && f.setMassT) f.setMassT(mt0); }],
       impGust: ['far crowns: no gust bands', () => { const f = flora(); if (f && f.setImpGust) f.setImpGust(false); }, () => { const f = flora(); if (f && f.setImpGust) f.setImpGust(true); }],
       shWhole: [shw0 ? 'split trees by part in shadow pass' : 'split trees whole in shadow pass',
         () => { const f = flora(); if (f && f.setShadowWhole) f.setShadowWhole(!shw0); }, () => { const f = flora(); if (f && f.setShadowWhole) f.setShadowWhole(shw0); }],
@@ -564,7 +587,7 @@ export function attachBench(pc) {
         waterRows.push([AS + ', ' + view + ' view', () => goView(view), null, { alone: true }]);
         waterRows.push([view + ' view: no water drawn', () => show(/^pc-water/, false), () => show(/^pc-water/, true)]);
         for (const r of extra) if (r && r.view === view) waterRows.push([view + ' view: ' + r.name, r.on, r.off]);
-        if (view === 'bank') waterRows.push(...wcRows(view + ' view: ', '', true));
+        if (view === 'bank' || view === 'first') waterRows.push(...wcRows(view + ' view: ', '', view === 'bank'));
         if (view === 'bank') waterRows.push(...soRows(view + ' view: ', ''));
       }
       // (from 400 m, 45 degrees down, at the landing: the air table's own place, where 'no water drawn' saved at least 4.2 ms;
@@ -578,11 +601,11 @@ export function attachBench(pc) {
       }
       // THE FAR WATER LINE FROM 1 KM (render/farground.js, the oil look's default since v39.5): its own "as set" 1 km up over
       // the landing's river, facing south down it into the lake, and the line laid the other way from how the run started
-      // (?bench=water packs its data and compiles it in either way, behind one uniform; data/mode.js farwaterBench). Then
+      // (?bench=water packs its data and compiles it in either way, behind one uniform; data/mode.js benchw). Then
       // down again, and the landing's own place kept for the end of the table.
       let FW = null, M0 = null;
       try { FW = (await import('../render/farground.js')).FARWATER_U; M0 = (await import('../data/mode.js')).MODE; } catch { FW = null; }
-      if (FW && M0 && M0.oil && M0.water && (M0.water.farwater || M0.water.farwaterBench) && WV.air1k) {
+      if (FW && M0 && M0.oil && M0.water && (M0.water.farwater || M0.water.benchw) && WV.air1k) {
         const on0 = FW.uFarWaterOn.value >= 0.5;
         waterRows.push([AS + ', 1 km up over the river', async () => { foot = null; await goView('air1k'); await lift(1000, 48); }, null, { alone: true }]);
         waterRows.push([(on0 ? 'no far water line' : 'far water line') + ' (1 km up)', () => { FW.uFarWaterOn.value = on0 ? 0 : 1; }, () => { FW.uFarWaterOn.value = on0 ? 1 : 0; }]);
@@ -633,6 +656,7 @@ export function attachBench(pc) {
     const holdStorm = (on) => { const P = pc.sim && pc.sim.physics; if (P && P.forceWeather) P.forceWeather(on ? { kind: 'storm' } : null); };
     const steps = [
       [AS, null, null],
+      ...SHARP0, ...TOUCHROWS,
       // the far trees: their paint, their shapes, which pass, which place in the order of drawing, which form
       ['far trees one flat colour', () => B({ flat: 3 }), () => B({ flat: 0 })],
       ['no far trees', () => show(/^pc-prop-far/, false), () => show(/^pc-prop-far/, true)],
@@ -781,6 +805,7 @@ export function attachBench(pc) {
     // ?bench=trees: the tree questions alone, on foot and from the air (a shorter run: each row on a cooler phone)
     const treeSteps = [
       [AS, null, null],
+      ...SHARP0, ...TOUCHROWS,
       T0.leaves, T0.wood, T0.bark, T0.wind,
       [AS, null, null],
       T0.side, T0.order, T0.a2c, T0.noNear,
@@ -790,11 +815,25 @@ export function attachBench(pc) {
       T0.blob, T0.imp, T0.noFar, T0.farFlat, T0.farStill,
       [AS, null, null],
       T0.mid45, T0.hand, T0.pack,
-      ...airAt(150, 30, [T0.noFar, T0.blob, T0.imp, T0.farFlat, T0.a2c, T0.farStill, T0.farShadow, ...(gust0 ? [T0.impGust] : [])]),
-      ...airAt(400, 45, [T0.noFar, T0.blob, T0.imp, T0.noSh, T0.crownMass, T0.farShadow, T0.impMinPx, ...(!fsh0 && !(mpx0 > 0) ? [T0.farShMinPx] : [])]),
+      ...airAt(150, 30, [T0.noFar, T0.blob, T0.imp, T0.farFlat, T0.a2c, T0.farStill, T0.farShadow, T0.massV, T0.massT, ...(gust0 ? [T0.impGust] : [])]),
+      ...airAt(400, 45, [T0.noFar, T0.blob, T0.imp, T0.noSh, T0.crownMass, T0.massV, T0.massT, T0.farShadow, T0.impMinPx, ...(!fsh0 && !(mpx0 > 0) ? [T0.farShMinPx] : [])]),
       onFoot,
       [AS + ', last', null, null],
     ];
+    // (FV6, the far view's flower drifts in the ground's dabs, ON by default since v39.6: render/farground.js uBloomOn,
+    //  which the ground's frame sync (syncCanopy) sets every frame. The row hands three a uniform held at 0 for the row's
+    //  length and gives the real one back after: the same picture as ?bloomfar=0, the same program and meshes (the drifts'
+    //  attribute is still built and sent; only their paint, the dabs' and the bare ground's share, is taken away). A run
+    //  started with ?bloomfar=0 has nothing to take away: the row is then the same as 'as set'.)
+    const driftHold = (off) => {
+      for (const m of mats(/^pc-terrain/)) {
+        const u = m.uniforms;
+        if (!u || !u.uBloomOn) continue;
+        if (off && !u.__bloomOn) { u.__bloomOn = u.uBloomOn; u.uBloomOn = { get value() { return 0; }, set value(v) { /* held for the row */ } }; m.uniformsNeedUpdate = true; }
+        else if (!off && u.__bloomOn) { u.uBloomOn = u.__bloomOn; delete u.__bloomOn; m.uniformsNeedUpdate = true; }
+      }
+    };
+    const driftRow = ['no far flower drifts (?bloomfar=0)', () => driftHold(true), () => driftHold(false)];
     // (THE PHONE'S CUTS, render/farground.js PHONE_U, 30 Nov: each row asks its cut the other way from how the run started,
     //  ?far1layer=1 / ?can1=1 or not; under ?bench=foot (and ?bench=air for the canopy) both are compiled in for it)
     const PQ = new URLSearchParams(location.search), far1 = PQ.get('far1layer') === '1', can1 = PQ.get('can1') === '1';
@@ -808,6 +847,7 @@ export function attachBench(pc) {
     const airH = (() => { const m = /^air,(\d+)/.exec(MODE_B); const h = m ? +m[1] : 400; return Math.max(30, Math.min(1500, h)); })();
     const airSteps = [
       [AS + ', on foot', null, null],
+      ...SHARP0, ...TOUCHROWS,
       ...airAt(airH, 45, [
         ['no ground drawn', () => ground(false), () => ground(true)],
         ['ground one flat colour', () => B({ flat: 1 }), () => B({ flat: 0 })],
@@ -823,6 +863,7 @@ export function attachBench(pc) {
           async () => { try { (await import('../world/terrain.js')).UPLIST.on = true; } catch { /* none */ } }],
         T0.a2c,
         ['no shadows at all', () => B({ shadow: false }), () => B({ shadow: true })],
+        driftRow,
       ]),
       ...(airH < 1000 ? airAt(1000, 45, [T0.noFar, T0.imp]) : []),
       onFoot,
@@ -844,13 +885,19 @@ export function attachBench(pc) {
       async () => { const n = nearG(); if (n && n.setDense) { n.setDense(DENSE0); await nearLaid(); } }];
     const footSteps = [
       [AS, null, null],
+      ...SHARP0, ...TOUCHROWS,
       ...GRASS,
       denseRow,
+      driftRow,
       [AS, null, null],
       ['no small plants', () => show(/^pc-prop-(?!tall|far|under2)/, false), () => show(/^pc-prop-(?!tall|far|under2)/, true)],
       // (the flora lane's undergrowth with a body, package O, world/underkit.js: in a speed test the kits are always placed,
       //  shown only if the run started with ?under=1, and this row asks the other way; 'no small plants' leaves them alone)
-      [UNDER0 ? 'no undergrowth' : 'with the undergrowth', () => show(/^pc-prop-under2/, !UNDER0), () => show(/^pc-prop-under2/, UNDER0)],
+      //  (a run without ?under=1 places none, so 'as set' is the game: the row places them while it runs and takes them away
+      //  after, each time waiting for the outer cells to stand again; with ?under=1 the row hides them)
+      [UNDER0 ? 'no undergrowth' : 'with the undergrowth',
+        async () => { if (UNDER0) show(/^pc-prop-under2/, false); else { (await import('../world/floraplace.js')).setUnder2(true); const f = flora(); if (f && f.rebuildUnder2) { f.rebuildUnder2(); await standing(); } } },
+        async () => { if (UNDER0) show(/^pc-prop-under2/, true); else { (await import('../world/floraplace.js')).setUnder2(false); const f = flora(); if (f && f.rebuildUnder2) { f.rebuildUnder2(); await standing(); } } }],
       // (the outer undergrowth cells from their own placement cells, the flora lane's ?u2cells: the row asks the other way
       //  from how the run started; flora.setU2Cells lets every outer cell go and asks for it again, so each switch waits
       //  for the plants to be standing before the row is timed)

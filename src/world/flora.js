@@ -94,6 +94,15 @@ const NEARLEAF = typeof location !== 'undefined' && /[?&]nearleaf=1\b/.test(loca
 // trees were at 0, before the ground, so where a hill or a bank hides a tree its leaves were painted and then covered.
 // They are opaque and depth-tested, so the order of opaque geometry decides only what is shaded, never what is seen
 // (the same argument, and the same kind of saving, as the far trees' own 9). ?treeorder=0: drawn first, as before.
+// THE NEAR LEAVES AND THE BUSH (24 Nov, the look director on the near bush in u2cells-am02; all OFF until it passes them):
+// ?nearshade=1 -- a shaded leaf within 3 m of the eye takes the land's glaze instead of the near-black deep foliage
+//   shade, back to today by 5 m (materials.js PROP_VERT uNearShade): the trees and the bushes;
+// ?bushleaf=1 -- the bush's leaves at 0.65 of their size about their centres, with the sky between them (uLeafScale);
+// ?bushpaint=1 -- the bush takes the trees' storm step and their colour family (its biome's first kind with one), so it
+//   agrees with the trees in every weather and season.
+const NEARSHADE = (() => { try { const v = new URLSearchParams(location.search).get('nearshade'); return v === '1' ? 1 : v === '2' ? 2 : 0; } catch { return 0; } })();      // (1 the land's glaze, 2 a value floor with the leaf's own colour: materials.js)
+const BUSHLEAF = typeof location !== 'undefined' && /[?&]bushleaf=1\b/.test(location.search || '') ? 0.65 : 1;
+const BUSHPAINT = typeof location !== 'undefined' && /[?&]bushpaint=1\b/.test(location.search || '');
 const TREES_AFTER_GROUND = typeof location === 'undefined' || !/[?&]treeorder=0\b/.test(location.search || '');
 // ?leafgrow=1 (24 Nov, AN OPTION FOR THE OWNER, the look director's (C)): a thinned broadleaf's kept leaf grows at most
 // 1.15 times within 15 m of the eye (today up to 1.65 at 15 m on the phone's picture), back to today's by 25 m
@@ -239,6 +248,10 @@ const UNDER2_SHIFT = (() => {
 // ferns, bushes, flowers and boulders where those stand, 615-754 m away, past the 110 m reach, so none of them is drawn
 // near the eye in the oil look (and the obstacles, which read the right cells, are bushes and rocks one cannot see).
 // With it on, a cell reads its own (1 << shift) a side.
+// THE BOULDERS AS PAINTED STONE (the flora lane, `?stone=1`, OFF until the look director passes its pair): in the oil look a
+// biome's `oil.stone` (data/looks/earth.js: the mountains' warm grey and grey-violet) colours its undergrowth's boulders,
+// and a boulder stands a quarter of its height down in the ground (a flat stone a sixth), its foot hidden in the grass.
+const STONE = (() => { try { return new URLSearchParams(location.search).get('stone') === '1'; } catch { return false; } })();
 let U2SPAN = (() => { let on = true; try { const v = new URLSearchParams(location.search).get('u2cells'); on = v !== '0' && v !== 'false'; } catch { /* no address */ }
   return on && LOOK.oil ? 1 << UNDER2_SHIFT : 2; })();
 
@@ -330,7 +343,7 @@ export class Flora {
     const TALL = L.tall.map((sp) => (LOOK.oil ? Object.assign({}, sp, { oilLook: 1 }, sp.kit === 'broadleaf' || sp.kit === 'maple' || sp.kit === 'aspen' ? { leafy: 1, double: 1 } : null, sp.kit === 'roundmaple' || sp.kit === 'poplar' || sp.kit === 'oak' || sp.kit === 'birch' || sp.kit === 'willow' || sp.kit === 'sapling' ? { double: 1 } : null, sp.oil, PINES && sp.kit === 'spruce' ? { needleTop: 1 } : null) : sp));      // (?pines: the spruce's needles budgeted by bough, kits/spruce.js)
     this.tall = TALL;
     this.species = TALL.map((sp, i) => {
-      const mo = { needle: PINES && NEEDLE_KITS.has(sp.kit) ? NEEDLE_PX : 0, nearLeaf: NEARLEAF ? 1 : 0, leafGrow: LEAFGROW, stormLeaf: STORMLEAF, name: 'tall-' + sp.kit + i, barkA: sp.bark[0], barkB: sp.bark[1], leafA: sp.leaf[0], leafB: sp.leaf[1], leafC: sp.leaf[2], barkP: sp.barkP, leafP: sp.leafP, accent: sp.accent, oilDark: sp.dark || null, oilFam: sp.fam || null, oilKind: sp.snowy ? 1 : sp.bare ? 2 : 0, wind: sp.wind == null ? 0.03 : sp.wind, doubleSide: !!sp.double, phys: sp.kit === 'vine' ? null : 'lite', branch: BRANCHY.has(sp.kit), stiff: sp.kit === 'kelp' ? 0.1 : 1, plantHeight: (FAR_DIMS[sp.kit] || [0, 10])[1], gem: sp.kit === 'crystal',
+      const mo = { needle: PINES && NEEDLE_KITS.has(sp.kit) ? NEEDLE_PX : 0, nearLeaf: NEARLEAF ? 1 : 0, leafGrow: LEAFGROW, stormLeaf: STORMLEAF, nearShade: NEARSHADE, name: 'tall-' + sp.kit + i, barkA: sp.bark[0], barkB: sp.bark[1], leafA: sp.leaf[0], leafB: sp.leaf[1], leafC: sp.leaf[2], barkP: sp.barkP, leafP: sp.leafP, accent: sp.accent, oilDark: sp.dark || null, oilFam: sp.fam || null, oilKind: sp.snowy ? 1 : sp.bare ? 2 : 0, wind: sp.wind == null ? 0.03 : sp.wind, doubleSide: !!sp.double, phys: sp.kit === 'vine' ? null : 'lite', branch: BRANCHY.has(sp.kit), stiff: sp.kit === 'kelp' ? 0.1 : 1, plantHeight: (FAR_DIMS[sp.kit] || [0, 10])[1], gem: sp.kit === 'crystal',
         // (the last fixes: a spire parts round an eye inside it; its girth at the foot, height and lean, florakit.js spireGeometry)
         hollow: sp.kit === 'spire' ? (sp.slim ? [1.3, 10.5, 0.3] : [2.0, 12, 0]) : null };
       const mat = makePropMaterial(bodyUniforms, mo);
@@ -510,13 +523,14 @@ export class Flora {
     }
   }
 
-  _underMats(U, tag) {
+  _underMats(U, tag, fam) {
     const bodyUniforms = this.bodyUniforms, sh = U.shard || U.rock;
     return {
       under: makePropMaterial(bodyUniforms, { name: 'under' + tag, leafA: U.leaf[0], leafB: U.leaf[1], leafC: U.leaf[2], accent: U.accent, wind: 0.07, doubleSide: true, phys: 'full', stiff: 0, plantHeight: 0.5 }),
       // near grass: the same washes, each blade bent about its own root
       patch: makePropMaterial(bodyUniforms, { name: 'patch' + tag, leafA: U.leaf[1], leafB: U.leaf[2], leafC: U.leaf[2].map((x) => x - (x - x * x) * 0.6), accent: U.accent, wind: 0.07, doubleSide: true, phys: 'full', stiff: 0, plantHeight: 0.5, bladeRoot: true }),
-      bush: makePropMaterial(bodyUniforms, { name: 'bush' + tag, doubleSide: LOOK.oil, leafA: U.bush[0], leafB: U.bush[1], leafC: U.bush[2], leafP: [0.85, 0.3, 1.0, 0.25], wind: 0.04, phys: 'lite', stiff: FLORA_PHYS.bush.stiffness, plantHeight: FLORA_PHYS.bush.height }),
+      bush: makePropMaterial(bodyUniforms, { name: 'bush' + tag, doubleSide: LOOK.oil, nearShade: NEARSHADE, leafScale: LOOK.oil ? BUSHLEAF : 1,
+        ...(LOOK.oil && BUSHPAINT ? { stormLeaf: STORMLEAF, oilFam: fam || null } : {}), leafA: U.bush[0], leafB: U.bush[1], leafC: U.bush[2], leafP: [0.85, 0.3, 1.0, 0.25], wind: 0.04, phys: 'lite', stiff: FLORA_PHYS.bush.stiffness, plantHeight: FLORA_PHYS.bush.height }),
       rock: makePropMaterial(bodyUniforms, { name: 'rock' + tag, barkA: U.rock[0], barkB: U.rock[1], wind: 0 }),
       shard: makePropMaterial(bodyUniforms, { name: 'shard' + tag, barkA: sh[0], barkB: sh[1], wind: 0, gem: !!U.shard }),
     };
@@ -526,15 +540,19 @@ export class Flora {
     // (the oil look may give a biome's undergrowth its own colours: the biome's oil.under, laid over its washes)
     if (!m) {
       const b = this.S.biomes[bi];
-      const U = Object.assign({}, this.U, b.under, LOOK.oil && b.oil ? b.oil.under : null);
-      m = this._underMats(U, '-' + bi); this.pal.set(bi, m);
+      const U = Object.assign({}, this.U, b.under, LOOK.oil && b.oil ? b.oil.under : null, STONE && LOOK.oil && b.oil && b.oil.stone ? { rock: b.oil.stone } : null);
+      // (?bushpaint: the bush takes the colour family of its biome's first kind of tree that has one, the maple's reds in
+      //  the autumn wood; like the trees' it is an autumn colour and rides the season, below)
+      const famSp = LOOK.oil && BUSHPAINT ? (b.tall || []).map((k) => this.tall && this.tall[k]).find((sp) => sp && sp.fam) : null;
+      const fam = famSp ? famSp.fam : null;
+      m = this._underMats(U, '-' + bi, fam); this.pal.set(bi, m);
       // A BIOME MAKES ITS OWN UNDERGROWTH MATERIALS, here and lazily, and they are not the ones the constructor
       // registered: without this the trees of a wood turned from summer to autumn and THE FLOOR BENEATH THEM DID
       // NOT. (Found by reading, after a still showed a green floor under a gold wood and it was put down to grass.)
       if (LOOK.oil && this._turn) {
         const add = [];
         if (U.leafSum || U.leafAut) add.push({ mat: m.under, sum: U.leafSum || U.leaf, aut: U.leafAut || U.leaf });
-        if (m.bush && (U.bushSum || U.bushAut)) add.push({ mat: m.bush, sum: U.bushSum || U.bush, aut: U.bushAut || U.bush });
+        if (m.bush && (U.bushSum || U.bushAut)) add.push({ mat: m.bush, sum: U.bushSum || U.bush, aut: U.bushAut || U.bush, famW: fam ? (fam[3] == null ? 1 : fam[3]) : 0 });
         if (add.length) { for (const q of add) this._turn.push(q); const t = this._seasonAt; this._seasonAt = -1; this.setSeason(t < 0 ? SEASON.t : t); }
       }
     }
@@ -960,10 +978,14 @@ export class Flora {
       const mesh = this._instanced(chunk, geo, mat, list.length, lod, false);
       const im = mesh.instanceMatrix.array, ia = mesh.userData.inst.array;
       let x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9;
+      const sink = STONE && LOOK.oil && list === lists.rock;      // (?stone: a boulder's foot in the ground)
+      // (?stone: and its paint, materials.js PROP_FRAG's boulder branch under PC_STONE, on the boulders' material only)
+      if (sink && mat.defines && !mat.defines.PC_STONE) { mat.defines.PC_STONE = 1; mat.needsUpdate = true; }
       for (let a = 0; a < list.length; a++) {
         const o = list[a] * INST_STRIDE;
         _p.set(d[o], d[o + 1], d[o + 2]);
         _up.copy(_p).normalize();
+        if (sink) _p.addScaledVector(_up, -(d[o + 5] === U_STONE ? 0.045 : 0.12) * d[o + 3]);
         _q.setFromUnitVectors(_Y, _up);
         _q2.setFromEuler(_e.set(d[o + 11] * Math.cos(d[o + 4] * 3.0), d[o + 4], d[o + 11] * Math.sin(d[o + 4] * 3.0), 'YXZ'));
         _q.multiply(_q2);
@@ -1136,6 +1158,11 @@ export class Flora {
     const span = on && LOOK.oil ? 1 << UNDER2_SHIFT : 2;
     if (span === U2SPAN) return;
     U2SPAN = span;
+    this.rebuildUnder2();
+  }
+  // (the speed test: every outer undergrowth cell let go and asked for again, as setU2Cells does; also after the flora
+  //  lane's undergrowth with a body is placed or taken away for its row, world/floraplace.js setUnder2)
+  rebuildUnder2() {
     for (const ch of this.under2Chunks.values()) {
       if (ch.queued) { const qi = this.queue.indexOf(ch); if (qi >= 0) this.queue.splice(qi, 1); ch.queued = false; }
       this._disposeChunk(ch);
@@ -1144,6 +1171,16 @@ export class Flora {
   }
   setCrownMass(on) { const m = this.mats && this.mats.imp; if (!m) return null; const was = !!m.defines.PC_MASS; if (on) m.defines.PC_MASS = 1; else delete m.defines.PC_MASS; m.needsUpdate = true; return was; }
   get crownMass() { const m = this.mats && this.mats.imp; return !!(m && m.defines.PC_MASS); }
+  // Crown mass's paint once a crown in the vertex shader (render/impostor.js MASSV; ?imppaint=0 once a pixel), for the
+  // speed test's row: the same picture either way, only the cost differs.
+  setMassV(on) { const m = this.mats && this.mats.imp; if (!m) return null; const was = !!m.defines.PC_MASS_V; if (on) m.defines.PC_MASS_V = 1; else delete m.defines.PC_MASS_V; m.needsUpdate = true; return was; }
+  get massV() { const m = this.mats && this.mats.imp; return !!(m && m.defines.PC_MASS_V); }
+  // And its three tones once a crown (render/impostor.js MASST; ?imppaint=1 without them), for the speed test's row.
+  setMassT(on) { const m = this.mats && this.mats.imp; if (!m) return null; const was = !!m.defines.PC_MASS_T; if (on) m.defines.PC_MASS_T = 1; else delete m.defines.PC_MASS_T; m.needsUpdate = true; return was; }
+  get massT() { const m = this.mats && this.mats.imp; return !!(m && m.defines.PC_MASS_T); }
+  // And the crowns under 7 px likewise (render/impostor.js MASSO, ?imptone=1), for judging and the speed test.
+  setMassO(on) { const m = this.mats && this.mats.imp; if (!m) return null; const was = !!m.defines.PC_MASS_O; if (on) m.defines.PC_MASS_O = 1; else delete m.defines.PC_MASS_O; m.needsUpdate = true; return was; }
+  get massO() { const m = this.mats && this.mats.imp; return !!(m && m.defines.PC_MASS_O); }
   // The far crowns' shadows on the ground from the air (render/shadow.js FAR_SHADOW, ?farshadow=1), for the speed test's
   // row: on or off while the game runs (the shadow square, the casters' list at the next update, the twin's whole crown).
   setFarShadow(on) { const was = FAR_SHADOW.on; FAR_SHADOW.on = !!on; return was; }

@@ -31,8 +31,10 @@ export const MODE = { oil: false, powers: false, calm: false, beasts: 0, water: 
 //   ?lakes=1       lake beds in the basins the field fills          ?ponds=1    ponds in flat glades
 //   ?puddles=1     puddles that come with rain and dry after it     ?swell=1    streams that rise after rain
 //   ?falls=1       waterfalls where rivers meet cliffs              ?fjord=1    fjords at high river mouths
-//   ?wpaint=1      the water's new strokes (0, THE DEFAULT for v39.2: v37's;  ?wakes=2    ring waves per pixel (1: v37's)
-//                  2: and its new colour, under review)
+//   ?wpaint=1      the water's new strokes on rivers, ponds and lakes (the default on this branch; 0: v37's;  ?wakes=2  ring
+//                  2: and its new colour, under review)                                       waves per pixel (1: v37's)
+//   ?wsea=0        the same for the sea and the water at its level (0: v37's, the default; without it, as ?wpaint= says
+//                  when that is given: ?wpaint=0 is v37's water everywhere, ?wpaint=2 the new paint everywhere)
 //   ?splash=1      splashes going in, from footsteps, from a low flight
 //   ?runoff=1      the water that comes and goes with the rain: runnels that run in a storm and dry after it, streams and
 //                  ponds that rise and fall back (needs ?rivers=tree: the runnels come from the flow tree; world/waterstate.js)
@@ -50,11 +52,13 @@ export const MODE = { oil: false, powers: false, calm: false, beasts: 0, water: 
 // builds nothing on a world without a wood), so only Earth changes. To turn them off: ?rivers=old ?lakes=0 ?ponds=0
 // ?puddles=0 ?fjord=0 ?falls=0 -- all six together are the oil look's ground water as it was. The FALLS are on too (the look
 // director passed them with the water's paint's curtain fix, 24 Nov: they ship with water-paint, never before it). The
-// watercolour game (no ?look=oil): every part of the ground off, exactly as it was. The water's paint (`wpaint`) stays v37's
-// (0) until the sea from the air passes the look director; the player's (`wakes`, `splash`) are the paint lane's (above).
+// watercolour game (no ?look=oil): every part of the ground off, exactly as it was. The water's paint: the new strokes on
+// rivers and ponds (`wpaint` 1; the look director passed the split, 24 Nov, for the release after v39.3, on condition that
+// lakes wider than about 150 m stay v37's like the sea), v37's on the sea (`wsea` 0) until the sea from the air passes;
+// the player's (`wakes`, `splash`) are the paint lane's (above).
 // (the object as it stands before waterFromSearch is asked -- a test, a module read on its own -- is the game with no water
 //  part; the game and the gallery ask waterFromSearch before anything is made, and with ?look=oil it sets the defaults)
-MODE.water = { on: false, rivers: 0, lakes: 0, ponds: 0, puddles: 0, swell: 0, falls: 0, fjord: 0, wpaint: 0, wakes: 1, splash: 0, runoff: 0, bends: 1, mount: 0, farwater: 0, wcut: 0, benchw: 0, seaonce: 1 };
+MODE.water = { on: false, rivers: 0, lakes: 0, ponds: 0, puddles: 0, swell: 0, falls: 0, fjord: 0, wpaint: 1, wsea: 0, wakes: 1, splash: 0, runoff: 0, bends: 1, mount: 0, farwater: 0, fwgold: 0, wcut: 0, benchw: 0, seaonce: 1 };
 export function waterFromSearch(search) {
   const W = MODE.water;
   let q;
@@ -64,20 +68,25 @@ export function waterFromSearch(search) {
   W.rivers = rv === 'tree' ? 1 : rv === 'old' || rv === '0' ? 0 : d;
   W.lakes = n('lakes', d); W.ponds = n('ponds', d); W.puddles = n('puddles', d); W.swell = n('swell', 0);
   W.falls = n('falls', d); W.fjord = n('fjord', d);
-  W.wpaint = n('wpaint', 0);      // (the coordinator, 24 Nov 12:40: v37's strokes stay the default for v39.2 -- the look director
-                                  //  found the sea from the air a blocky checker with ?wpaint=1 and 2; ?wpaint=1 for the new strokes)
+  // (24 Nov: the look director found the open sea from the air a checker of blocks at ?wpaint=1, and passed the strokes on rivers
+  //  and ponds; the coordinator: the strokes the default there, the sea on v37's until its own fix passes)
+  W.wpaint = n('wpaint', 1);
+  W.wsea = q.has('wsea') ? n('wsea', 0) : q.has('wpaint') ? W.wpaint : 0;
   W.wakes = n('wakes', 1); W.splash = n('splash', 0); W.runoff = n('runoff', 0); W.bends = n('bends', 1); W.mount = n('mount', 0);
   // (the far view's water line: the rivers drawn into the far ground as a line from the signed distance to their centre, so
   //  that from 1 km up a river narrower than the ground's vertices lie apart still reads; a paint switch, it changes no
   //  ground. On by default in the oil look since the look director passed it, 24 Nov 18:22; ?farwater=0 the opt-out)
   W.farwater = n('farwater', d);
-  // (the speed test's water table, ?bench=water: the far water line's data packed and its paint compiled in whatever the
-  //  switch says, behind one uniform, so the table can ask it either way from how the run started; core/bench.js)
-  W.farwaterBench = q.get('bench') === 'water' ? 1 : 0;
+  // (the golden hour in the far water line, ?fwgold=1: the line takes the water's own gold toward a low sun, so the line and
+  //  the lake beside it turn gold together; render/farground.js. Off until the look director has seen it)
+  W.fwgold = n('fwgold', 0);
   // (THE WATER'S CUTS, ?wcut=1 with the oil look (the coordinator, 24 Nov 21:36: the owner's phone found the water the second
   //  largest cost, 5.3 ms at the brook's bank and at least 4.2 ms from 400 m): the water program's work cut where it shows
   //  nothing or nearly nothing -- render/materials.js WCUT. 0, the default: v37's water program to the letter)
   W.wcut = n('wcut', 0);
+  // (the speed test's water table, ?bench=water: the far water line's data packed and its paint compiled in whatever the
+  //  switch says, behind one uniform, so the table can ask it either way from how the run started; core/bench.js)
+  W.farwaterBench = q.get('bench') === 'water' ? 1 : 0;
   // (THE SEA READ ONCE, the coordinator 30 Nov: E-W2 found the water's programs reading the sea map again at every call,
   //  PHYSICS read it once with the same sums, so it is on in every water material, in either look; ?seaonce=0 the old way)
   W.seaonce = n('seaonce', 1);

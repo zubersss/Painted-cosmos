@@ -383,3 +383,103 @@ the owner first. Not started.
   step: the leaves' and the impostors' own light), stay as bright as in fair weather, the red crowns glowing under a
   storm sky; (2) the river and the lake stay the palest thing under a storm (the water's mirror and wash, W3/E). Both
   to be asked of their lanes: under uStorm the crowns a level down (A1, A2), the water toward the storm's grey (W3).
+
+## State at 17:56, 24 Nov
+
+- Passed for v39.4: C's mountains (farview up to c1c8eaa; flip d4cab64), A1's crown mass + weighted stands + bark at
+  30 px, look-director up to e2b9c14 (water gold, storm light). Passed for v39.5: C's alpine smudge clamp (farview
+  6cf9c7a) with B's no-flower-in-snow line (design-flora dd86fb3, cherry-pick alone).
+- For the owner's phone check (not mine to decide): A2's ?leafgrow=1 (smaller near leaves 6-12 m, sky between).
+- Waiting on: B's phone pair (tuft, comb, round patch → defaults if passed; the pool waits for C's per-dab drift
+  channel with ?bloomfar); A1's far spruce by limb and the 1 km darks re-measure; W3's on-foot river pair (with the
+  golden-hour wash eased) and the storm water; E-W2's full sea sheet after W3's pointed ends; E's far water line
+  tone; C's far rock speckle against v37 and the snowy ridges in fewer patches; A2's ?stormleaf; A1's storm crowns.
+- My open lane: the light's design (a dark frame round a bright warm middle distance). Not started.
+
+## State at 18:25, 24 Nov
+
+- v39.3 is live (pull request 46). look-director has merged look-proto 87053ed (743edca; one conflict in WATER_FRAG,
+  both blocks kept: the golden hour in the water's mirror, then W3's PC_WPAINT sky copy). Suites 328 / 124 / 449.
+  SMOKE-RENDERED after the merge (autumn stream 16.8 with wx=storm, and 1 km noon): both compile, no problems
+  reported, the storm light and the air from the air as before.
+- Passed today, not yet in a release: A1's far spruce D (the near-tree bake with the crown floored at V 0.24, with
+  ?pines), E's far water line (design-water e01eea8, ?farwater: the lake's own colour by the angle), C's far rock
+  speckle (farview 3620305), C's alpine smudge clamp 6cf9c7a with B's dd86fb3, D's gust ground step (W3.12c), B's
+  tuft and comb (defaults; the patch opt-in until its clean phone pair).
+- THE 1 KM DARKS, honest state: with crown mass, the weighted stands, the far spruce and ?airdark, the land at 1 km
+  has 0.02 per cent under V 0.3, 0.75 under 0.35, 4.4 under 0.4 (A1's count). The references themselves go "bluer and
+  paler toward the horizon", so the audit's 8 per cent under 0.3 at 1 km was probably too strict; the next step, if
+  wanted, is ?airdark deeper at the darkest (0.6 to about 0.45, still only from 500 m up) with a still pair at 1 km,
+  and judging by eye whether the far conifers then read as dark blue-green cones.
+- Open questions for the coordinator: B's report that d4cab64 (the ?rockfield flip) carries an index slip in
+  patchgen.js that paints every FV6 flower dab violet near the eye: C to confirm whether the default picture is
+  touched before v39.4.
+
+## State at 19:35, 24 Nov
+
+- v39.4 in its gate (C's mountains to cc354f3, D's weather + W1's clouds, look-director e2b9c14: storm light and water
+  gold, A1's stands and bark, B's tuft and comb). The d4cab64 index slip CHECKED by me in the code: only with
+  ?bloomfar=1 (patchgen.js:156 makes the buffer only then), the default untouched; fixed in farview 5221c6e.
+- v39.5 assembled by the coordinator (local): trees-far 3e46836 (far spruce D, far storm crowns at half), trees-near
+  8633bef (storm crowns at half, tied to ?stormlight), design-flora d3e47d0 (patch and poppy centre), design-water
+  fd868b1 (far water line in the lake's own colour), farview 5221c6e (smudge clamp, speckle, snow paint, whole beds,
+  noon cool lean, the slip fix). All passed by me with stills opened.
+- v39.6 plan: W3's river paint as default (after cutting its cost to about +30 per cent at a bank, and the phone's
+  water rows), with E-W2's sea fixes. A1's far crown shadows (?farshadow, with C's canopy hook: my choice) wait for a
+  phone bench number or a cached map. C's noon lit plane split (my ruling: two lit values by the face's angle to the
+  sun, lit rock S 0.12-0.16).
+- For the owner's phone check: A2's ?leafgrow=1; the water rows; ?farshadow's bench row.
+- My open lane: the light's design (a dark frame round a bright warm middle distance). Not started.
+
+## State at 20:40, 24 Nov
+
+- v39.5 is LIVE (pull request 48). look-director merged look-proto 1cb697c (ee63814): src/ is now IDENTICAL to
+  look-proto, so every light change of mine is live (night key, one shade and quiet darks, one light, air from the
+  air, golden-hour sky, summer canopy and tree variety, the air's top, skylimb, olive darks, airdark, water gold,
+  storm light). Suites 328 / 127 / 449.
+- Settled with C this evening: the noon lit plane keeps a two-value split only (no colour); front-lit grey rock at
+  noon is accepted. Far shadows: C's hook level to 0.40; default after the owner's bench row (running now).
+- Waiting: W3's river paint with its cost cut (v39.6) and the per-stroke direction (the banding at bending reaches);
+  E-W2's sea sheet; B's FV6 pools at half strength; C's glades from the air; A2's ?leafgrow for the owner.
+- My open lane: the light's design. Not started.
+
+## State at 22:50, 24 Nov
+
+- The owner's phone tables (v39.5): 60 held at the phone's own size (56 on foot). The room goes to a sharper picture
+  (about 1.25x each way, dynres guarding). Rule R3.9 added (look thresholds in pixels scale with the lines; anti-grain
+  floors stay in real pixels); A1 is converting its crown thresholds. Checked: the strokes themselves are sized as a
+  share of the picture's height, so a sharper picture or a dynres step only makes them crisper.
+- Passed tonight for v39.6: B's flower drifts (?bloomfar on), B's ?u2cells (a correctness fix), A1's ?impminpx=4 and
+  far shadows on the look (both wait for their phone rows), E's ?wcut=1 (if the phone shows a saving), C's glades at
+  1.12 (count-neutral), C's noon lit split inside ?rockfield, W3's storm river.
+- HELD: W3's river default, ONLY for the game's first view at the golden hour (the sun path so broad the near reach
+  reads as cream sand; fan wedges mid-reach): W3 narrows the path to about a third of the width. The sea (?wsea) stays
+  v37 until the overlapping rows and the white bits are fixed (E-W2 and W3).
+- My open lane: the light's design. Not started.
+
+## State at 23:25, 24 Nov
+
+- R3.9 AMENDED (88eb8ce) after the coordinator's review: look thresholds are in real pixels of the DEVICE'S OWN
+  full-quality picture (dynres at 1), not of a 480-line one, so the desktop keeps its finer far crowns. The coordinator
+  reverted A1's f8989353 (the 480 anchor) in v39.6; the amended anchor goes into v39.7.
+- A1's far-crown paint cut (trees-far aedfc01, 44d0a96, 711ba48): PASS for the look (sheet opened: 150 m, 400 m and on
+  foot the same; 0 to 2 px). NOT to be taken as it stands: trees-far still carries f898935 (the 480 anchor) and the
+  cut's 7 to 30 px gates sit on it. A1 moves it onto the device's lines; proofs asked: 0 px against v39.5 at 1024x480
+  AND 1920x1080, and one dynres step holding the crowns' state. Keep or drop: the phone's bench rows massV, massT.
+- C's glades ON at 1.12 (farview 31c3577): PASS, record opened (150 m noon and the landing on foot). Seen on the way and
+  taken by C: the floor between the trees from the air is a bright lime (the wood recipe's grassLight wash); C makes a
+  pair with it a step deeper and less acid, the glades unchanged.
+- MY LANE, THE LIGHT'S DESIGN, step 1 BUILT, NOT YET SEEN (de85f54, OFF by default, ?midlight=1): the lit middle
+  distance on foot (below). Stills rendering.
+
+### The lit middle distance (?midlight, chunks.js pcAtmosV, OIL.uLookS.y z w)
+
+- WHY (measured in audit 2's stills, green wood on foot): the middle distance (the wood 60 to 200 m off) stood at
+  V 0.43 to 0.49, no lighter than the lit floor in front of it (V 0.44 at 16.8, 0.60 at noon); grey at noon (S 0.03 to
+  0.09), khaki at 16.8 (hue 44, S 0.38). The references are built the other way: a dark frame of shade round a bright,
+  warm, misty middle distance.
+- WHAT: on foot only (1 - uLookN.w; from the air L5 has its own split), by day in fair weather, the far air takes the
+  light's own colour toward the sun (pcOilSunC: pale gold at a golden hour) and the sky's air away from it, at a
+  lightness of 0.74 away and 0.88 toward (uLookS.z, w): a step over the near shade. Only the air's COLOUR moves, so a
+  far thing keeps the same share of its own paint and its detail steps keep their size; no edge moves.
+- Cost: one branch on a uniform and a few mixes in the air function, per pixel of air-touched paint. No texture read.
