@@ -21,7 +21,7 @@ v39.6 is the first release after the ground came back on the owner's phone. It a
 - Rows for the trees lane and the flora lane.
 
 ## On the owner's phone (Adreno)
-- The guard ahead now also leaves out the far flower drifts (PC_BLOOMF) along with the canopy and the rock faces. So the phone's ground stays the size that linked.
+- The guard ahead leaves out the far flower drifts (PC_BLOOMF) along with the painted canopy, as cheaper settings until the phone's speed table prices them. The rock faces stay in (v39.5.5).
 - `?canopy=` or `?rockfield=` in the address hands the choice back to the guard after a refusal, as before.
 
 ## Held back for v39.7
@@ -29,7 +29,8 @@ v39.6 is the first release after the ground came back on the owner's phone. It a
 - The far crowns' pixel thresholds in 480-line units (trees-far f898935), reverted here as the look director asked.
 
 ## Checks
-- The suites pass on the head: 328 game tests, 133 world tests, 449 physics tests.
+- Carried onto v39.5.7 (the speed release's switches and rows, the read-once sea map). Against v39.6's own earlier stills, 0 pixels over 2/255 on foot and at the high river frame. The ground program compiles as WebGL 2 in four forms: default 15,784; the foot test's cuts 15,815; ?sunonce 15,492; all three 15,523.
+- The suites pass on the head: 328 game tests, 133 world tests, 452 physics tests.
 - Watercolour against v39.5.3: 0 pixels over 2/255.
 - Oil with the same switches off against v39.5.3: 0 pixels.
 - The defaults opened on foot and from the high river frame: the meadow's plants and the far drifts as passed.
