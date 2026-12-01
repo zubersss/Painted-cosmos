@@ -6,14 +6,14 @@ import * as THREE from 'three';
 // THE GROUND SEEN FROM THE AIR (group C, the far view): the canopy painted into the ground. Its shader text, its uniforms
 // and its switch (?canopy=) live in render/farground.js; the hooks in the ground's shaders are all inside #ifdef PC_CANOPY, which is set
 // only in the oil look with the switch on.
-import { CANOPY, CANOPY_DEBUG, CANOPY_FARSHADOW, FAR1_IN, CAN1_IN, PHONE_U, CANOPY_DAB, CANOPY_FLOOR, CANOPY_VERT_DECL, CANOPY_VERT_MAIN, CANOPY_FRAG, canopyUniforms, GROUND_SEASON, SEASON_VERT, SEASON_VERT_MAIN, SEASON_FRAG, seasonUniforms, ROCKFIELD, ROCK_FRAG, rockUniforms, ROCK_DEBUG, BLOOM_FAR, BLOOM_VERT_DECL, BLOOM_VERT_MAIN, BLOOM_FRAG, bloomUniforms, FARWATER_VERT_DECL, FARWATER_VERT_MAIN, FARWATER_FRAG, CANOPY_BENCH } from './farground.js';
+import { CANOPY, CANOPY_DEBUG, CANOPY_FARSHADOW, FAR1_IN, CAN1_IN, PHONE_U, CANOPY_DAB, CANOPY_FLOOR, CANOPY_VERT_DECL, CANOPY_VERT_MAIN, CANOPY_FRAG, canopyUniforms, GROUND_SEASON, SEASON_VERT, SEASON_VERT_MAIN, SEASON_FRAG, seasonUniforms, ROCKFIELD, ROCK_FRAG, rockUniforms, ROCK_DEBUG, BLOOM_VERT_DECL, BLOOM_VERT_MAIN, BLOOM_FRAG, bloomUniforms, FARWATER_VERT_DECL, FARWATER_VERT_MAIN, FARWATER_FRAG, CANOPY_BENCH, bloomFar, FARWATER_U } from './farground.js';
 import { G, PHYS, PHYSW, PREV, OIL, LOOK, BURNPAINT, register, ensureGlobals, makeBodyUniforms } from './shared.js';
 import { MODE } from '../data/mode.js';
 import { FLORA_GLSL } from '../physics/flora.glsl.js';
 import { WATER_GLSL } from '../physics/water.js';
 import { VERT_PARS, VERT_END, FRAG_PARS, FOG_BANK, PAINT, AIR_FN } from './chunks.js';
 import { SPRAY_GLSL } from './dabtex.js';
-import { WATERCHUNK_GLSL, WPAINT, wpaintOn, benchWPaint, wakesOn, WAKE_U } from './waterchunk.js';      // (the water's new paint, ?wpaint=2, and the player's rings, ?wakes=2: lanes W3, W4)
+import { WATERCHUNK_GLSL, WPAINT, wpaintOn, benchWPaint, wakesOn, WAKE_U, WATER_MATS } from './waterchunk.js';      // (the water's new paint, ?wpaint=2, and the player's rings, ?wakes=2: lanes W3, W4)
 import { WAKE2_GLSL } from '../physics/water.js';
 
 // THE LOOK AT THREE HUNDRED YARDS (the owner, 2026-11-22: "better lighting ... i want things to look high quality and
@@ -544,12 +544,10 @@ vec3 pcGroundPaint(vec3 c, vec3 leaf, float fk, vec3 rnd, float snowC, float lvl
     if (uRockDbg > 1.5 && uRockDbg < 3.5) { float uq = dot(normalize(vNL), normalize(vBody)); vec3 nF = normalize(cross(gBdx, gBdy)); float uf = abs(dot(nF, normalize(vBody))); float q = uRockDbg > 2.5 ? uf : uq; return q < 0.3 ? vec3(0.5, 0.0, 0.0) : q < 0.5 ? vec3(1.0, 0.1, 0.1) : q < 0.64 ? vec3(1.0, 0.6, 0.1) : q < 0.8 ? vec3(1.0, 1.0, 0.2) : q < 0.86 ? vec3(0.2, 0.9, 0.2) : vec3(0.3); }
     if (gFaceOn > 0.5) return (gFaceD > 0.5 ? (gCliff > 0.5 ? vec3(1.0, 0.15, 0.1) : vec3(1.0, 0.7, 0.1)) : (gCliff > 0.5 ? vec3(0.1, 0.25, 1.0) : vec3(0.1, 0.9, 1.0))) * (0.55 + 0.45 * rnd.x);
   #endif
-  #ifdef PC_CANOPY
-    // (a dab of the painted canopy: the crown's own wash in the crown's own light, one flat colour, render/farground.js)
-    if (gCan > 0.5) return pcTone(pcDabTint(gCanC, rnd, gCanLf), gCanL);
-  #endif
+  // (a dab of the painted canopy: the crown's own wash in the crown's own light, one flat colour, render/farground.js;
+  // laid below with the flowers', ONE TINT AND ONE TONE)
   #ifdef PC_BLOOMF
-    if (gBloom > 0.5) return pcTone(pcDabTint(gBloomC, rnd, 0.2), lvl);      // (a flower of a drift, whole, in its own light: render/farground.js)
+    float lvB = lvl;      // (a flower of a drift, whole, in its own light: render/farground.js; laid below, ONE TINT AND ONE TONE)
   #endif
   float f = step(1.0 - fk, fract(rnd.z * 13.7));
   // (bare ground and grass, where no leaf has fallen: a dab is the ground's colour or one of its two neighbouring
@@ -572,22 +570,40 @@ vec3 pcGroundPaint(vec3 c, vec3 leaf, float fk, vec3 rnd, float snowC, float lvl
     // paint the brightest lit snow ran as a smooth ramp, a fifth of its steps 0.005 to 0.03 of lightness, faintly a glow;
     // the look director by R3.7: light in steps with clean edges, white laid in flat touches)
     lvl += (floor(fract(rnd.x * 7.3) * 3.0) - 1.0) * 0.22 * snW;
-    vec3 k = pcDabTint(mix(cg, leaf, f), mix(rnd, vec3(0.5), max(0.5 * gRock, snW)), f);
+    vec3 dC = mix(cg, leaf, f), dR = mix(rnd, vec3(0.5), max(0.5 * gRock, snW));
   #else
   lvl -= (1.0 - f) * step(0.58, fract(rnd.x * 11.1)) * 0.9 * step(1.5, lvl);
-  vec3 k = pcDabTint(mix(cg, leaf, f), rnd, f);
+  vec3 dC = mix(cg, leaf, f), dR = rnd;
   #endif
-  k = mix(pcWetWash(k, 1.0 - snowC), mix(vec3(0.94, 0.955, 1.0), vec3(0.86, 0.90, 1.0), rnd.x * 0.6), snowC);
-  #ifdef PC_ROCKF
-    // (the land's snow laid in two flat paints, white or a pale blue by the dab's number: the wash under it drifts a little
-    // from point to point, and dab to dab that drift was the smooth ramp the look director measured on the lit snow)
-    k = mix(k, step(0.6, fract(rnd.x * 3.7)) > 0.5 ? vec3(0.88, 0.91, 1.0) : vec3(0.95, 0.96, 1.0), snW);
-    k = mix(pcRockTemp(k), k, snowC);       // (a rock face warm in its lit plane, cool violet in its shade: render/farground.js)
+  float dL = f;
+  // (ONE TINT AND ONE TONE: a flower's dab of a drift takes this tint and this tone with its own colour, number and level,
+  // and nothing else of the ground's. Written as its own early return it was a second copy of both at each of the three
+  // places the ground's paint is written into the program: 2,342 of the drifts' 2,389 instructions, MEASURED with
+  // tools/shadercount on r2; the owner's phone refused the ground at 19.2k. The same arithmetic, the same picture.)
+  #ifdef PC_BLOOMF
+    bool flw = gBloom > 0.5;
+    if (flw) { dC = gBloomC; dR = rnd; dL = 0.2; lvl = lvB; }
+  #else
+    bool flw = false;
   #endif
+  #ifdef PC_CANOPY
+    if (gCan > 0.5) { dC = gCanC; dR = rnd; dL = gCanLf; lvl = gCanL; flw = true; }      // (the crown's, first as it was: no flower stands under a crown)
+  #endif
+  vec3 k = pcDabTint(dC, dR, dL);
+  if (!flw) {
+    k = mix(pcWetWash(k, 1.0 - snowC), mix(vec3(0.94, 0.955, 1.0), vec3(0.86, 0.90, 1.0), rnd.x * 0.6), snowC);
+    #ifdef PC_ROCKF
+      // (the land's snow laid in two flat paints, white or a pale blue by the dab's number: the wash under it drifts a little
+      // from point to point, and dab to dab that drift was the smooth ramp the look director measured on the lit snow)
+      k = mix(k, step(0.6, fract(rnd.x * 3.7)) > 0.5 ? vec3(0.88, 0.91, 1.0) : vec3(0.95, 0.96, 1.0), snW);
+      k = mix(pcRockTemp(k), k, snowC);       // (a rock face warm in its lit plane, cool violet in its shade: render/farground.js)
+    #endif
+  }
   // (GRASS in the shade is a deep green, its own colour laid heavier with half the cool key over it, as a leaf's shade
   // is; under the key whole a shaded meadow was a violet-brown floor: the owner's references of 2026-11-16 have the
   // shade on grass blue-green. Only where the stroke's wash is green; earth, litter, rock and snow shade as they did.)
   vec3 tn = pcTone(k, lvl);
+  if (flw) return tn;
   float grn = smoothstep(0.02, 0.10, k.g - max(k.r, k.b)) * (1.0 - snowC);
   if (grn > 0.0) tn = mix(tn, mix(pcShadeLeaf(k), tn, smoothstep(1.2, 2.0, lvl)), grn);
   #ifdef PC_FIRE
@@ -1280,7 +1296,7 @@ void main() {
 // between visits), and the console (and ?glerr=1, on the page itself) says which part went and the driver's own words.
 // ?groundfail=farwater|rock|season|canopy|all breaks the program on purpose while that part is in.
 export const GROUND_GUARD = { mats: new Set(), dropped: [], why: '', gaveUp: false, seen: new WeakSet() };
-const GROUND_PARTS = ['PC_FARWATER', 'PC_ROCKF', 'PC_BLOOMF', 'PC_SEASONG', 'PC_CANOPY'];
+const GROUND_PARTS = ['PC_BLOOMF', 'PC_FARWATER', 'PC_ROCKF', 'PC_SEASONG', 'PC_CANOPY'];      // (newest first: in v39.6 the far flower drifts are the newest part)
 const GROUND_FAIL = (() => {
   try { const q = new URLSearchParams(location.search).get('groundfail'); return ({ farwater: 'PC_GFAIL_FARWATER', rock: 'PC_GFAIL_ROCK', season: 'PC_GFAIL_SEASON', canopy: 'PC_GFAIL_CANOPY', all: 'PC_GFAIL_ALL' })[q] || ''; } catch (e) { return ''; }
 })();
@@ -1330,7 +1346,7 @@ export function groundGuardAhead(gpuName) {
   const ua = (typeof navigator !== 'undefined' && navigator.userAgent) || '';
   if (!/Adreno/i.test(gpuName || '') || !(/OpenGL ES/i.test(gpuName) || /Android/i.test(ua))) return;
   try { const q = new URLSearchParams(location.search); if (q.has('canopy') || q.has('rockfield')) return; } catch (e) { /* no address */ }
-  for (const k of ['PC_CANOPY']) if (!GROUND_GUARD.dropped.includes(k)) GROUND_GUARD.dropped.push(k);
+  for (const k of ['PC_BLOOMF', 'PC_CANOPY']) if (!GROUND_GUARD.dropped.includes(k)) GROUND_GUARD.dropped.push(k);      // (v39.6: the far flower drifts too, FV6, on by default here; v39.5.5: the rock faces go back on the phone)
   GROUND_GUARD.why = 'left out ahead on this chip: ' + String(gpuName).slice(0, 60);
   for (const m of GROUND_GUARD.mats) groundDrop(m);
 }
@@ -1358,10 +1374,13 @@ export function makeTerrainMaterial(bodyU) {
   if (LOOK.oil && GROUND_SEASON) { m.defines = m.defines || {}; m.defines.PC_SEASONG = 1; Object.assign(m.uniforms, seasonUniforms()); }
   // (the far view, FV4: rock faces, strata and snow that read from afar; compiled in only with the oil look and ?rockfield=)
   // (the far view, FV6(b): the flower drifts from the air, with flora B; compiled in only with the oil look and ?bloomfar=1)
-  if (LOOK.oil && BLOOM_FAR) { m.defines = m.defines || {}; m.defines.PC_BLOOMF = 1; Object.assign(m.uniforms, bloomUniforms()); }
+  if (LOOK.oil && bloomFar()) { m.defines = m.defines || {}; m.defines.PC_BLOOMF = 1; Object.assign(m.uniforms, bloomUniforms()); }
   if (LOOK.oil && ROCKFIELD) { m.defines = m.defines || {}; m.defines.PC_ROCKF = 1; Object.assign(m.uniforms, rockUniforms()); if (ROCK_DEBUG) m.defines.PC_ROCKDEBUG = _gf(ROCK_DEBUG); }
   // (the far view's water line: compiled in only with the oil look and ?farwater=1; world/patchgen.js packs aFarW then)
-  if (LOOK.oil && MODE.water && MODE.water.farwater) { m.defines = m.defines || {}; m.defines.PC_FARWATER = 1; }
+  if (LOOK.oil && MODE.water && (MODE.water.farwater || MODE.water.farwaterBench)) {
+    m.defines = m.defines || {}; m.defines.PC_FARWATER = 1; m.uniforms.uFarWaterOn = FARWATER_U.uFarWaterOn;
+    FARWATER_U.uFarWaterOn.value = MODE.water.farwater ? 1 : 0;      // (?bench=water with ?farwater=0: compiled in, laid off)
+  }
   // (the powers, fire: the ground goes black where the fire passed. Only with ?powers=1 and ?look=oil; see addFire.)
   addFire(m, true);
   // (the ground's guard, above: what this device's driver refused is left out from the start)
@@ -2249,7 +2268,9 @@ export function makeWaterMaterial(bodyU, skyU) {
   if (wakesOn()) { m.defines.PC_WWAKE = 1; m.uniforms.uWWake = WAKE_U.uWWake; m.uniforms.uWWakeN = WAKE_U.uWWakeN; }
   // (the water's new paint, ?wpaint=2 with the oil look: compiled in behind one uniform the speed test can turn off;
   // without the switch the program is v37's, to the letter. render/waterchunk.js)
-  if (wpaintOn()) { m.defines.PC_WPAINT = 1; m.uniforms.uWPaint = WPAINT.uWPaint; benchWPaint(); }
+  if (wpaintOn()) { m.defines.PC_WPAINT = 1; m.uniforms.uWPaint = WPAINT.uWPaint; }
+  // (the speed test's rows for the new paint, either way from how the run started: render/waterchunk.js benchWPaint)
+  if (MODE.oil) { WATER_MATS.push(m); benchWPaint(); }
   // (the sea read once, SEA_ONCE_GLSL above: on unless ?seaonce=0 -- a define, so the program itself changes, not the picture)
   if (MODE.water && MODE.water.seaonce) m.defines.PC_SEA_ONCE = 1;
   // (the water's cuts: WCUT above)
